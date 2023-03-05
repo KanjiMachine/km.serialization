@@ -27,13 +27,20 @@ target_link_libraries(
 # Public sources.
 set(
 	PUBLIC_SOURCES
+	"ArchiveFramework.h"
 	"IArchive.h"
 	"IArchive.inl"
+	"IString.h"
 	"PrimitiveTypes.h"
 	"Section.h"
 	"Section.inl"
 	"Traits.h"
 	"Traits.inl"
+	# Serialization functions for STL and KM.Common types.
+	"Types/StdString.h"
+	"Types/StdString.inl"
+	"Types/StringView.h"
+	"Types/StringView.inl"
 )
 list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 

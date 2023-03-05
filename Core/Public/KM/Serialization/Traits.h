@@ -20,10 +20,11 @@ struct IArchive;
 namespace km::serialization
 {
 //! @brief Namespace class that contains all the serialization traits tests.
-//! If you declare this class as friend of your class, then the traits will be able to detect even protected and private member functions.
 class Traits
 {
 	//! @brief Helper class used to detect functions that should accept an argument only as non-const reference, thus ignoring potential overloads with const reference.
+	//! For some reason that I wasn't able to nail out, it's only required for arguments of member functions (when ADL is not used).
+	//! Using this helper when ADL kicks in will break detection of templated functions where the argument we're forcing as non-const reference is dependent on a type parameter.
 	//! @tparam T The type of the argument that should be accepted only as a non-const reference.
 	template<typename T>
 	struct ForceNonConstReference
@@ -53,7 +54,7 @@ public:
 	};
 
 	template<typename T>
-	struct HasFunctionSerialize<T, std::enable_if_t<std::is_same_v<decltype(serialize(ForceNonConstReference<IArchive>{}, ForceNonConstReference<std::remove_const_t<std::remove_reference_t<T>>>{})), bool>>> : std::true_type
+	struct HasFunctionSerialize<T, std::enable_if_t<std::is_same_v<decltype(serialize(std::declval<IArchive&>(), std::declval<std::remove_const_t<std::remove_reference_t<T>>&>())), bool>>> : std::true_type
 	{
 	};
 

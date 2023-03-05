@@ -8,8 +8,6 @@
 
 #include "IArchive.h"
 
-#include "PrimitiveTypes.h"
-
 // KM.Common
 #include <KM/Traits.h>
 

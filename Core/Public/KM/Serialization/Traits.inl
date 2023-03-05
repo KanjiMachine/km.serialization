@@ -62,6 +62,8 @@ static_assert(!traits::kIsSerializable<NonSerializable2>);
 struct NonSerializable3
 {
 	bool Serialize(IArchive);
+	// MSVC requires the type to be non-copyable, otherwise it tries to pick the overload with NonSerializable3 by value.
+	NonSerializable3(NonSerializable3 const&) = delete;
 };
 bool serialize(IArchive, NonSerializable3&);
 bool serialize(IArchive&, NonSerializable3);
