@@ -30,6 +30,8 @@ set(
 	"IArchive.h"
 	"IArchive.inl"
 	"PrimitiveTypes.h"
+	"Section.h"
+	"Section.inl"
 	"Traits.h"
 	"Traits.inl"
 )

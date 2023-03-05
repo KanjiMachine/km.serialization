@@ -15,6 +15,11 @@
 // C++
 #include <type_traits>
 
+namespace km::serialization
+{
+class Section;
+}
+
 //! @brief Macro that enables serialization for a class type with protected and private member functions.
 //! Place this macro at the beginning of the class declaration.
 #define KM_PRIVATE_SERIALIZABLE \
@@ -25,6 +30,8 @@ namespace km::serialization
 //! @brief Interface for serialization archives.
 struct IArchive
 {
+	friend class Section;
+
 protected:
 	enum class ECapability
 	{
