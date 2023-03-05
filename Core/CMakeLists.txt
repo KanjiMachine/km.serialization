@@ -28,6 +28,8 @@ target_link_libraries(
 set(
 	PUBLIC_SOURCES
 	"ArchiveFramework.h"
+	"Context.h"
+	"Context.inl"
 	"IArchive.h"
 	"IArchive.inl"
 	"IString.h"

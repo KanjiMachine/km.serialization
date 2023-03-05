@@ -8,13 +8,16 @@
 
 #include "IArchive.h"
 
+#include "Context.h"
+
 // KM.Common
 #include <KM/Traits.h>
 
 namespace km::serialization
 {
 inline IArchive::IArchive(Capabilities t_capabilities) noexcept :
-	m_capabilities{ t_capabilities }
+	m_capabilities{ t_capabilities },
+	m_pFirstContext{}
 {
 }
 
@@ -58,6 +61,19 @@ bool IArchive::operator()(T&& t_object, char const* t_szKey)
 	return isSuccessful;
 }
 
+template<typename T, typename>
+T* IArchive::GetContext() const noexcept
+{
+	Context* const pContext = FindContext(CvrTypeId::Of<T>());
+	if (pContext)
+	{
+		return static_cast<T*>(pContext->m_pObject);
+	}
+
+	// No compatible context found.
+	return nullptr;
+}
+
 template<typename T>
 bool IArchive::ProcessObject(T& t_object)
 {
@@ -82,5 +98,19 @@ bool IArchive::ProcessObject(T& t_object)
 		static_assert(km::traits::kStaticError<T>, "The type is not serializable. This should have been detected via SFINAE on operator().");
 		return false;
 	}
+}
+
+inline Context* IArchive::FindContext(CvrTypeId t_typeId) const noexcept
+{
+	for (Context* pContext = m_pFirstContext; pContext != nullptr; pContext = pContext->m_pNextContext)
+	{
+		if (pContext->m_objectTypeId.IsCvConvertibleTo(t_typeId))
+		{
+			return pContext;
+		}
+	}
+
+	// No compatible context found.
+	return nullptr;
 }
 }

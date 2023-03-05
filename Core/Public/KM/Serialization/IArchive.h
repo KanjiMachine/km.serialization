@@ -17,6 +17,9 @@
 
 namespace km::serialization
 {
+class Context;
+template<typename T>
+class ExclusiveContextAccess;
 class Section;
 }
 
@@ -25,6 +28,9 @@ namespace km::serialization
 //! @brief Interface for serialization archives.
 struct IArchive
 {
+	friend class Context;
+	template<typename T>
+	friend class ExclusiveContextAccess;
 	friend class Section;
 
 protected:
@@ -63,6 +69,12 @@ public:
 	template<typename T, typename = std::enable_if_t<traits::kIsSerializable<T>>>
 	bool operator()(T&& t_object, char const* t_szKey = nullptr);
 
+	//! @brief Get a context object of a specific type.
+	//! @tparam T The type of the context object to get; it cannot be a reference type.
+	//! @return The first context object (starting from the most recent context) that is compatible with the given type on success; nullptr otherwise.
+	template<typename T, typename = std::enable_if_t<!std::is_reference_v<T>>>
+	T* GetContext() const noexcept;
+
 protected:
 	//! @brief Constructor that sets the archive's capabilities.
 	//! The capabilities cannot be changed after construction.
@@ -95,8 +107,11 @@ private:
 	template<typename T>
 	bool ProcessObject(T& t_object);
 
+	Context* FindContext(CvrTypeId t_typeId) const noexcept;
+
 private:
 	Capabilities m_capabilities;
+	Context* m_pFirstContext;
 };
 }
 
