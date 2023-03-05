@@ -1,0 +1,88 @@
+//!
+//! @file   KM/Serialization/IArchive.inl
+//! @author KanjiMachine
+//! @brief  Serialization archive interface.
+//!
+
+#pragma once
+
+#include "IArchive.h"
+
+#include "PrimitiveTypes.h"
+
+// KM.Common
+#include <KM/Traits.h>
+
+namespace km::serialization
+{
+inline IArchive::IArchive(Capabilities t_capabilities) noexcept :
+	m_capabilities{ t_capabilities }
+{
+}
+
+inline bool IArchive::IsOutput() const noexcept
+{
+	return !IsInput();
+}
+
+inline bool IArchive::IsInput() const noexcept
+{
+	return m_capabilities & ECapability::Input;
+}
+
+template<typename T, typename>
+bool IArchive::operator()(T&& t_object, char const* t_szKey)
+{
+	using ObjectType = std::remove_reference_t<T>;
+	if constexpr (std::is_const_v<ObjectType>)
+	{
+		if (IsInput())
+		{
+			// Input archives are not allowed to process const values.
+			return false;
+		}
+	}
+
+	bool const hasValidKey = t_szKey && t_szKey[0];
+	if (hasValidKey && !EnterSection(t_szKey))
+	{
+		// The section was not created.
+		return false;
+	}
+
+	bool const isSuccessful = ProcessObject(const_cast<std::remove_const_t<ObjectType>&>(t_object));
+
+	if (hasValidKey)
+	{
+		ExitSection();
+	}
+
+	return isSuccessful;
+}
+
+template<typename T>
+bool IArchive::ProcessObject(T& t_object)
+{
+	TypeId const objectTypeId = TypeId::Of<T>();
+	if (Process(&t_object, objectTypeId))
+	{
+		// The archive processed the object.
+		return true;
+	}
+
+	// The archive didn't process the object. Invoke its serialize function.
+	if constexpr (traits::kHasMemberSerialize<T>)
+	{
+		return t_object.Serialize(*this);
+	}
+	else if constexpr (traits::kHasFunctionSerialize<T>)
+	{
+		return serialize(*this, t_object);
+	}
+	else
+	{
+		static_assert(km::traits::kStaticError<T>, "The type is not serializable. This should have been detected via SFINAE on operator().");
+		return false;
+	}
+}
+}
