@@ -95,8 +95,29 @@ bool IArchive::ProcessObject(T& t_object)
 	}
 	else
 	{
-		static_assert(km::traits::kStaticError<T>, "The type is not serializable. This should have been detected via SFINAE on operator().");
-		return false;
+		// Use save/restore functions pair.
+		if (IsInput())
+		{
+			if constexpr (traits::kHasMemberRestore<T>)
+			{
+				return t_object.Restore(*this);
+			}
+			else if constexpr (traits::kHasFunctionRestore<T>)
+			{
+				return restore(*this, t_object);
+			}
+		}
+		else
+		{
+			if constexpr (traits::kHasMemberSave<T>)
+			{
+				return static_cast<T const&>(t_object).Save(*this);
+			}
+			else if constexpr (traits::kHasFunctionSave<T>)
+			{
+				return save(*this, static_cast<T const&>(t_object));
+			}
+		}
 	}
 }
 

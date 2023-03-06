@@ -58,10 +58,81 @@ public:
 	{
 	};
 
+	//! @brief Trait class that tells whether a type provides a visible member save function or not.
+	//! @tparam T The type to check.
+	template<typename T, typename = void>
+	struct HasMemberSave : std::false_type
+	{
+	};
+
+	template<typename T>
+	struct HasMemberSave<T, std::enable_if_t<std::is_same_v<decltype(std::declval<std::add_const_t<std::remove_reference_t<T>>&>().Save(ForceNonConstReference<IArchive>{})), bool>>> : std::true_type
+	{
+	};
+
+	//! @brief Trait class that tells whether a type has a non-member save function or not.
+	//! @tparam T The type to check.
+	template<typename T, typename = void>
+	struct HasFunctionSave : std::false_type
+	{
+	};
+
+	template<typename T>
+	struct HasFunctionSave<T, std::enable_if_t<std::is_same_v<decltype(save(std::declval<IArchive&>(), std::declval<std::add_const_t<std::remove_reference_t<T>>&>())), bool>>> : std::true_type
+	{
+	};
+
+	//! @brief Trait class that tells whether a type provides a visible member restore function or not.
+	//! @tparam T The type to check.
+	template<typename T, typename = void>
+	struct HasMemberRestore : std::false_type
+	{
+	};
+
+	template<typename T>
+	struct HasMemberRestore<T, std::enable_if_t<std::is_same_v<decltype(std::declval<std::remove_const_t<std::remove_reference_t<T>>&>().Restore(ForceNonConstReference<IArchive>{})), bool>>> : std::true_type
+	{
+	};
+
+	//! @brief Trait class that tells whether a type has a non-member restore function or not.
+	//! @tparam T The type to check.
+	template<typename T, typename = void>
+	struct HasFunctionRestore : std::false_type
+	{
+	};
+
+	template<typename T>
+	struct HasFunctionRestore<T, std::enable_if_t<std::is_same_v<decltype(restore(std::declval<IArchive&>(), std::declval<std::remove_const_t<std::remove_reference_t<T>>&>())), bool>>> : std::true_type
+	{
+	};
+
 	//! @brief Trait class that tells whether a type is serializable or not.
+	//! The following combinations are allowed:
+	//! - Only one between member and non-member serialize function;
+	//! - Only one between member and non-member save function, and only one between member and non-member restore function.
 	//! @tparam T The type to check.
 	template<typename T>
-	struct IsSerializable : km::traits::Xor<HasMemberSerialize<T>, HasFunctionSerialize<T>>
+	struct IsSerializable : std::bool_constant <
+		((int(HasMemberSerialize<T>::value) + int(HasFunctionSerialize<T>::value)) < 2) &&
+		((int(HasMemberSave<T>::value) + int(HasFunctionSave<T>::value)) < 2) &&
+		((int(HasMemberRestore<T>::value) + int(HasFunctionRestore<T>::value)) < 2) &&
+		km::traits::kOnlyOne<
+			std::disjunction<
+				HasMemberSerialize<T>,
+				HasFunctionSerialize<T>
+			>,
+			std::conjunction<
+				std::disjunction<
+					HasMemberSave<T>,
+					HasFunctionSave<T>
+				>,
+				std::disjunction<
+					HasMemberRestore<T>,
+					HasFunctionRestore<T>
+				>
+			>
+		>
+	>
 	{
 	};
 };
@@ -77,6 +148,26 @@ constexpr bool kHasMemberSerialize = Traits::HasMemberSerialize<T>::value;
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool kHasFunctionSerialize = Traits::HasFunctionSerialize<T>::value;
+
+//! @brief Boolean trait that tells whether a type provides a visible member save function or not.
+//! @tparam T The type to check.
+template<typename T>
+constexpr bool kHasMemberSave = Traits::HasMemberSave<T>::value;
+
+//! @brief Boolean trait that tells whether a type has a non-member save function or not.
+//! @tparam T The type to check.
+template<typename T>
+constexpr bool kHasFunctionSave = Traits::HasFunctionSave<T>::value;
+
+//! @brief Boolean trait that tells whether a type provides a visible member restore function or not.
+//! @tparam T The type to check.
+template<typename T>
+constexpr bool kHasMemberRestore = Traits::HasMemberRestore<T>::value;
+
+//! @brief Boolean trait that tells whether a type has a non-member restore function or not.
+//! @tparam T The type to check.
+template<typename T>
+constexpr bool kHasFunctionRestore = Traits::HasFunctionRestore<T>::value;
 
 //! @brief Boolean trait that tells whether a type is serializable or not.
 //! @tparam T The type to check.
