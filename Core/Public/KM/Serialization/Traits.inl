@@ -8,6 +8,9 @@
 
 #include "Traits.h"
 
+#define KM_SERIALIZATION_DISABLE_CONST_(T_TYPE) \
+	template<> constexpr bool ::km::serialization::Traits::kAllowConst<T_TYPE> = false;
+
 //! @brief Compile-time tests for serialization traits.
 namespace km::serialization::detail_serialization::static_tests
 {

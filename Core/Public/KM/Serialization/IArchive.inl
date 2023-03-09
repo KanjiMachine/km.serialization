@@ -13,6 +13,15 @@
 // KM.Common
 #include <KM/Traits.h>
 
+#define KM_SERIALIZE_OR_FAIL_(T_ARCHIVE, ...) \
+	do \
+	{ \
+		if (!(T_ARCHIVE)(__VA_ARGS__)) \
+		{ \
+			return false; \
+		} \
+	} while (false)
+
 namespace km::serialization
 {
 inline IArchive::IArchive(Capabilities t_capabilities) noexcept :

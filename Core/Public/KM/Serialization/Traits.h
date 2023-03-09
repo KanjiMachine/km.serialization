@@ -17,6 +17,11 @@ namespace km::serialization
 struct IArchive;
 }
 
+//! @brief Macro that disables serialization of const objects for a type.
+//! Use this macro ONLY in the global namespace.
+//! @param T_TYPE The type; incomplete types are allowed.
+#define KM_SERIALIZATION_DISABLE_CONST(T_TYPE) KM_SERIALIZATION_DISABLE_CONST_(T_TYPE)
+
 namespace km::serialization
 {
 //! @brief Namespace class that contains all the serialization traits tests.
@@ -32,6 +37,11 @@ class Traits
 		operator T const&() = delete;
 		operator T& ();
 	};
+
+	//! @brief Helper boolean flag that determines which types can be serialized when const.
+	//! @tparam T The type.
+	template<typename T>
+	static constexpr bool kAllowConst = true;
 
 public:
 	//! @brief Trait class that tells whether a type provides a visible member serialize function or not.
@@ -106,13 +116,24 @@ public:
 	{
 	};
 
+	//! @brief Trait class that tells whether serialization of objects of a certain type is allowed if the object is const.
+	//! Some types (e.g. some decorators) might have their state changed even during output serialization, and they cannot work if the object is const.
+	//! By default, every type can be serialized as const; it's possible to disable a specific type by using KM_SERIALIZATION_DISABLE_CONST().
+	//! @tparam T The type to check.
+	template<typename T>
+	struct CanSerializeConst : std::bool_constant<kAllowConst<std::remove_cv_t<std::remove_reference_t<T>>>>
+	{
+	};
+
 	//! @brief Trait class that tells whether a type is serializable or not.
 	//! The following combinations are allowed:
 	//! - Only one between member and non-member serialize function;
 	//! - Only one between member and non-member save function, and only one between member and non-member restore function.
+	//! Some types (e.g. some decorators) might have serialization explicitly disabled for const objects.
 	//! @tparam T The type to check.
 	template<typename T>
-	struct IsSerializable : std::bool_constant <
+	struct IsSerializable : std::bool_constant<
+		(!std::is_const_v<std::remove_reference_t<T>> || CanSerializeConst<T>::value) &&
 		((int(HasMemberSerialize<T>::value) + int(HasFunctionSerialize<T>::value)) < 2) &&
 		((int(HasMemberSave<T>::value) + int(HasFunctionSave<T>::value)) < 2) &&
 		((int(HasMemberRestore<T>::value) + int(HasFunctionRestore<T>::value)) < 2) &&
@@ -168,6 +189,11 @@ constexpr bool kHasMemberRestore = Traits::HasMemberRestore<T>::value;
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool kHasFunctionRestore = Traits::HasFunctionRestore<T>::value;
+
+//! @brief Boolean trait that tells whether serialization of objects of a certain type is allowed if the object is const.
+//! @tparam T The type to check.
+template<typename T>
+constexpr bool kCanSerializeConst = Traits::CanSerializeConst<T>::value;
 
 //! @brief Boolean trait that tells whether a type is serializable or not.
 //! @tparam T The type to check.

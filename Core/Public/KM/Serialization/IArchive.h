@@ -10,6 +10,8 @@
 
 // KM.Common
 #include <KM/BitMask.h>
+
+// KM.TypeId
 #include <KM/TypeId.h>
 
 // C++
@@ -22,6 +24,11 @@ template<typename T>
 class ExclusiveContextAccess;
 class Section;
 }
+
+//! @brief Macro that can be used when failure of serializing a field should cause the serialization function to fail.
+//! @param T_ARCHIVE The archive to serialize through.
+//! @param ... The arguments to forward to IArchive::operator().
+#define KM_SERIALIZE_OR_FAIL(T_ARCHIVE, ...) KM_SERIALIZE_OR_FAIL_(T_ARCHIVE, __VA_ARGS__)
 
 namespace km::serialization
 {
