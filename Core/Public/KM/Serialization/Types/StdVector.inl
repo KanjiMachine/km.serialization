@@ -52,9 +52,8 @@ public:
 
 	virtual bool Resize(std::size_t t_newSize)
 	{
-		if (!m_archive.IsInput())
+		if (!IncludeSize() || !m_archive.IsInput())
 		{
-			// Containers can be resized only during input serialization.
 			return false;
 		}
 
@@ -102,11 +101,58 @@ private:
 	Iterator m_it;
 	std::optional<ExclusiveContextAccess<Factory<TElement> const>> m_factoryContext;
 };
+
+template<typename TElement, typename TAllocator>
+class StdVectorNoSize
+{
+public:
+	using Vector = std::vector<TElement, TAllocator>;
+
+public:
+	explicit StdVectorNoSize(Vector& t_object) :
+		m_object{ t_object },
+		m_isConst{ false }
+	{
+	}
+
+	explicit StdVectorNoSize(Vector const& t_object) :
+		m_object{ const_cast<Vector&>(t_object) },
+		m_isConst{ true }
+	{
+	}
+
+	bool Serialize(IArchive& t_archive)
+	{
+		// Prevent input serialization of const vector.
+		if (m_isConst && t_archive.IsInput())
+		{
+			return false;
+		}
+
+		return t_archive(static_cast<IContainer&&>(StdVector{ m_object, t_archive, false }));
+	}
+
+private:
+	Vector& m_object;
+	bool m_isConst;
+};
 }
 
 template<typename TElement, typename TAllocator>
 bool serialize(IArchive& t_archive, std::vector<TElement, TAllocator>& t_object)
 {
 	return t_archive(static_cast<IContainer&&>(detail_serialization::StdVector{ t_object, t_archive, true }));
+}
+
+template<typename TElement, typename TAllocator>
+auto omitSize(std::vector<TElement, TAllocator>& t_object)
+{
+	return detail_serialization::StdVectorNoSize{ t_object };
+}
+
+template<typename TElement, typename TAllocator>
+auto omitSize(std::vector<TElement, TAllocator> const& t_object)
+{
+	return detail_serialization::StdVectorNoSize{ t_object };
 }
 }

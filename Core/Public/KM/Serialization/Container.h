@@ -36,6 +36,7 @@ public:
 
 	//! @brief Resize the container.
 	//! This method will be called ONLY during input serialization.
+	//! Containers that don't include size information MUST NEVER be resized.
 	//! @param t_newSize
 	//! @return true if the container was resized successfully; false otherwise.
 	virtual bool Resize(std::size_t t_newSize) = 0;

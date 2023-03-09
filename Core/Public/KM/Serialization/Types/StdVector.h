@@ -24,6 +24,21 @@ namespace km::serialization
 //! @return true on success; false otherwise.
 template<typename TElement, typename TAllocator>
 bool serialize(IArchive& t_archive, std::vector<TElement, TAllocator>& t_object);
+
+//! @brief Create a decorator object that serializes an std::vector omitting size information.
+//! This is useful in case the size of the container is stored in a different way, making this information redundant.
+//! Objects serialized this way are responsible of restoring the size on their own before the object is input serialized.
+//! @param t_object The vector to serialize without size information.
+//! @return An implementation-defined decorator object that must be passed to IArchive::operator().
+template<typename TElement, typename TAllocator>
+auto omitSize(std::vector<TElement, TAllocator>& t_object);
+
+//! @brief Create a decorator object that serializes a const std::vector omitting size information.
+//! This is useful in case the size of the container is stored in a different way, making this information redundant.
+//! @param t_object The vector to serialize without size information.
+//! @return An implementation-defined decorator object that must be passed to IArchive::operator().
+template<typename TElement, typename TAllocator>
+auto omitSize(std::vector<TElement, TAllocator> const& t_object);
 }
 
 #include "StdVector.inl"
