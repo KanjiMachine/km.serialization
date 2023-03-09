@@ -87,10 +87,20 @@ template<typename T>
 bool IArchive::ProcessObject(T& t_object)
 {
 	TypeId const objectTypeId = TypeId::Of<T>();
-	if (Process(&t_object, objectTypeId))
+	switch (Process(&t_object, objectTypeId))
 	{
-		// The archive processed the object.
+	case EProcessResult::Unhandled:
+		// Try with the serialize function.
+		break;
+
+	case EProcessResult::Success:
 		return true;
+
+	case EProcessResult::Failure:
+		[[fallthrough]];
+
+	default:
+		return false;
 	}
 
 	// The archive didn't process the object. Invoke its serialize function.

@@ -41,6 +41,7 @@ struct IArchive
 	friend class Section;
 
 protected:
+	//! @brief Archive capabilities.
 	enum class ECapability
 	{
 		//! @brief The archive is an output archive.
@@ -49,6 +50,17 @@ protected:
 		Input = bit(0)
 	};
 	KM_DEFINE_CLASS_BITMASK_TYPE(Capabilities, ECapability)
+
+	//! @brief The result of a Process() call.
+	enum class EProcessResult
+	{
+		//! @brief The archive didn't handle the type; the serialization function of the type will be invoked.
+		Unhandled,
+		//! @brief The archive handled the type and the object was serialized successfully.
+		Success,
+		//! @brief The archive handled the type, but serialization of the object failed.
+		Failure
+	};
 
 public:
 	virtual ~IArchive() noexcept {}
@@ -96,8 +108,8 @@ protected:
 	//! Input archives SHOULD modify the processed value, but only when the function returns true.
 	//! @param t_pObject Pointer to the object to process; it is guaranteed to be valid.
 	//! @param t_typeId ID of the object's type; it is guaranteed to be valid.
-	//! @return true if the value was processed; false otherwise.
-	virtual bool Process(void* t_pObject, TypeId t_typeId) = 0;
+	//! @return A value describing how the archive handled the object.
+	virtual EProcessResult Process(void* t_pObject, TypeId t_typeId) = 0;
 
 	//! @brief Create a new section.
 	//! Creating a section SHOULD always succeed with output archives.
