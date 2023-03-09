@@ -8,7 +8,7 @@
 
 #include "Section.h"
 
-#include "IArchive.h"
+#include "Archive.h"
 
 // KM.Common
 #include <KM/ConstexprUtils.h>

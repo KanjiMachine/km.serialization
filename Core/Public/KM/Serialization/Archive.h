@@ -1,5 +1,5 @@
 //!
-//! @file   KM/Serialization/IArchive.h
+//! @file   KM/Serialization/Archive.h
 //! @author KanjiMachine
 //! @brief  Serialization archive interface.
 //!
@@ -134,4 +134,4 @@ private:
 };
 }
 
-#include "IArchive.inl"
+#include "Archive.inl"

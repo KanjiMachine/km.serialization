@@ -6,11 +6,13 @@
 
 #pragma once
 
-#include "Container.h"
+#include "Archive.h"
 #include "Context.h"
-#include "Factory.h"
-#include "IArchive.h"
-#include "IString.h"
+#include "Contexts/Factory.h"
+#include "Interfaces/Blob.h"
+#include "Interfaces/Block.h"
+#include "Interfaces/Container.h"
+#include "Interfaces/String.h"
 #include "PrimitiveTypes.h"
 #include "Section.h"
 #include "Types/StdString.h"

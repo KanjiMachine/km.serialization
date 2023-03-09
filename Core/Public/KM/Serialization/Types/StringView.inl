@@ -8,35 +8,31 @@
 
 #include "StringView.h"
 
-#include "../IArchive.h"
-#include "../IString.h"
+#include "../Archive.h"
+#include "../Interfaces/String.h"
 
 namespace km::serialization
 {
 namespace detail_serialization
 {
 template<typename TChar, typename TCharTraits>
-class StringView : public IBasicString<TChar, TCharTraits>
+class StringView : public IBasicString<std::remove_const_t<TChar>, TCharTraits>
 {
-	using Base = IBasicString<TChar, TCharTraits>;
+	using Base = IBasicString<std::remove_const_t<TChar>, TCharTraits>;
 
 public:
-	using typename Base::CharType;
-	using StringViewType = BasicStringView<TChar, TCharTraits>;
+	using Type = BasicStringView<TChar, TCharTraits>;
+	using Char = typename Base::Char;
 
 public:
-	StringView(StringViewType t_object) :
+	StringView(Type t_object, bool t_includeSize) :
+		Base{ t_includeSize },
 		m_object{ t_object }
 	{
 	}
 
-	// IBasicString
-	virtual CharType* GetData() const noexcept override
-	{
-		return m_object.GetData();
-	}
-
-	virtual std::size_t GetLength() const noexcept override
+	// IBlock
+	virtual std::size_t GetSize() const noexcept override
 	{
 		return m_object.GetLength();
 	}
@@ -46,17 +42,34 @@ public:
 		// String views cannot be resized.
 		return false;
 	}
-	// ~IBasicString
+
+	virtual Char* GetData() noexcept override
+	{
+		if constexpr (std::is_const_v<TChar>)
+		{
+			// Cannot get non-const pointer for const string views.
+			return nullptr;
+		}
+		else
+		{
+			return m_object.GetData();
+		}
+	}
+
+	virtual Char const* GetConstData() const noexcept override
+	{
+		return m_object.GetData();
+	}
+	// ~IBlock
 
 private:
-	StringViewType m_object;
+	Type m_object;
 };
 }
 
 template<typename TChar, typename TCharTraits>
 bool serialize(IArchive& t_archive, BasicStringView<TChar, TCharTraits>& t_object)
 {
-	detail_serialization::StringView<TChar, TCharTraits> decorator{ t_object };
-	return t_archive(static_cast<IBasicString<TChar, TCharTraits>&>(decorator));
+	return t_archive(static_cast<IBasicString<TChar, TCharTraits>&&>(detail_serialization::StringView{ t_object, true }));
 }
 }

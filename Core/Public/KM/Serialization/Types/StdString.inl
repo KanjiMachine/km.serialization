@@ -8,8 +8,8 @@
 
 #include "StdString.h"
 
-#include "../IArchive.h"
-#include "../IString.h"
+#include "../Archive.h"
+#include "../Interfaces/String.h"
 
 namespace km::serialization
 {
@@ -21,42 +21,54 @@ class StdString : public IBasicString<TChar, TCharTraits>
 	using Base = IBasicString<TChar, TCharTraits>;
 
 public:
-	using typename Base::CharType;
-	using StringType = std::basic_string<TChar, TCharTraits, TAllocator>;
+	using Type = std::basic_string<TChar, TCharTraits, TAllocator>;
+	using Char = typename Base::Char;
 
 public:
-	StdString(StringType& t_object) :
-		m_object{ t_object }
+	StdString(Type& t_object, IArchive& t_archive, bool t_includeSize) :
+		Base{ t_includeSize },
+		m_object{ t_object },
+		m_canResize{ t_includeSize && t_archive.IsInput() }
 	{
 	}
 
-	// IBasicString
-	virtual CharType* GetData() const noexcept override
-	{
-		return m_object.data();
-	}
-
-	virtual std::size_t GetLength() const noexcept override
+	// IBlock
+	virtual std::size_t GetSize() const noexcept override
 	{
 		return m_object.length();
 	}
 
 	virtual bool Resize(std::size_t t_newSize) override
 	{
+		if (!m_canResize)
+		{
+			return false;
+		}
+
 		m_object.resize(t_newSize);
 		return true;
 	}
-	// ~IBasicString
+
+	virtual Char* GetData() noexcept override
+	{
+		return m_object.data();
+	}
+
+	virtual Char const* GetConstData() const noexcept override
+	{
+		return m_object.data();
+	}
+	// ~IBlock
 
 private:
-	StringType& m_object;
+	Type& m_object;
+	bool m_canResize;
 };
 }
 
 template<typename TChar, typename TCharTraits, typename TAllocator>
 bool serialize(IArchive& t_archive, std::basic_string<TChar, TCharTraits, TAllocator>& t_object)
 {
-	detail_serialization::StdString<TChar, TCharTraits, TAllocator> decorator{ t_object };
-	return t_archive(static_cast<IBasicString<TChar, TCharTraits>&>(decorator));
+	return t_archive(static_cast<IBasicString<TChar, TCharTraits>&&>(detail_serialization::StdString{ t_object, t_archive, true }));
 }
 }

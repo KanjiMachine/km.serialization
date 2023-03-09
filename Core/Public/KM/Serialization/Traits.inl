@@ -11,6 +11,9 @@
 #define KM_SERIALIZATION_DISABLE_CONST_(T_TYPE) \
 	template<> constexpr bool ::km::serialization::Traits::kAllowConst<T_TYPE> = false;
 
+#define KM_SERIALIZATION_DISABLE_CONST_TEMPLATE_(T_TYPE, ...) \
+	constexpr bool ::km::serialization::Traits::kAllowConst<T_TYPE<__VA_ARGS__>> = false;
+
 //! @brief Compile-time tests for serialization traits.
 namespace km::serialization::detail_serialization::static_tests
 {

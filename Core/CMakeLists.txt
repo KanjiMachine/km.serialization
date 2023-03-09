@@ -35,21 +35,27 @@ target_link_libraries(
 # Public sources.
 set(
 	PUBLIC_SOURCES
+	"Archive.h"
+	"Archive.inl"
 	"ArchiveFramework.h"
-	"Container.h"
-	"Container.inl"
 	"Context.h"
 	"Context.inl"
-	"Factory.h"
-	"Factory.inl"
-	"IArchive.h"
-	"IArchive.inl"
-	"IString.h"
 	"PrimitiveTypes.h"
 	"Section.h"
 	"Section.inl"
 	"Traits.h"
 	"Traits.inl"
+	# Serialization contexts.
+	"Contexts/Factory.h"
+	"Contexts/Factory.inl"
+	# Serialization interfaces.
+	"Interfaces/Blob.h"
+	"Interfaces/Block.h"
+	"Interfaces/Block.inl"
+	"Interfaces/Container.h"
+	"Interfaces/Container.inl"
+	"Interfaces/String.h"
+	"Interfaces/String.inl"
 	# Serialization functions for STL and KM.Common types.
 	"Types/StdString.h"
 	"Types/StdString.inl"

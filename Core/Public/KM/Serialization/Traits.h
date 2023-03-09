@@ -22,6 +22,14 @@ struct IArchive;
 //! @param T_TYPE The type; incomplete types are allowed.
 #define KM_SERIALIZATION_DISABLE_CONST(T_TYPE) KM_SERIALIZATION_DISABLE_CONST_(T_TYPE)
 
+//! @brief Macro that disables serialization of const objects for a type.
+//! This macro should be used if the type is a template; the macro should be preceded by a template declaration:
+//!   template<typename T> KM_SERIALIZATION_DISABLE_CONST_TEMPLATE(MyClass, T)
+//! Use this macro ONLY in the global namespace.
+//! @param T_TYPE The type name, excluding its template parameters; incomplete types are allowed.
+//! @param ... The template parameters.
+#define KM_SERIALIZATION_DISABLE_CONST_TEMPLATE(T_TYPE, ...) KM_SERIALIZATION_DISABLE_CONST_TEMPLATE_(T_TYPE, __VA_ARGS__)
+
 namespace km::serialization
 {
 //! @brief Namespace class that contains all the serialization traits tests.

@@ -8,10 +8,10 @@
 
 #include "StdVector.h"
 
-#include "../IArchive.h"
-#include "../Container.h"
+#include "../Archive.h"
 #include "../Context.h"
-#include "../Factory.h"
+#include "../Contexts/Factory.h"
+#include "../Interfaces/Container.h"
 
 // C++
 #include <optional>
@@ -24,11 +24,11 @@ template<typename TElement, typename TAllocator>
 class StdVector : public IContainer
 {
 public:
-	using Vector = std::vector<TElement, TAllocator>;
-	using Iterator = typename Vector::iterator;
+	using Type = std::vector<TElement, TAllocator>;
+	using Iterator = typename Type::iterator;
 
 public:
-	explicit StdVector(Vector& t_vector, IArchive& t_archive, bool t_includeSize) :
+	explicit StdVector(Type& t_vector, IArchive& t_archive, bool t_includeSize) :
 		IContainer{ t_includeSize },
 		m_vector{ t_vector },
 		m_archive{ t_archive },
@@ -96,45 +96,42 @@ public:
 	// ~IContainer
 
 private:
-	Vector& m_vector;
+	Type& m_vector;
 	IArchive& m_archive;
 	Iterator m_it;
 	std::optional<ExclusiveContextAccess<Factory<TElement> const>> m_factoryContext;
 };
 
-template<typename TElement, typename TAllocator>
+template<typename TElement, typename TAllocator, bool KIsConst>
 class StdVectorNoSize
 {
-public:
-	using Vector = std::vector<TElement, TAllocator>;
+	using VectorType = std::vector<TElement, TAllocator>;
 
 public:
-	explicit StdVectorNoSize(Vector& t_object) :
-		m_object{ t_object },
-		m_isConst{ false }
-	{
-	}
+	using Type = std::conditional_t<KIsConst, VectorType const, VectorType>;
 
-	explicit StdVectorNoSize(Vector const& t_object) :
-		m_object{ const_cast<Vector&>(t_object) },
-		m_isConst{ true }
+public:
+	explicit StdVectorNoSize(Type& t_object) :
+		m_object{ t_object }
 	{
 	}
 
 	bool Serialize(IArchive& t_archive)
 	{
-		// Prevent input serialization of const vector.
-		if (m_isConst && t_archive.IsInput())
+		if constexpr (KIsConst)
 		{
-			return false;
+			// Prevent input serialization of const vector.
+			if (t_archive.IsInput())
+			{
+				return false;
+			}
 		}
 
-		return t_archive(static_cast<IContainer&&>(StdVector{ m_object, t_archive, false }));
+		return t_archive(static_cast<IContainer&&>(StdVector{ const_cast<VectorType&>(m_object), t_archive, false }));
 	}
 
 private:
-	Vector& m_object;
-	bool m_isConst;
+	Type& m_object;
 };
 }
 
@@ -147,12 +144,12 @@ bool serialize(IArchive& t_archive, std::vector<TElement, TAllocator>& t_object)
 template<typename TElement, typename TAllocator>
 auto omitSize(std::vector<TElement, TAllocator>& t_object)
 {
-	return detail_serialization::StdVectorNoSize{ t_object };
+	return detail_serialization::StdVectorNoSize<TElement, TAllocator, false>{ t_object };
 }
 
 template<typename TElement, typename TAllocator>
 auto omitSize(std::vector<TElement, TAllocator> const& t_object)
 {
-	return detail_serialization::StdVectorNoSize{ t_object };
+	return detail_serialization::StdVectorNoSize<TElement, TAllocator, true>{ t_object };
 }
 }

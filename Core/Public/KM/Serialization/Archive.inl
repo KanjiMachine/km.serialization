@@ -1,12 +1,12 @@
 //!
-//! @file   KM/Serialization/IArchive.inl
+//! @file   KM/Serialization/Archive.inl
 //! @author KanjiMachine
 //! @brief  Serialization archive interface.
 //!
 
 #pragma once
 
-#include "IArchive.h"
+#include "Archive.h"
 
 #include "Context.h"
 
