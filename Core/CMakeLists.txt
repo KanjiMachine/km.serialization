@@ -59,6 +59,8 @@ set(
 	# Serialization functions for STL and KM.Common types.
 	"Types/Array.h"
 	"Types/Array.inl"
+	"Types/Span.h"
+	"Types/Span.inl"
 	"Types/StdArray.h"
 	"Types/StdArray.inl"
 	"Types/StdString.h"

@@ -152,4 +152,10 @@ auto omitSize(std::vector<TElement, TAllocator> const& t_object)
 {
 	return detail_serialization::StdVectorNoSize<TElement, TAllocator, true>{ t_object };
 }
+
+template<typename TElement, typename TAllocator>
+auto omitSize(std::vector<TElement, TAllocator>&& t_object)
+{
+	return omitSize(t_object);
+}
 }

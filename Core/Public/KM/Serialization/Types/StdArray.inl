@@ -116,4 +116,10 @@ auto omitSize(std::array<TElement, KSize> const& t_object)
 {
 	return detail_serialization::StdArrayNoSize<TElement, KSize, true>{ t_object };
 }
+
+template<typename TElement, std::size_t KSize>
+auto omitSize(std::array<TElement, KSize>&& t_object)
+{
+	return omitSize(t_object);
+}
 }
