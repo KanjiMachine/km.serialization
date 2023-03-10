@@ -19,7 +19,7 @@ inline Section::Section(IArchive& t_archive, char const* t_szKey) :
 	m_pArchive{}
 {
 	bool const hasValidKey = t_szKey && t_szKey[0];
-	if (hasValidKey && t_archive.EnterSection(t_szKey))
+	if (hasValidKey && t_archive.TryEnterSection(t_szKey))
 	{
 		m_pArchive = &t_archive;
 	}
@@ -34,7 +34,7 @@ inline Section::~Section()
 {
 	if (m_pArchive)
 	{
-		m_pArchive->ExitSection();
+		m_pArchive->TryExitSection();
 	}
 }
 

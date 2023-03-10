@@ -47,7 +47,12 @@ protected:
 		//! @brief The archive is an output archive.
 		Output = 0,
 		//! @brief The archive is an input archive.
-		Input = bit(0)
+		Input = bit(0),
+		//! @brief The archive is a stream archive.
+		Stream = bit(1),
+		//! @brief The archive is a raw archive.
+		//! EnterSection() and ExitSection() are never called for such archives.
+		Raw = bit(2)
 	};
 	KM_DEFINE_CLASS_BITMASK_TYPE(Capabilities, ECapability)
 
@@ -67,7 +72,7 @@ public:
 
 	//! @brief Check whether this archive is an output archive or not.
 	//! Output archives are used to save the state of an object into serialized data.
-	//! Output archives DON'T modify the object being serialized.
+	//! Output archives DON'T modify the object being serialized, with some limited exceptions like decorators and serialization interfaces.
 	//! @return true if this archive is an output archive; false otherwise.
 	bool IsOutput() const noexcept;
 
@@ -76,6 +81,19 @@ public:
 	//! Input archives CAN modify the object being serialized.
 	//! @return true if this archive is an input archive; false otherwise.
 	bool IsInput() const noexcept;
+
+	//! @brief Check whether this archive is a stream archive or not.
+	//! Stream archives requires data to be serialized in the exact same order between input
+	//! and output (that is, the order of sections and values must match), so re-arranging
+	//! fields is not possible.
+	//! @return true if this archive is a stream archive; false otherwise.
+	bool IsStream() const noexcept;
+
+	//! @brief Check whether this archive is a raw archive or not.
+	//! Row archives are almost identical to stream archives, with the only difference that
+	//! sections are completely ignored (they have no effect).
+	//! @return true if this archive is a raw archive; false otherwise.
+	bool IsRaw() const noexcept;
 
 	//! @brief Serialize an object through this archive.
 	//! The object's type must be serializable; in order for a type T to be serializable, it must provide ONLY ONE of the following:
@@ -114,19 +132,39 @@ protected:
 	//! @brief Create a new section.
 	//! Creating a section SHOULD always succeed with output archives.
 	//! Input archives MUST refuse to create a section if the section doesn't exist in the serialized data.
+	//! This method is NEVER called for raw archives, so the implementation doesn't matter for them.
 	//! @param t_szName The name of the new section; it is guaranteed to be a non-empty string.
 	//! @return true if the section was created; false otherwise.
 	virtual bool EnterSection(char const* t_szName) = 0;
 
 	//! @brief Close the current section.
+	//! This method is NEVER called for raw archives, so the implementation doesn't matter for them.
 	//! This method MUST succeed regardless of the archive type.
 	virtual void ExitSection() = 0;
 
 private:
+	//! @brief Process an object with this archive, either directly or through its serialize function.
+	//! @param t_object The object to process.
+	//! @return true if the object was processed successfully; false otherwise.
 	template<typename T>
 	bool ProcessObject(T& t_object);
 
+	//! @brief Find a context of a given type.
+	//! @param t_typeId The type identifier of the context to look for.
+	//! @return A pointer to the first context of the given type on success; nullptr otherwise.
 	Context* FindContext(CvrTypeId t_typeId) const noexcept;
+
+	//! @brief Attempt to enter a section.
+	//! This method avoids the call to EnterSection() for raw archives, so always use this one
+	//! instead of calling EnterSection() directly.
+	//! @param t_szName The name of the section to enter.
+	//! @return true if the section was entered successfully; false otherwise.
+	bool TryEnterSection(char const* t_szName);
+
+	//! @brief Attempt to exit the current section.
+	//! This method avoids the call to ExitSection() for raw archives, so always use this one
+	//! instead of calling ExitSection() directly.
+	void TryExitSection();
 
 private:
 	Capabilities m_capabilities;

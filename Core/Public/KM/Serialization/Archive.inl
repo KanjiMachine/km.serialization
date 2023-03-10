@@ -40,6 +40,17 @@ inline bool IArchive::IsInput() const noexcept
 	return m_capabilities & ECapability::Input;
 }
 
+inline bool IArchive::IsStream() const noexcept
+{
+	// Raw archives are implicitly stream archives.
+	return m_capabilities.HasAny(ECapability::Stream | ECapability::Raw);
+}
+
+inline bool IArchive::IsRaw() const noexcept
+{
+	return m_capabilities & ECapability::Raw;
+}
+
 template<typename T, typename>
 bool IArchive::operator()(T&& t_object, char const* t_szKey)
 {
@@ -54,7 +65,7 @@ bool IArchive::operator()(T&& t_object, char const* t_szKey)
 	}
 
 	bool const hasValidKey = t_szKey && t_szKey[0];
-	if (hasValidKey && !EnterSection(t_szKey))
+	if (hasValidKey && !TryEnterSection(t_szKey))
 	{
 		// The section was not created.
 		return false;
@@ -64,7 +75,7 @@ bool IArchive::operator()(T&& t_object, char const* t_szKey)
 
 	if (hasValidKey)
 	{
-		ExitSection();
+		TryExitSection();
 	}
 
 	return isSuccessful;
@@ -152,5 +163,27 @@ inline Context* IArchive::FindContext(CvrTypeId t_typeId) const noexcept
 
 	// No compatible context found.
 	return nullptr;
+}
+
+inline bool IArchive::TryEnterSection(char const* t_szName)
+{
+	if (IsRaw())
+	{
+		// No section calls for raw archives.
+		return true;
+	}
+
+	return EnterSection(t_szName);
+}
+
+inline void IArchive::TryExitSection()
+{
+	if (IsRaw())
+	{
+		// No section calls for raw archives.
+		return;
+	}
+
+	ExitSection();
 }
 }
