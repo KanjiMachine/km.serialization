@@ -57,6 +57,8 @@ set(
 	"Interfaces/String.h"
 	"Interfaces/String.inl"
 	# Serialization functions for STL and KM.Common types.
+	"Types/Array.h"
+	"Types/Array.inl"
 	"Types/StdArray.h"
 	"Types/StdArray.inl"
 	"Types/StdString.h"
