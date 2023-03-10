@@ -87,6 +87,7 @@ public:
 
 		// The data block might have been reallocated, so the cached pointer might be invalid.
 		m_pData = GetData(m_block);
+		m_size = t_newSize;
 		return true;
 	}
 

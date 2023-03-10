@@ -28,11 +28,11 @@ public:
 	using Iterator = typename Type::iterator;
 
 public:
-	explicit StdVector(Type& t_vector, IArchive& t_archive, bool t_includeSize) :
+	explicit StdVector(Type& t_container, IArchive& t_archive, bool t_includeSize) :
 		IContainer{ t_includeSize },
-		m_vector{ t_vector },
+		m_container{ t_container },
 		m_archive{ t_archive },
-		m_it{ t_vector.begin() },
+		m_it{ t_container.begin() },
 		m_factoryContext{}
 	{
 		if constexpr (!std::is_default_constructible_v<TElement>)
@@ -47,7 +47,7 @@ public:
 	// IContainer
 	virtual std::size_t GetSize() const noexcept
 	{
-		return m_vector.size();
+		return m_container.size();
 	}
 
 	virtual bool Resize(std::size_t t_newSize)
@@ -59,7 +59,7 @@ public:
 
 		if constexpr (std::is_default_constructible_v<TElement>)
 		{
-			m_vector.resize(t_newSize);
+			m_container.resize(t_newSize);
 		}
 		else
 		{
@@ -75,17 +75,17 @@ public:
 				return false;
 			}
 
-			m_vector.resize(t_newSize, pFactory->Create());
+			m_container.resize(t_newSize, pFactory->Create());
 		}
 
 		// The iterator might have been invalidated, so get a fresh one.
-		m_it = m_vector.begin();
+		m_it = m_container.begin();
 		return true;
 	}
 
 	virtual bool SerializeNextElement()
 	{
-		if (m_it == m_vector.end())
+		if (m_it == m_container.end())
 		{
 			// No more elements.
 			return false;
@@ -96,7 +96,7 @@ public:
 	// ~IContainer
 
 private:
-	Type& m_vector;
+	Type& m_container;
 	IArchive& m_archive;
 	Iterator m_it;
 	std::optional<ExclusiveContextAccess<Factory<TElement> const>> m_factoryContext;
@@ -105,14 +105,14 @@ private:
 template<typename TElement, typename TAllocator, bool KIsConst>
 class StdVectorNoSize
 {
-	using VectorType = std::vector<TElement, TAllocator>;
+	using ContainerType = std::vector<TElement, TAllocator>;
 
 public:
-	using Type = std::conditional_t<KIsConst, VectorType const, VectorType>;
+	using Type = std::conditional_t<KIsConst, ContainerType const, ContainerType>;
 
 public:
-	explicit StdVectorNoSize(Type& t_object) :
-		m_object{ t_object }
+	explicit StdVectorNoSize(Type& t_container) :
+		m_container{ t_container }
 	{
 	}
 
@@ -127,11 +127,11 @@ public:
 			}
 		}
 
-		return t_archive(static_cast<IContainer&&>(StdVector{ const_cast<VectorType&>(m_object), t_archive, false }));
+		return t_archive(static_cast<IContainer&&>(StdVector{ const_cast<ContainerType&>(m_container), t_archive, false }));
 	}
 
 private:
-	Type& m_object;
+	Type& m_container;
 };
 }
 

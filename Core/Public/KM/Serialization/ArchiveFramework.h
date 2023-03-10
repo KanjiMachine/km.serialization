@@ -15,6 +15,7 @@
 #include "Interfaces/String.h"
 #include "PrimitiveTypes.h"
 #include "Section.h"
+#include "Types/StdArray.h"
 #include "Types/StdString.h"
 #include "Types/StdVector.h"
 #include "Types/StringView.h"
