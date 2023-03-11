@@ -24,7 +24,7 @@ static constexpr char kszSizeName[] = "Size";
 static constexpr char kszItemNamePrefix[] = "Item";
 }
 
-bool serialize(IArchive& t_archive, IContainer& t_container)
+void serialize(IArchive& t_archive, IContainer& t_container)
 {
 	// If we don't serialize the container's size, then on restore we assume that the container has the correct size already.
 	std::size_t size = t_container.GetSize();
@@ -34,20 +34,16 @@ bool serialize(IArchive& t_archive, IContainer& t_container)
 		{
 			// Restore the size and resize the container if necessary.
 			std::size_t newSize{ size };
-			KM_SERIALIZE_OR_FAIL(t_archive, newSize, detail_serialization::kszSizeName);
+			t_archive(newSize, detail_serialization::kszSizeName);
 			if (newSize != size)
 			{
-				if (!t_container.Resize(newSize))
-				{
-					// Failed to resize the container.
-					return false;
-				}
+				t_container.Resize(newSize);
 				size = newSize;
 			}
 		}
 		else
 		{
-			KM_SERIALIZE_OR_FAIL(t_archive, size, detail_serialization::kszSizeName);
+			t_archive(size, detail_serialization::kszSizeName);
 		}
 	}
 
@@ -60,23 +56,11 @@ bool serialize(IArchive& t_archive, IContainer& t_container)
 		std::strncpy(elementNameBuffer, detail_serialization::kszItemNamePrefix, kPrefixLength);
 		for (std::size_t i = 0; i < size;)
 		{
-			++i;
 			// Enclose each element inside a section, each with a different name.
-			std::snprintf(elementNameBuffer + kPrefixLength, kSuffixLength, "%zu", i);
+			std::snprintf(elementNameBuffer + kPrefixLength, kSuffixLength, "%zu", ++i);
 			Section const elementSection{ t_archive, elementNameBuffer };
-			if (!elementSection)
-			{
-				// Cannot process the element.
-				return false;
-			}
-			if (!t_container.SerializeNextElement())
-			{
-				// Failed to serialize the element.
-				return false;
-			}
+			t_container.SerializeNextElement(t_archive);
 		}
 	}
-
-	return true;
 }
 }

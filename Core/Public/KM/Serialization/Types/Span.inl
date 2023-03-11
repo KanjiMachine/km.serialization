@@ -9,6 +9,7 @@
 #include "Span.h"
 
 #include "../Archive.h"
+#include "../Error.h"
 #include "../Interfaces/Container.h"
 
 namespace km::serialization
@@ -23,46 +24,37 @@ public:
 	using Iterator = typename Type::iterator;
 
 public:
-	explicit Span(Type& t_container, IArchive& t_archive, bool t_includeSize) :
+	explicit Span(Type& t_container, bool t_includeSize) noexcept :
 		IContainer{ t_includeSize },
 		m_container{ t_container },
-		m_archive{ t_archive },
 		m_it{ t_container.GetBeginIterator() }
 	{
 	}
 
 	// IContainer
-	virtual std::size_t GetSize() const noexcept
+	virtual std::size_t GetSize() const noexcept override
 	{
 		return m_container.GetSize();
 	}
 
-	virtual bool Resize(std::size_t t_newSize)
+	virtual void Resize(std::size_t /*t_newSize*/) override
 	{
-		if (!IncludeSize() || !m_archive.IsInput())
-		{
-			return false;
-		}
-
-		// Spans cannot be resized, so we expect the new size to match the current one.
-		return m_container.GetSize() == t_newSize;
+		throw LogicError{ "km::Span cannot be resized." };
 	}
 
-	virtual bool SerializeNextElement()
+	virtual void SerializeNextElement(IArchive& t_archive) override
 	{
 		if (m_it == m_container.GetEndIterator())
 		{
-			// No more elements.
-			return false;
+			throw RuntimeError{ "Attempting to serialize more elements than available in the span." };
 		}
 
-		return m_archive(*(m_it++));
+		t_archive(*(m_it++));
 	}
 	// ~IContainer
 
 private:
 	Type& m_container;
-	IArchive& m_archive;
 	Iterator m_it;
 };
 
@@ -75,23 +67,23 @@ public:
 	using Type = std::conditional_t<KIsConst, ContainerType const, ContainerType>;
 
 public:
-	explicit SpanNoSize(Type& t_container) :
+	explicit SpanNoSize(Type& t_container) noexcept :
 		m_container{ t_container }
 	{
 	}
 
-	bool Serialize(IArchive& t_archive)
+	void Serialize(IArchive& t_archive)
 	{
 		if constexpr (KIsConst)
 		{
-			// Prevent input serialization of const array.
+			// Prevent input serialization of const span.
 			if (t_archive.IsInput())
 			{
-				return false;
+				throw LogicError{ "Const span cannot be serialized through an input archive." };
 			}
 		}
 
-		return t_archive(static_cast<IContainer&&>(Span{ const_cast<ContainerType&>(m_container), t_archive, false }));
+		t_archive(static_cast<IContainer&&>(Span{ const_cast<ContainerType&>(m_container), false }));
 	}
 
 private:
@@ -100,25 +92,25 @@ private:
 }
 
 template<typename TElement>
-bool serialize(IArchive& t_archive, Span<TElement>& t_object)
+void serialize(IArchive& t_archive, Span<TElement>& t_object)
 {
-	return t_archive(static_cast<IContainer&&>(detail_serialization::Span{ t_object, t_archive, true }));
+	t_archive(static_cast<IContainer&&>(detail_serialization::Span{ t_object, true }));
 }
 
 template<typename TElement>
-auto omitSize(Span<TElement>& t_object)
+auto omitSize(Span<TElement>& t_object) noexcept
 {
 	return detail_serialization::SpanNoSize<TElement, false>{ t_object };
 }
 
 template<typename TElement>
-auto omitSize(Span<TElement> const& t_object)
+auto omitSize(Span<TElement> const& t_object) noexcept
 {
 	return detail_serialization::SpanNoSize<TElement, true>{ t_object };
 }
 
 template<typename TElement>
-auto omitSize(Span<TElement>&& t_object)
+auto omitSize(Span<TElement>&& t_object) noexcept
 {
 	return omitSize(t_object);
 }

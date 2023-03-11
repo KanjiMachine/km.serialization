@@ -10,6 +10,7 @@
 
 #include "Container.h"
 #include "../Archive.h"
+#include "../Error.h"
 
 // C++
 #include <type_traits>
@@ -62,10 +63,9 @@ private:
 	}
 
 public:
-	explicit BlockAsContainer(Type& t_block, IArchive& t_archive, std::bool_constant<KIsConst>) noexcept :
+	explicit BlockAsContainer(Type& t_block, std::bool_constant<KIsConst>) noexcept :
 		IContainer{ t_block.IncludeSize() },
 		m_block{ t_block },
-		m_archive{ t_archive },
 		m_pData{ GetData(t_block) },
 		m_size{ t_block.GetSize() },
 		m_index{ 0 }
@@ -78,33 +78,27 @@ public:
 		return m_size;
 	}
 
-	virtual bool Resize(std::size_t t_newSize) override
+	virtual void Resize(std::size_t t_newSize) override
 	{
-		if (!m_block.Resize(t_newSize))
-		{
-			return false;
-		}
-
-		// The data block might have been reallocated, so the cached pointer might be invalid.
+		m_block.Resize(t_newSize);
+		// The data block might have been reallocated; refresh the cached pointer.
 		m_pData = GetData(m_block);
 		m_size = t_newSize;
-		return true;
 	}
 
-	virtual bool SerializeNextElement() override
+	virtual void SerializeNextElement(IArchive& t_archive) override
 	{
 		if (m_index >= m_size)
 		{
-			// No more data.
-			return false;
+			throw RuntimeError{ "Attempting to serialize more elements than available in the block." };
 		}
 
-		return m_archive(m_pData[m_index++]);
+		t_archive(m_pData[m_index++]);
 	}
+	// ~IContainer
 
 private:
 	Type& m_block;
-	IArchive& m_archive;
 	Element* m_pData;
 	std::size_t m_size;
 	std::size_t m_index;
@@ -112,16 +106,16 @@ private:
 }
 
 template<typename TElement>
-bool serialize(IArchive& t_archive, IBlock<TElement>& t_block)
+void serialize(IArchive& t_archive, IBlock<TElement>& t_block)
 {
 	if (t_block.GetData())
 	{
-		return t_archive(static_cast<IContainer&&>(detail_serialization::BlockAsContainer{ t_block, t_archive, std::false_type{} }));
+		t_archive(static_cast<IContainer&&>(detail_serialization::BlockAsContainer{ t_block, std::false_type{} }));
 	}
 	else
 	{
 		// This data block is read-only.
-		return t_archive(static_cast<IContainer&&>(detail_serialization::BlockAsContainer{ t_block, t_archive, std::true_type{} }));
+		t_archive(static_cast<IContainer&&>(detail_serialization::BlockAsContainer{ t_block, std::true_type{} }));
 	}
 }
 }

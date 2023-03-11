@@ -35,10 +35,10 @@ public:
 	virtual std::size_t GetSize() const noexcept = 0;
 
 	//! @brief Resize the data block.
-	//! Implementations are not required to support resizing, so this operation might fail.
+	//! This method will be called ONLY during input serialization if size info is included and the restored size doesn't match the current size.
+	//! If the data block cannot be resized to the specified size (e.g. operation not supported), then the method MUST throw an appropriate serialization exception.
 	//! @param t_newSize The new size of the data block.
-	//! @return true if the operation succeeded; false otherwise.
-	virtual bool Resize(std::size_t t_newSize) = 0;
+	virtual void Resize(std::size_t t_newSize) = 0;
 
 	//! @brief Access the beginning of the data block.
 	//! This method will return nullptr if the data block cannot be modified; use GetConstData() in such case.
@@ -62,12 +62,8 @@ private:
 	bool m_includeSize;
 };
 
-//! @brief Fallback serialization function used if the archive doesn't handle IBlock<TElement> or any of its specializations.
-//! @param t_archive The archive to serialize through.
-//! @param t_block The data block to serialize.
-//! @return true on success; false otherwise.
 template<typename TElement>
-bool serialize(IArchive& t_archive, IBlock<TElement>& t_block);
+void serialize(IArchive& t_archive, IBlock<TElement>& t_block);
 }
 
 template<typename TElement>

@@ -17,7 +17,7 @@ struct IArchive;
 namespace km::serialization
 {
 template<typename TChar, typename TCharTraits, typename TAllocator>
-bool serialize(IArchive& t_archive, std::basic_string<TChar, TCharTraits, TAllocator>& t_object);
+void serialize(IArchive& t_archive, std::basic_string<TChar, TCharTraits, TAllocator>& t_object);
 }
 
 #include "StdString.inl"

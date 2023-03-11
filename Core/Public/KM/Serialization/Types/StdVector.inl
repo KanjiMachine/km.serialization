@@ -11,6 +11,7 @@
 #include "../Archive.h"
 #include "../Context.h"
 #include "../Contexts/Factory.h"
+#include "../Error.h"
 #include "../Interfaces/Container.h"
 
 // C++
@@ -28,33 +29,34 @@ public:
 	using Iterator = typename Type::iterator;
 
 public:
-	explicit StdVector(Type& t_container, IArchive& t_archive, bool t_includeSize) :
+	explicit StdVector(Type& t_container, IArchive& t_archive, bool t_includeSize) noexcept :
 		IContainer{ t_includeSize },
 		m_container{ t_container },
-		m_archive{ t_archive },
+		m_canResize{ t_includeSize && t_archive.IsInput() },
 		m_it{ t_container.begin() },
 		m_factoryContext{}
 	{
 		if constexpr (!std::is_default_constructible_v<TElement>)
 		{
-			if (m_archive.IsInput())
+			if (m_canResize)
 			{
-				m_factoryContext.emplace(m_archive);
+				// We need a factory context in order to construct the new elements upon resize.
+				m_factoryContext.emplace(t_archive);
 			}
 		}
 	}
 
 	// IContainer
-	virtual std::size_t GetSize() const noexcept
+	virtual std::size_t GetSize() const noexcept override
 	{
 		return m_container.size();
 	}
 
-	virtual bool Resize(std::size_t t_newSize)
+	virtual void Resize(std::size_t t_newSize) override
 	{
-		if (!IncludeSize() || !m_archive.IsInput())
+		if (!m_canResize)
 		{
-			return false;
+			throw LogicError{ "This std::vector cannot be resized." };
 		}
 
 		if constexpr (std::is_default_constructible_v<TElement>)
@@ -65,14 +67,13 @@ public:
 		{
 			if (!m_factoryContext.has_value())
 			{
-				return false;
+				throw LogicError{ "Cannot resize std::vector without a factory context for its element type." };
 			}
 
 			Factory<TElement> const* const pFactory = (*m_factoryContext).GetContext();
 			if ((pFactory == nullptr) || !pFactory->IsValid())
 			{
-				// No valid factory available.
-				return false;
+				throw LogicError{ "The factory context is invalid." };
 			}
 
 			m_container.resize(t_newSize, pFactory->Create());
@@ -80,24 +81,22 @@ public:
 
 		// The iterator might have been invalidated, so get a fresh one.
 		m_it = m_container.begin();
-		return true;
 	}
 
-	virtual bool SerializeNextElement()
+	virtual void SerializeNextElement(IArchive& t_archive) override
 	{
 		if (m_it == m_container.end())
 		{
-			// No more elements.
-			return false;
+			throw RuntimeError{ "Attempting to serialize more elements than available in the vector." };
 		}
 
-		return m_archive(*(m_it++));
+		t_archive(*(m_it++));
 	}
 	// ~IContainer
 
 private:
 	Type& m_container;
-	IArchive& m_archive;
+	bool m_canResize;
 	Iterator m_it;
 	std::optional<ExclusiveContextAccess<Factory<TElement> const>> m_factoryContext;
 };
@@ -111,19 +110,19 @@ public:
 	using Type = std::conditional_t<KIsConst, ContainerType const, ContainerType>;
 
 public:
-	explicit StdVectorNoSize(Type& t_container) :
+	explicit StdVectorNoSize(Type& t_container) noexcept :
 		m_container{ t_container }
 	{
 	}
 
-	bool Serialize(IArchive& t_archive)
+	void Serialize(IArchive& t_archive)
 	{
 		if constexpr (KIsConst)
 		{
 			// Prevent input serialization of const vector.
 			if (t_archive.IsInput())
 			{
-				return false;
+				throw LogicError{ "Const vector cannot be serialized through an input archive." };
 			}
 		}
 
@@ -136,25 +135,25 @@ private:
 }
 
 template<typename TElement, typename TAllocator>
-bool serialize(IArchive& t_archive, std::vector<TElement, TAllocator>& t_object)
+void serialize(IArchive& t_archive, std::vector<TElement, TAllocator>& t_object)
 {
-	return t_archive(static_cast<IContainer&&>(detail_serialization::StdVector{ t_object, t_archive, true }));
+	t_archive(static_cast<IContainer&&>(detail_serialization::StdVector{ t_object, t_archive, true }));
 }
 
 template<typename TElement, typename TAllocator>
-auto omitSize(std::vector<TElement, TAllocator>& t_object)
+auto omitSize(std::vector<TElement, TAllocator>& t_object) noexcept
 {
 	return detail_serialization::StdVectorNoSize<TElement, TAllocator, false>{ t_object };
 }
 
 template<typename TElement, typename TAllocator>
-auto omitSize(std::vector<TElement, TAllocator> const& t_object)
+auto omitSize(std::vector<TElement, TAllocator> const& t_object) noexcept
 {
 	return detail_serialization::StdVectorNoSize<TElement, TAllocator, true>{ t_object };
 }
 
 template<typename TElement, typename TAllocator>
-auto omitSize(std::vector<TElement, TAllocator>&& t_object)
+auto omitSize(std::vector<TElement, TAllocator>&& t_object) noexcept
 {
 	return omitSize(t_object);
 }

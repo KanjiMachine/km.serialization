@@ -17,7 +17,7 @@ struct IArchive;
 namespace km::serialization
 {
 template<typename TChar, typename TCharTraits>
-bool serialize(IArchive& t_archive, BasicStringView<TChar, TCharTraits>& t_object);
+void serialize(IArchive& t_archive, BasicStringView<TChar, TCharTraits>& t_object);
 }
 
 #include "StringView.inl"

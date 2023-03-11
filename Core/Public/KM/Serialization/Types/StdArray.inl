@@ -9,6 +9,7 @@
 #include "StdArray.h"
 
 #include "../Archive.h"
+#include "../Error.h"
 #include "../Interfaces/Container.h"
 
 namespace km::serialization
@@ -23,46 +24,37 @@ public:
 	using Iterator = typename Type::iterator;
 
 public:
-	explicit StdArray(Type& t_container, IArchive& t_archive, bool t_includeSize) :
+	explicit StdArray(Type& t_container, bool t_includeSize) noexcept :
 		IContainer{ t_includeSize },
 		m_container{ t_container },
-		m_archive{ t_archive },
 		m_it{ t_container.begin() }
 	{
 	}
 
 	// IContainer
-	virtual std::size_t GetSize() const noexcept
+	virtual std::size_t GetSize() const noexcept override
 	{
 		return m_container.size();
 	}
 
-	virtual bool Resize(std::size_t t_newSize)
+	virtual void Resize(std::size_t /*t_newSize*/) override
 	{
-		if (!IncludeSize() || !m_archive.IsInput())
-		{
-			return false;
-		}
-
-		// std::array cannot be resized, so we expect the new size to match the current one.
-		return m_container.size() == t_newSize;
+		throw LogicError{ "std::array cannot be resized." };
 	}
 
-	virtual bool SerializeNextElement()
+	virtual void SerializeNextElement(IArchive& t_archive) override
 	{
 		if (m_it == m_container.end())
 		{
-			// No more elements.
-			return false;
+			throw RuntimeError{ "Attempting to serialize more elements than available in the array." };
 		}
 
-		return m_archive(*(m_it++));
+		return t_archive(*(m_it++));
 	}
 	// ~IContainer
 
 private:
 	Type& m_container;
-	IArchive& m_archive;
 	Iterator m_it;
 };
 
@@ -75,23 +67,23 @@ public:
 	using Type = std::conditional_t<KIsConst, ContainerType const, ContainerType>;
 
 public:
-	explicit StdArrayNoSize(Type& t_container) :
+	explicit StdArrayNoSize(Type& t_container) noexcept :
 		m_container{ t_container }
 	{
 	}
 
-	bool Serialize(IArchive& t_archive)
+	void Serialize(IArchive& t_archive)
 	{
 		if constexpr (KIsConst)
 		{
 			// Prevent input serialization of const array.
 			if (t_archive.IsInput())
 			{
-				return false;
+				throw LogicError{ "Const array cannot be serialized through an input archive." };
 			}
 		}
 
-		return t_archive(static_cast<IContainer&&>(StdArray{ const_cast<ContainerType&>(m_container), t_archive, false }));
+		t_archive(static_cast<IContainer&&>(StdArray{ const_cast<ContainerType&>(m_container), false }));
 	}
 
 private:
@@ -100,25 +92,25 @@ private:
 }
 
 template<typename TElement, std::size_t KSize>
-bool serialize(IArchive& t_archive, std::array<TElement, KSize>& t_object)
+void serialize(IArchive& t_archive, std::array<TElement, KSize>& t_object)
 {
-	return t_archive(static_cast<IContainer&&>(detail_serialization::StdArray{ t_object, t_archive, true }));
+	t_archive(static_cast<IContainer&&>(detail_serialization::StdArray{ t_object, true }));
 }
 
 template<typename TElement, std::size_t KSize>
-auto omitSize(std::array<TElement, KSize>& t_object)
+auto omitSize(std::array<TElement, KSize>& t_object) noexcept
 {
 	return detail_serialization::StdArrayNoSize<TElement, KSize, false>{ t_object };
 }
 
 template<typename TElement, std::size_t KSize>
-auto omitSize(std::array<TElement, KSize> const& t_object)
+auto omitSize(std::array<TElement, KSize> const& t_object) noexcept
 {
 	return detail_serialization::StdArrayNoSize<TElement, KSize, true>{ t_object };
 }
 
 template<typename TElement, std::size_t KSize>
-auto omitSize(std::array<TElement, KSize>&& t_object)
+auto omitSize(std::array<TElement, KSize>&& t_object) noexcept
 {
 	return omitSize(t_object);
 }

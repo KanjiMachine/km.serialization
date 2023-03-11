@@ -9,6 +9,7 @@
 #include "StringView.h"
 
 #include "../Archive.h"
+#include "../Error.h"
 #include "../Interfaces/String.h"
 
 namespace km::serialization
@@ -25,22 +26,21 @@ public:
 	using Char = typename Base::Char;
 
 public:
-	StringView(Type t_object, bool t_includeSize) :
+	explicit StringView(Type t_object, bool t_includeSize) noexcept :
 		Base{ t_includeSize },
 		m_object{ t_object }
 	{
 	}
 
-	// IBlock
+	// IBasicString
 	virtual std::size_t GetSize() const noexcept override
 	{
 		return m_object.GetLength();
 	}
 
-	virtual bool Resize(std::size_t t_newSize) override
+	virtual void Resize(std::size_t /*t_newSize*/) override
 	{
-		// String views cannot be resized.
-		return false;
+		throw LogicError{ "km::StringView cannot be resized." };
 	}
 
 	virtual Char* GetData() noexcept override
@@ -60,7 +60,7 @@ public:
 	{
 		return m_object.GetData();
 	}
-	// ~IBlock
+	// ~IBasicString
 
 private:
 	Type m_object;
@@ -68,8 +68,8 @@ private:
 }
 
 template<typename TChar, typename TCharTraits>
-bool serialize(IArchive& t_archive, BasicStringView<TChar, TCharTraits>& t_object)
+void serialize(IArchive& t_archive, BasicStringView<TChar, TCharTraits>& t_object)
 {
-	return t_archive(static_cast<IBasicString<TChar, TCharTraits>&&>(detail_serialization::StringView{ t_object, true }));
+	t_archive(static_cast<IBasicString<TChar, TCharTraits>&&>(detail_serialization::StringView{ t_object, true }));
 }
 }

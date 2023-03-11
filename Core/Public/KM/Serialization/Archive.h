@@ -25,11 +25,6 @@ class ExclusiveContextAccess;
 class Section;
 }
 
-//! @brief Macro that can be used when failure of serializing a field should cause the serialization function to fail.
-//! @param T_ARCHIVE The archive to serialize through.
-//! @param ... The arguments to forward to IArchive::operator().
-#define KM_SERIALIZE_OR_FAIL(T_ARCHIVE, ...) KM_SERIALIZE_OR_FAIL_(T_ARCHIVE, __VA_ARGS__)
-
 namespace km::serialization
 {
 //! @brief Interface for serialization archives.
@@ -99,12 +94,12 @@ public:
 	//! The object's type must be serializable; in order for a type T to be serializable, it must provide ONLY ONE of the following:
 	//! - Member serialize function (intrusive serialization) with signature: bool T::Serialize(IArchive&);
 	//! - Non-member serialize function (non-intrusive serialization) with signature: bool serialize(IArchive&, T&); the function must be visible via ADL.
-	//! Objects of const type can be serialized only by output archives; it will fail on input archives.
+	//! Objects of const type can be serialized only by output archives; with input archives it will fail with an exception of type km::serialization::LogicError.
+	//! Any exception thrown by Process() or the serialize function of the type will pass through this method.
 	//! @param t_object The object to serialize.
 	//! @param t_szKey The key that identifies the scope of the serialized object; if nullptr, then the object is serialized in the current scope.
-	//! @return true if the object was serialized successfully; false otherwise.
 	template<typename T, typename = std::enable_if_t<traits::kIsSerializable<T>>>
-	bool operator()(T&& t_object, char const* t_szKey = nullptr);
+	void operator()(T&& t_object, char const* t_szKey = nullptr);
 
 	//! @brief Get a context object of a specific type.
 	//! @tparam T The type of the context object to get; it cannot be a reference type.
@@ -121,50 +116,36 @@ protected:
 	//! @brief Process an object.
 	//! This method lets the archive handle directly the object being serialized.
 	//! If the archive supports the object's type then it can handle its serialization internally and return true.
-	//! If the archive doesn't support the object's type or it fails to process it then it should keep its internal state unchanged and return false.
-	//! Output archives MUST NOT modify the processed object.
-	//! Input archives SHOULD modify the processed value, but only when the function returns true.
+	//! If the archive doesn't support the object's type or it fails to process it, then the object and the internal state of the archive MUST remain unchanged, and this method MUST return false.
+	//! If the archive encounters a fatal error while processing the object, then it MUST throw an exception of type km::serialization::RuntimeError to make the serialization fail.
+	//! Output archives MUST NOT modify the processed object, with the only exceptions being decorators and interfaces but only to the extent allowed by the decorator or interface class itself.
 	//! @param t_pObject Pointer to the object to process; it is guaranteed to be valid.
 	//! @param t_typeId ID of the object's type; it is guaranteed to be valid.
-	//! @return A value describing how the archive handled the object.
-	virtual EProcessResult Process(void* t_pObject, TypeId t_typeId) = 0;
+	//! @return true if the value was processed by the archive; false otherwise.
+	virtual bool Process(void* t_pObject, TypeId t_typeId) = 0;
 
 	//! @brief Create a new section.
-	//! Creating a section SHOULD always succeed with output archives.
-	//! Input archives MUST refuse to create a section if the section doesn't exist in the serialized data.
-	//! This method is NEVER called for raw archives, so the implementation doesn't matter for them.
+	//! If the archive cannot create the section (e.g. an input archive doesn't find the matching data), then it MUST throw an exception of type km::serialization::RuntimeError to make the serialization fail.
+	//! This method is NEVER called for raw archives, so there's no need to reimplement it in such case.
 	//! @param t_szName The name of the new section; it is guaranteed to be a non-empty string.
-	//! @return true if the section was created; false otherwise.
-	virtual bool EnterSection(char const* t_szName) = 0;
+	virtual void EnterSection(char const* t_szName);
 
 	//! @brief Close the current section.
-	//! This method is NEVER called for raw archives, so the implementation doesn't matter for them.
-	//! This method MUST succeed regardless of the archive type.
-	virtual void ExitSection() = 0;
+	//! If the archive cannot finalize the current section (e.g. IO error), then it MUST throw an exception of type km::serialization::RuntimeError to make the serialization fail.
+	//! This method is NEVER called for raw archives, so there's no need to reimplement it in such case.
+	virtual void ExitSection();
 
 private:
 	//! @brief Process an object with this archive, either directly or through its serialize function.
+	//! Any exception thrown by Process() or the serialize function of the type will pass through this method.
 	//! @param t_object The object to process.
-	//! @return true if the object was processed successfully; false otherwise.
 	template<typename T>
-	bool ProcessObject(T& t_object);
+	void ProcessObject(T& t_object);
 
 	//! @brief Find a context of a given type.
 	//! @param t_typeId The type identifier of the context to look for.
 	//! @return A pointer to the first context of the given type on success; nullptr otherwise.
 	Context* FindContext(CvrTypeId t_typeId) const noexcept;
-
-	//! @brief Attempt to enter a section.
-	//! This method avoids the call to EnterSection() for raw archives, so always use this one
-	//! instead of calling EnterSection() directly.
-	//! @param t_szName The name of the section to enter.
-	//! @return true if the section was entered successfully; false otherwise.
-	bool TryEnterSection(char const* t_szName);
-
-	//! @brief Attempt to exit the current section.
-	//! This method avoids the call to ExitSection() for raw archives, so always use this one
-	//! instead of calling ExitSection() directly.
-	void TryExitSection();
 
 private:
 	Capabilities m_capabilities;

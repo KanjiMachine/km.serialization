@@ -35,16 +35,16 @@ public:
 	virtual std::size_t GetSize() const noexcept = 0;
 
 	//! @brief Resize the container.
-	//! This method will be called ONLY during input serialization.
-	//! Containers that don't include size information MUST NEVER be resized.
-	//! @param t_newSize
-	//! @return true if the container was resized successfully; false otherwise.
-	virtual bool Resize(std::size_t t_newSize) = 0;
+	//! This method will be called ONLY during input serialization if size info is included and the restored size doesn't match the current size.
+	//! If the container cannot be resized to the specified size (e.g. operation not supported), then the method MUST throw an appropriate serialization exception.
+	//! @param t_newSize The new size of the container.
+	virtual void Resize(std::size_t t_newSize) = 0;
 
 	//! @brief Serialize the next element in the container.
 	//! This method should serialize the next element's data through the archive.
-	//! @return true if the element was serialized successfully; false otherwise.
-	virtual bool SerializeNextElement() = 0;
+	//! If the next element cannot be serialized, then a serialization exception (RuntimeError or LogicError) is thrown.
+	//! @param t_archive The archive that will process the next element; it should be the same archive processing this object.
+	virtual void SerializeNextElement(IArchive& t_archive) = 0;
 
 protected:
 	//! @brief Initialize the container interface properties.
@@ -59,7 +59,7 @@ private:
 //! @param t_archive The archive to serialize through.
 //! @param t_container The container to serialize.
 //! @return true on success; false otherwise.
-KM_SERIALIZATION_API bool serialize(IArchive& t_archive, IContainer& t_container);
+KM_SERIALIZATION_API void serialize(IArchive& t_archive, IContainer& t_container);
 }
 
 KM_SERIALIZATION_DISABLE_CONST(km::serialization::IContainer)

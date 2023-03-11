@@ -40,6 +40,7 @@ set(
 	"ArchiveFramework.h"
 	"Context.h"
 	"Context.inl"
+	"Error.h"
 	"PrimitiveTypes.h"
 	"Section.h"
 	"Section.inl"
@@ -76,6 +77,7 @@ list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 set(
 	PRIVATE_SOURCES
 	"Container.cc"
+	"Error.cc"
 )
 list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 

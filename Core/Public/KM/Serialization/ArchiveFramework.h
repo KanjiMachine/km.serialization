@@ -9,6 +9,7 @@
 #include "Archive.h"
 #include "Context.h"
 #include "Contexts/Factory.h"
+#include "Error.h"
 #include "Interfaces/Blob.h"
 #include "Interfaces/Block.h"
 #include "Interfaces/Container.h"

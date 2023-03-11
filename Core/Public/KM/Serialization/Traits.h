@@ -60,7 +60,7 @@ public:
 	};
 
 	template<typename T>
-	struct HasMemberSerialize<T, std::enable_if_t<std::is_same_v<decltype(std::declval<std::remove_const_t<std::remove_reference_t<T>>&>().Serialize(ForceNonConstReference<IArchive>{})), bool>>> : std::true_type
+	struct HasMemberSerialize<T, std::enable_if_t<std::is_same_v<decltype(std::declval<std::remove_const_t<std::remove_reference_t<T>>&>().Serialize(ForceNonConstReference<IArchive>{})), void>>> : std::true_type
 	{
 	};
 
@@ -72,7 +72,7 @@ public:
 	};
 
 	template<typename T>
-	struct HasFunctionSerialize<T, std::enable_if_t<std::is_same_v<decltype(serialize(std::declval<IArchive&>(), std::declval<std::remove_const_t<std::remove_reference_t<T>>&>())), bool>>> : std::true_type
+	struct HasFunctionSerialize<T, std::enable_if_t<std::is_same_v<decltype(serialize(std::declval<IArchive&>(), std::declval<std::remove_const_t<std::remove_reference_t<T>>&>())), void>>> : std::true_type
 	{
 	};
 
@@ -84,7 +84,7 @@ public:
 	};
 
 	template<typename T>
-	struct HasMemberSave<T, std::enable_if_t<std::is_same_v<decltype(std::declval<std::add_const_t<std::remove_reference_t<T>>&>().Save(ForceNonConstReference<IArchive>{})), bool>>> : std::true_type
+	struct HasMemberSave<T, std::enable_if_t<std::is_same_v<decltype(std::declval<std::add_const_t<std::remove_reference_t<T>>&>().Save(ForceNonConstReference<IArchive>{})), void>>> : std::true_type
 	{
 	};
 
@@ -96,7 +96,7 @@ public:
 	};
 
 	template<typename T>
-	struct HasFunctionSave<T, std::enable_if_t<std::is_same_v<decltype(save(std::declval<IArchive&>(), std::declval<std::add_const_t<std::remove_reference_t<T>>&>())), bool>>> : std::true_type
+	struct HasFunctionSave<T, std::enable_if_t<std::is_same_v<decltype(save(std::declval<IArchive&>(), std::declval<std::add_const_t<std::remove_reference_t<T>>&>())), void>>> : std::true_type
 	{
 	};
 
@@ -108,7 +108,7 @@ public:
 	};
 
 	template<typename T>
-	struct HasMemberRestore<T, std::enable_if_t<std::is_same_v<decltype(std::declval<std::remove_const_t<std::remove_reference_t<T>>&>().Restore(ForceNonConstReference<IArchive>{})), bool>>> : std::true_type
+	struct HasMemberRestore<T, std::enable_if_t<std::is_same_v<decltype(std::declval<std::remove_const_t<std::remove_reference_t<T>>&>().Restore(ForceNonConstReference<IArchive>{})), void>>> : std::true_type
 	{
 	};
 
@@ -120,7 +120,7 @@ public:
 	};
 
 	template<typename T>
-	struct HasFunctionRestore<T, std::enable_if_t<std::is_same_v<decltype(restore(std::declval<IArchive&>(), std::declval<std::remove_const_t<std::remove_reference_t<T>>&>())), bool>>> : std::true_type
+	struct HasFunctionRestore<T, std::enable_if_t<std::is_same_v<decltype(restore(std::declval<IArchive&>(), std::declval<std::remove_const_t<std::remove_reference_t<T>>&>())), void>>> : std::true_type
 	{
 	};
 

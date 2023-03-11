@@ -19,78 +19,68 @@ template<typename TElement, std::size_t KSize>
 class Array : public IContainer
 {
 public:
-	explicit Array(TElement (&t_container)[KSize], IArchive& t_archive, bool t_includeSize) :
+	explicit Array(TElement (&t_container)[KSize], bool t_includeSize) noexcept :
 		IContainer{ t_includeSize },
 		m_pData{ t_container },
-		m_pEnd{ t_container + KSize },
-		m_archive{ t_archive }
+		m_pEnd{ t_container + KSize }
 	{
 	}
 
-	explicit Array(TElement* t_pContainer, std::integral_constant<std::size_t, KSize>, IArchive& t_archive, bool t_includeSize) :
+	explicit Array(TElement* t_pContainer, std::integral_constant<std::size_t, KSize>, bool t_includeSize) noexcept :
 		IContainer{ t_includeSize },
 		m_pData{ t_pContainer },
-		m_pEnd{ t_pContainer + KSize },
-		m_archive{ t_archive }
+		m_pEnd{ t_pContainer + KSize }
 	{
 	}
 
 	// IContainer
-	virtual std::size_t GetSize() const noexcept
+	virtual std::size_t GetSize() const noexcept override
 	{
 		return KSize;
 	}
 
-	virtual bool Resize(std::size_t t_newSize)
+	virtual void Resize(std::size_t /*t_newSize*/) override
 	{
-		if (!IncludeSize() || !m_archive.IsInput())
-		{
-			return false;
-		}
-
-		// C-style arrays cannot be resized, so we expect the new size to match the current one.
-		return KSize == t_newSize;
+		throw LogicError{ "C-style arrays cannot be resized."};
 	}
 
-	virtual bool SerializeNextElement()
+	virtual void SerializeNextElement(IArchive& t_archive) override
 	{
 		if (m_pData == m_pEnd)
 		{
-			// No more elements.
-			return false;
+			throw RuntimeError{ "Attempting to serialize more elements than available in the array." };
 		}
 
-		return m_archive(*(m_pData++));
+		t_archive(*(m_pData++));
 	}
 	// ~IContainer
 
 private:
 	TElement* m_pData;
 	TElement* m_pEnd;
-	IArchive& m_archive;
 };
 
 template<typename TElement, std::size_t KSize>
 class ArrayNoSize
 {
 public:
-	explicit ArrayNoSize(TElement (&t_container)[KSize]) :
+	explicit ArrayNoSize(TElement (&t_container)[KSize]) noexcept :
 		m_pData{ t_container }
 	{
 	}
 
-	bool Serialize(IArchive& t_archive)
+	void Serialize(IArchive& t_archive)
 	{
 		if constexpr (std::is_const_v<TElement>)
 		{
 			// Prevent input serialization of const array.
 			if (t_archive.IsInput())
 			{
-				return false;
+				throw LogicError{ "Const array cannot be serialized through an input archive." };
 			}
 		}
 
-		return t_archive(static_cast<IContainer&&>(Array{ const_cast<std::remove_const_t<TElement>*>(m_pData), std::integral_constant<std::size_t, KSize>{}, t_archive, false }));
+		t_archive(static_cast<IContainer&&>(Array{ const_cast<std::remove_const_t<TElement>*>(m_pData), std::integral_constant<std::size_t, KSize>{}, false }));
 	}
 
 private:
@@ -99,13 +89,13 @@ private:
 }
 
 template<typename TElement, std::size_t KSize>
-bool serialize(IArchive& t_archive, TElement(&t_object)[KSize])
+void serialize(IArchive& t_archive, TElement(&t_object)[KSize])
 {
-	return t_archive(static_cast<IContainer&&>(detail_serialization::Array{ t_object, t_archive, true }));
+	t_archive(static_cast<IContainer&&>(detail_serialization::Array{ t_object, true }));
 }
 
 template<typename TElement, std::size_t KSize>
-auto omitSize(TElement(&t_object)[KSize])
+auto omitSize(TElement(&t_object)[KSize]) noexcept
 {
 	return detail_serialization::ArrayNoSize{ t_object };
 }

@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "Error.h"
+
 // KM.Common
 #include <KM/Platform.h>
 
@@ -22,7 +24,7 @@ struct IArchive;
 //! This macro defines the type as serializable for the purpose of IArchive, and it must be used only in the global namespace.
 //! @param T_TYPE The type to define as primitive serializable; incomplete types are allowed.
 #define KM_SERIALIZATION_PRIMITIVE_TYPE(T_TYPE) \
-	namespace km::serialization { constexpr bool serialize(IArchive&, T_TYPE&) noexcept { return false; } }
+	namespace km::serialization { inline void serialize(IArchive&, T_TYPE&) { throw LogicError{ "Primitive type '" #T_TYPE "' is not handled by the archive." }; } }
 
 KM_SERIALIZATION_PRIMITIVE_TYPE(signed int)
 KM_SERIALIZATION_PRIMITIVE_TYPE(signed char)
