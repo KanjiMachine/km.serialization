@@ -59,7 +59,7 @@ public:
 			throw RuntimeError{ "Attempting to serialize more elements than available in the map." };
 		}
 
-		t_archive(static_cast<IKeyValuePair&&>(bindKeyValuePair(m_it->first, m_it->second)));
+		t_archive(bindKeyValuePair(m_it->first, m_it->second));
 		++m_it;
 	}
 	// ~IContainer
@@ -199,7 +199,7 @@ public:
 		// Restore the key and value.
 		TKey newKey = CreateKey();
 		TValue newValue = CreateValue();
-		t_archive(static_cast<IKeyValuePair&&>(bindKeyValuePair(newKey, newValue)));
+		t_archive(bindKeyValuePair(newKey, newValue));
 
 		// Add it to the map.
 		std::size_t const beforeInsert = m_container.size();
@@ -266,7 +266,7 @@ public:
 			throw LogicError{ "The expected size doesn't match the actual size of the map on save." };
 		}
 
-		t_archive(static_cast<IContainer&&>(detail_serialization::StdUnorderedMapSave{ m_container, false }));
+		t_archive(detail_serialization::StdUnorderedMapSave{ m_container, false });
 	}
 
 	void Restore(IArchive& t_archive)
@@ -278,7 +278,7 @@ public:
 		}
 		else
 		{
-			t_archive(static_cast<IContainer&&>(detail_serialization::StdUnorderedMapRestore{ m_container, m_size, t_archive, false }));
+			t_archive(detail_serialization::StdUnorderedMapRestore{ m_container, m_size, t_archive, false });
 		}
 	}
 
@@ -291,13 +291,13 @@ private:
 template<typename TKey, typename TValue, typename TKeyHasher, typename TKeyEqual, typename TAllocator>
 void save(IArchive& t_archive, std::unordered_map<TKey, TValue, TKeyHasher, TKeyEqual, TAllocator> const& t_object)
 {
-	t_archive(static_cast<IContainer&&>(detail_serialization::StdUnorderedMapSave{ t_object, true }));
+	t_archive(detail_serialization::StdUnorderedMapSave{ t_object, true });
 }
 
 template<typename TKey, typename TValue, typename TKeyHasher, typename TKeyEqual, typename TAllocator>
 void restore(IArchive& t_archive, std::unordered_map<TKey, TValue, TKeyHasher, TKeyEqual, TAllocator>& t_object)
 {
-	t_archive(static_cast<IContainer&&>(detail_serialization::StdUnorderedMapRestore{ t_object, t_object.size(), t_archive, true }));
+	t_archive(detail_serialization::StdUnorderedMapRestore{ t_object, t_object.size(), t_archive, true });
 }
 
 template<typename TKey, typename TValue, typename TKeyHasher, typename TKeyEqual, typename TAllocator>
@@ -318,3 +318,9 @@ auto omitSize(std::unordered_map<TKey, TValue, TKeyHasher, TKeyEqual, TAllocator
 	return omitSize(t_object, t_size);
 }
 }
+
+template<typename TKey, typename TValue, typename TKeyHasher, typename TKeyEqual, typename TAllocator>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::StdUnorderedMapSave<TKey, TValue, TKeyHasher, TKeyEqual, TAllocator>), (km::serialization::IContainer))
+
+template<typename TKey, typename TValue, typename TKeyHasher, typename TKeyEqual, typename TAllocator>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::StdUnorderedMapRestore<TKey, TValue, TKeyHasher, TKeyEqual, TAllocator>), (km::serialization::IContainer))

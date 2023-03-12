@@ -21,4 +21,4 @@ struct IBlob : IBlock<std::byte>
 };
 }
 
-KM_SERIALIZATION_DISABLE_CONST(km::serialization::IBlob)
+KM_SERIALIZATION_DISABLE_CONST((km::serialization::IBlob))

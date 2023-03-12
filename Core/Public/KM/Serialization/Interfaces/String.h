@@ -52,6 +52,6 @@ using IU32String = IBasicString<char32_t>;
 }
 
 template<typename TChar, typename TCharTraits>
-KM_SERIALIZATION_DISABLE_CONST_TEMPLATE(km::serialization::IBasicString, TChar, TCharTraits)
+KM_SERIALIZATION_DISABLE_CONST_TEMPLATE((km::serialization::IBasicString<TChar, TCharTraits>))
 
 #include "String.inl"

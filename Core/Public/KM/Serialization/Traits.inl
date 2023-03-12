@@ -8,11 +8,20 @@
 
 #include "Traits.h"
 
-#define KM_SERIALIZATION_DISABLE_CONST_(T_TYPE) \
-	template<> constexpr bool ::km::serialization::Traits::kAllowConst<T_TYPE> = false;
+// KM.Common
+#include <KM/MacroUtils.h>
 
-#define KM_SERIALIZATION_DISABLE_CONST_TEMPLATE_(T_TYPE, ...) \
-	constexpr bool ::km::serialization::Traits::kAllowConst<T_TYPE<__VA_ARGS__>> = false;
+#define KM_SERIALIZATION_DISABLE_CONST_(T_TYPE) \
+	template<> KM_SERIALIZATION_DISABLE_CONST_TEMPLATE_(T_TYPE)
+
+#define KM_SERIALIZATION_DISABLE_CONST_TEMPLATE_(T_TYPE) \
+	constexpr bool ::km::serialization::Traits::kAllowConst<KM_UNPACK T_TYPE> = false;
+
+#define KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_(T_IMPLEMENTATION_TYPE, T_INTERFACE_TYPE) \
+	template<> KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE_(T_IMPLEMENTATION_TYPE, T_INTERFACE_TYPE)
+
+#define KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE_(T_IMPLEMENTATION_TYPE, T_INTERFACE_TYPE) \
+	struct km::serialization::Traits::ArchiveProcessType<KM_UNPACK T_IMPLEMENTATION_TYPE> : km::traits::type_identity<KM_UNPACK T_INTERFACE_TYPE> {};
 
 //! @brief Compile-time tests for serialization traits.
 namespace km::serialization::detail_serialization::static_tests

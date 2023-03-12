@@ -61,6 +61,6 @@ private:
 KM_SERIALIZATION_API void serialize(IArchive& t_archive, IContainer& t_container);
 }
 
-KM_SERIALIZATION_DISABLE_CONST(km::serialization::IContainer)
+KM_SERIALIZATION_DISABLE_CONST((km::serialization::IContainer))
 
 #include "Container.inl"

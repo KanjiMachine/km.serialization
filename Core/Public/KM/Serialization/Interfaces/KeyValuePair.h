@@ -41,14 +41,13 @@ public:
 KM_SERIALIZATION_API void serialize(IArchive& t_archive, IKeyValuePair& t_keyValuePair);
 
 //! @brief Bind two objects together into a decorator that serializes them as a single key-value pair.
-//! The returned object can be casted via static_cast to IKeyValuePair&& before passing it to the archive in order to save an additional serialization step, but it's not required.
 //! @param t_key The object that will be serialized as key.
 //! @param t_value The object that will be serialized as value.
-//! @return An implementation-defined decorator object that implements IKeyValuePair and that serializes t_key as key and t_value as value.
+//! @return An implementation-defined object that serializes t_key as key and t_value as value.
 template<typename TKey, typename TValue>
 auto bindKeyValuePair(TKey&& t_key, TValue&& t_value) noexcept;
 }
 
-KM_SERIALIZATION_DISABLE_CONST(km::serialization::IKeyValuePair)
+KM_SERIALIZATION_DISABLE_CONST((km::serialization::IKeyValuePair))
 
 #include "KeyValuePair.inl"

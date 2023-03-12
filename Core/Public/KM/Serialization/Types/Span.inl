@@ -83,7 +83,7 @@ public:
 			}
 		}
 
-		t_archive(static_cast<IContainer&&>(Span{ const_cast<ContainerType&>(m_container), false }));
+		t_archive(Span{ const_cast<ContainerType&>(m_container), false });
 	}
 
 private:
@@ -94,7 +94,7 @@ private:
 template<typename TElement>
 void serialize(IArchive& t_archive, Span<TElement>& t_object)
 {
-	t_archive(static_cast<IContainer&&>(detail_serialization::Span{ t_object, true }));
+	t_archive(detail_serialization::Span{ t_object, true });
 }
 
 template<typename TElement>
@@ -115,3 +115,6 @@ auto omitSize(Span<TElement>&& t_object) noexcept
 	return omitSize(t_object);
 }
 }
+
+template<typename TElement>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::Span<TElement>), (km::serialization::IContainer))

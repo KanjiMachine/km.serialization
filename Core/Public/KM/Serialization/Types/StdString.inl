@@ -69,6 +69,9 @@ private:
 template<typename TChar, typename TCharTraits, typename TAllocator>
 void serialize(IArchive& t_archive, std::basic_string<TChar, TCharTraits, TAllocator>& t_object)
 {
-	t_archive(static_cast<IBasicString<TChar, TCharTraits>&&>(detail_serialization::StdString{ t_object, t_archive, true }));
+	t_archive(detail_serialization::StdString{ t_object, t_archive, true });
 }
 }
+
+template<typename TChar, typename TCharTraits, typename TAllocator>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::StdString<TChar, TCharTraits, TAllocator>), (km::serialization::IBasicString<TChar, TCharTraits>))

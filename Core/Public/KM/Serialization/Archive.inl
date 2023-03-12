@@ -86,8 +86,10 @@ inline void IArchive::ExitSection()
 template<typename T>
 void IArchive::ProcessObject(T& t_object)
 {
-	TypeId const objectTypeId = TypeId::Of<T>();
-	if (!Process(&t_object, objectTypeId))
+	static_assert(!std::is_const_v<T> && !std::is_reference_v<T>, "IArchive::operator() must strip reference and constness from the type.");
+
+	using ProcessType = traits::ArchiveProcessType<std::remove_volatile_t<T>>;
+	if (!Process(&static_cast<ProcessType&>(t_object), TypeId::Of<ProcessType>()))
 	{
 		// The archive didn't process the object. Invoke its serialize function.
 		if constexpr (traits::kHasMemberSerialize<T>)

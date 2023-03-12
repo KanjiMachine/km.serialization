@@ -59,7 +59,7 @@ public:
 			throw RuntimeError{ "Attempting to serialize more elements than available in the map." };
 		}
 
-		t_archive(static_cast<IKeyValuePair&&>(bindKeyValuePair(m_it->first, m_it->second)));
+		t_archive(bindKeyValuePair(m_it->first, m_it->second));
 		++m_it;
 	}
 	// ~IContainer
@@ -197,7 +197,7 @@ public:
 		// Restore the key and value.
 		TKey newKey = CreateKey();
 		TValue newValue = CreateValue();
-		t_archive(static_cast<IKeyValuePair&&>(bindKeyValuePair(newKey, newValue)));
+		t_archive(bindKeyValuePair(newKey, newValue));
 
 		// Add it to the map.
 		std::size_t const beforeInsert = m_container.size();
@@ -264,7 +264,7 @@ public:
 			throw LogicError{ "The expected size doesn't match the actual size of the map on save." };
 		}
 
-		t_archive(static_cast<IContainer&&>(detail_serialization::StdMapSave{ m_container, false }));
+		t_archive(detail_serialization::StdMapSave{ m_container, false });
 	}
 
 	void Restore(IArchive& t_archive)
@@ -276,7 +276,7 @@ public:
 		}
 		else
 		{
-			t_archive(static_cast<IContainer&&>(detail_serialization::StdMapRestore{ m_container, m_size, t_archive, false }));
+			t_archive(detail_serialization::StdMapRestore{ m_container, m_size, t_archive, false });
 		}
 	}
 
@@ -289,13 +289,13 @@ private:
 template<typename TKey, typename TValue, typename TKeyComparator, typename TAllocator>
 void save(IArchive& t_archive, std::map<TKey, TValue, TKeyComparator, TAllocator> const& t_object)
 {
-	t_archive(static_cast<IContainer&&>(detail_serialization::StdMapSave{ t_object, true }));
+	t_archive(detail_serialization::StdMapSave{ t_object, true });
 }
 
 template<typename TKey, typename TValue, typename TKeyComparator, typename TAllocator>
 void restore(IArchive& t_archive, std::map<TKey, TValue, TKeyComparator, TAllocator>& t_object)
 {
-	t_archive(static_cast<IContainer&&>(detail_serialization::StdMapRestore{ t_object, t_object.size(), t_archive, true }));
+	t_archive(detail_serialization::StdMapRestore{ t_object, t_object.size(), t_archive, true });
 }
 
 template<typename TKey, typename TValue, typename TKeyComparator, typename TAllocator>
@@ -316,3 +316,9 @@ auto omitSize(std::map<TKey, TValue, TKeyComparator, TAllocator>&& t_object, std
 	return omitSize(t_object, t_size);
 }
 }
+
+template<typename TKey, typename TValue, typename TKeyComparator, typename TAllocator>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::StdMapSave<TKey, TValue, TKeyComparator, TAllocator>), (km::serialization::IContainer))
+
+template<typename TKey, typename TValue, typename TKeyComparator, typename TAllocator>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::StdMapRestore<TKey, TValue, TKeyComparator, TAllocator>), (km::serialization::IContainer))

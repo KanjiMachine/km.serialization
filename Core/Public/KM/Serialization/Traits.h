@@ -19,16 +19,37 @@ struct IArchive;
 
 //! @brief Macro that disables serialization of const objects for a type.
 //! Use this macro ONLY in the global namespace.
-//! @param T_TYPE The type; incomplete types are allowed.
-#define KM_SERIALIZATION_DISABLE_CONST(T_TYPE) KM_SERIALIZATION_DISABLE_CONST_(T_TYPE)
+//! @param T_TYPE The type; it must be wrapped in an additional pair of parenthesis; incomplete types are allowed.
+#define KM_SERIALIZATION_DISABLE_CONST(T_TYPE) \
+	KM_SERIALIZATION_DISABLE_CONST_(T_TYPE)
 
 //! @brief Macro that disables serialization of const objects for a type.
-//! This macro should be used if the type is a template; the macro should be preceded by a template declaration:
-//!   template<typename T> KM_SERIALIZATION_DISABLE_CONST_TEMPLATE(MyClass, T)
+//! This macro should be used if the type is a template that requires template parameters; the macro should be preceded by a template declaration:
+//!   template<typename T1, typename T2> KM_SERIALIZATION_DISABLE_CONST_TEMPLATE((MyDecorator<T1, T2>))
 //! Use this macro ONLY in the global namespace.
-//! @param T_TYPE The type name, excluding its template parameters; incomplete types are allowed.
-//! @param ... The template parameters.
-#define KM_SERIALIZATION_DISABLE_CONST_TEMPLATE(T_TYPE, ...) KM_SERIALIZATION_DISABLE_CONST_TEMPLATE_(T_TYPE, __VA_ARGS__)
+//! @param T_TYPE The type; it must be wrapped in an additional pair of parenthesis; incomplete types are allowed.
+#define KM_SERIALIZATION_DISABLE_CONST_TEMPLATE(T_TYPE) \
+	KM_SERIALIZATION_DISABLE_CONST_TEMPLATE_(T_TYPE)
+
+//! @brief Macro that declares a type as an implementation of a specific serialization interface.
+//! Object of such type will be processed by the archive as if it was an object of the serialization interface type, which saves an additional serialization step
+//! but at the same time prevents the archive from handling such type directly.
+//! Use this macro ONLY in the global namespace.
+//! @param T_IMPLEMENTATION_TYPE The implementation type; it must be wrapped in an additional pair of parenthesi.
+//! @param T_INTERFACE_TYPE The serialization interface that T_IMPLEMENTATION_TYPE implements; it must be wrapped in an additional pair of parenthesi.
+#define KM_SERIALIZATION_INTERFACE_IMPLEMENTATION(T_IMPLEMENTATION_TYPE, T_INTERFACE_TYPE) \
+	KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_(T_IMPLEMENTATION_TYPE, T_INTERFACE_TYPE)
+
+//! @brief Macro that declares a type as an implementation of a specific serialization interface.
+//! Object of such type will be processed by the archive as if it was an object of the serialization interface type, which saves an additional serialization step
+//! but at the same time prevents the archive from handling such type directly.
+//! This macro should be used if the type is a template that requires template parameters; the macro should be preceded by a template declaration:
+//!   template<typename T1, typename T2> KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((MyImplementation<T1, T2>), (IMyInterface))
+//! Use this macro ONLY in the global namespace.
+//! @param T_IMPLEMENTATION_TYPE The implementation type; it must be wrapped in an additional pair of parenthesi.
+//! @param T_INTERFACE_TYPE The serialization interface that T_IMPLEMENTATION_TYPE implements; it must be wrapped in an additional pair of parenthesi.
+#define KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE(T_IMPLEMENTATION_TYPE, T_INTERFACE_TYPE) \
+	KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE_(T_IMPLEMENTATION_TYPE, T_INTERFACE_TYPE)
 
 namespace km::serialization
 {
@@ -52,7 +73,24 @@ class Traits
 	static constexpr bool kAllowConst = true;
 
 public:
+	//! @brief Trait class that tells which type will be fed to IArchive::Process() when an object of a given type is being processed.
+	//! This trait class can be specialized to customize the type to use when processing an object of the given type through an archive; if a different archive process type is provided, then it must be one of its base classes.
+	//! @tparam T The type to check.
+	template<typename T>
+	struct ArchiveProcessType : km::traits::type_identity<T>
+	{
+	};
+
+	//! @brief Boolean trait that checks whether the archive process type is valid or not.
+	//! DO NOT provide custom specializations for this trait.
+	//! @tparam T The type to check.
+	template<typename T>
+	static constexpr bool kIsArchiveProcessTypeValid =
+		std::is_same_v<typename ArchiveProcessType<std::remove_cv_t<std::remove_reference_t<T>>>::type, std::remove_cv_t<std::remove_reference_t<T>>> ||
+		std::is_base_of_v<typename ArchiveProcessType<std::remove_cv_t<std::remove_reference_t<T>>>::type, std::remove_cv_t<std::remove_reference_t<T>>>;
+
 	//! @brief Trait class that tells whether a type provides a visible member serialize function or not.
+	//! DO NOT provide additional custom specializations for this trait.
 	//! @tparam T The type to check.
 	template<typename T, typename = void>
 	struct HasMemberSerialize : std::false_type
@@ -65,6 +103,7 @@ public:
 	};
 
 	//! @brief Trait class that tells whether a type has a non-member serialize function or not.
+	//! DO NOT provide additional custom specializations for this trait.
 	//! @tparam T The type to check.
 	template<typename T, typename = void>
 	struct HasFunctionSerialize : std::false_type
@@ -77,6 +116,7 @@ public:
 	};
 
 	//! @brief Trait class that tells whether a type provides a visible member save function or not.
+	//! DO NOT provide additional custom specializations for this trait.
 	//! @tparam T The type to check.
 	template<typename T, typename = void>
 	struct HasMemberSave : std::false_type
@@ -89,6 +129,7 @@ public:
 	};
 
 	//! @brief Trait class that tells whether a type has a non-member save function or not.
+	//! DO NOT provide additional custom specializations for this trait.
 	//! @tparam T The type to check.
 	template<typename T, typename = void>
 	struct HasFunctionSave : std::false_type
@@ -101,6 +142,7 @@ public:
 	};
 
 	//! @brief Trait class that tells whether a type provides a visible member restore function or not.
+	//! DO NOT provide additional custom specializations for this trait.
 	//! @tparam T The type to check.
 	template<typename T, typename = void>
 	struct HasMemberRestore : std::false_type
@@ -113,6 +155,7 @@ public:
 	};
 
 	//! @brief Trait class that tells whether a type has a non-member restore function or not.
+	//! DO NOT provide additional custom specializations for this trait.
 	//! @tparam T The type to check.
 	template<typename T, typename = void>
 	struct HasFunctionRestore : std::false_type
@@ -127,9 +170,10 @@ public:
 	//! @brief Trait class that tells whether serialization of objects of a certain type is allowed if the object is const.
 	//! Some types (e.g. some decorators) might have their state changed even during output serialization, and they cannot work if the object is const.
 	//! By default, every type can be serialized as const; it's possible to disable a specific type by using KM_SERIALIZATION_DISABLE_CONST().
+	//! DO NOT provide custom specializations for this trait.
 	//! @tparam T The type to check.
 	template<typename T>
-	struct CanSerializeConst : std::bool_constant<kAllowConst<std::remove_cv_t<std::remove_reference_t<T>>>>
+	struct CanSerializeConst : std::bool_constant<kAllowConst<std::remove_cv_t<std::remove_reference_t<T>>> && kAllowConst<typename ArchiveProcessType<std::remove_cv_t<std::remove_reference_t<T>>>::type>>
 	{
 	};
 
@@ -137,10 +181,13 @@ public:
 	//! The following combinations are allowed:
 	//! - Only one between member and non-member serialize function;
 	//! - Only one between member and non-member save function, and only one between member and non-member restore function.
-	//! Some types (e.g. some decorators) might have serialization explicitly disabled for const objects.
+	//! Some types (e.g. some serialization interfaces and decorators) might have serialization explicitly disabled for const objects.
+	//! Some types (e.g. serialization interface implementations) might use a different type when the object is processed by IArchive::Process().
+	//! DO NOT provide additional custom specializations for this trait.
 	//! @tparam T The type to check.
 	template<typename T>
 	struct IsSerializable : std::bool_constant<
+		kIsArchiveProcessTypeValid<T> &&
 		(!std::is_const_v<std::remove_reference_t<T>> || CanSerializeConst<T>::value) &&
 		((int(HasMemberSerialize<T>::value) + int(HasFunctionSerialize<T>::value)) < 2) &&
 		((int(HasMemberSave<T>::value) + int(HasFunctionSave<T>::value)) < 2) &&
@@ -168,42 +215,57 @@ public:
 
 namespace traits
 {
+//! @brief Type trait that provides the type to use when the archive needs to process an object of a given type.
+//! Objects of a given type are casted to its archive process type before being fed to IArchive::Process().
+//! The archive process type is either the type itself or one of its base classes.
+//! @tparam T The type to check.
+template<typename T>
+using ArchiveProcessType = typename Traits::ArchiveProcessType<T>::type;
+
 //! @brief Boolean trait that tells whether a type provides a visible member serialize function or not.
+//! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool kHasMemberSerialize = Traits::HasMemberSerialize<T>::value;
 
 //! @brief Boolean trait that tells whether a type has a non-member serialize function or not.
+//! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool kHasFunctionSerialize = Traits::HasFunctionSerialize<T>::value;
 
 //! @brief Boolean trait that tells whether a type provides a visible member save function or not.
+//! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool kHasMemberSave = Traits::HasMemberSave<T>::value;
 
 //! @brief Boolean trait that tells whether a type has a non-member save function or not.
+//! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool kHasFunctionSave = Traits::HasFunctionSave<T>::value;
 
 //! @brief Boolean trait that tells whether a type provides a visible member restore function or not.
+//! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool kHasMemberRestore = Traits::HasMemberRestore<T>::value;
 
 //! @brief Boolean trait that tells whether a type has a non-member restore function or not.
+//! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool kHasFunctionRestore = Traits::HasFunctionRestore<T>::value;
 
 //! @brief Boolean trait that tells whether serialization of objects of a certain type is allowed if the object is const.
+//! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool kCanSerializeConst = Traits::CanSerializeConst<T>::value;
 
 //! @brief Boolean trait that tells whether a type is serializable or not.
+//! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool kIsSerializable = Traits::IsSerializable<T>::value;

@@ -216,7 +216,7 @@ public:
 			throw LogicError{ "The expected size doesn't match the actual size of the set on save." };
 		}
 
-		t_archive(static_cast<IContainer&&>(detail_serialization::StdSetSave{ m_container, false }));
+		t_archive(detail_serialization::StdSetSave{ m_container, false });
 	}
 
 	void Restore(IArchive& t_archive)
@@ -228,7 +228,7 @@ public:
 		}
 		else
 		{
-			t_archive(static_cast<IContainer&&>(detail_serialization::StdSetRestore{ m_container, m_size, t_archive, false }));
+			t_archive(detail_serialization::StdSetRestore{ m_container, m_size, t_archive, false });
 		}
 	}
 
@@ -241,13 +241,13 @@ private:
 template<typename TElement, typename TComparator, typename TAllocator>
 void save(IArchive& t_archive, std::set<TElement, TComparator, TAllocator> const& t_object)
 {
-	t_archive(static_cast<IContainer&&>(detail_serialization::StdSetSave{ t_object, true }));
+	t_archive(detail_serialization::StdSetSave{ t_object, true });
 }
 
 template<typename TElement, typename TComparator, typename TAllocator>
 void restore(IArchive& t_archive, std::set<TElement, TComparator, TAllocator>& t_object)
 {
-	t_archive(static_cast<IContainer&&>(detail_serialization::StdSetRestore{ t_object, t_object.size(), t_archive, true }));
+	t_archive(detail_serialization::StdSetRestore{ t_object, t_object.size(), t_archive, true });
 }
 
 template<typename TElement, typename TComparator, typename TAllocator>
@@ -268,3 +268,9 @@ auto omitSize(std::set<TElement, TComparator, TAllocator>&& t_object, std::size_
 	return omitSize(t_object, t_size);
 }
 }
+
+template<typename TElement, typename TComparator, typename TAllocator>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::StdSetSave<TElement, TComparator, TAllocator>), (km::serialization::IContainer))
+
+template<typename TElement, typename TComparator, typename TAllocator>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::StdSetRestore<TElement, TComparator, TAllocator>), (km::serialization::IContainer))

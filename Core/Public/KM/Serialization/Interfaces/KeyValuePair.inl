@@ -24,11 +24,6 @@ public:
 	{
 	}
 
-	void Serialize(IArchive& t_archive)
-	{
-		t_archive(static_cast<IKeyValuePair&>(*this));
-	}
-
 	// IKeyValuePair
 	virtual void SerializeKey(IArchive& t_archive) override
 	{
@@ -57,3 +52,6 @@ auto bindKeyValuePair(TKey&& t_key, TValue&& t_value) noexcept
 	return detail_serialization::KeyValuePair{ t_key, t_value };
 }
 }
+
+template<typename TKey, typename TValue>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::KeyValuePair<TKey, TValue>), (km::serialization::IKeyValuePair))

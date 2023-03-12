@@ -218,7 +218,7 @@ public:
 			throw LogicError{ "The expected size doesn't match the actual size of the set on save." };
 		}
 
-		t_archive(static_cast<IContainer&&>(detail_serialization::StdUnorderedSetSave{ m_container, false }));
+		t_archive(detail_serialization::StdUnorderedSetSave{ m_container, false });
 	}
 
 	void Restore(IArchive& t_archive)
@@ -230,7 +230,7 @@ public:
 		}
 		else
 		{
-			t_archive(static_cast<IContainer&&>(detail_serialization::StdUnorderedSetRestore{ m_container, m_size, t_archive, false }));
+			t_archive(detail_serialization::StdUnorderedSetRestore{ m_container, m_size, t_archive, false });
 		}
 	}
 
@@ -243,13 +243,13 @@ private:
 template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
 void save(IArchive& t_archive, std::unordered_set<TElement, THasher, TKeyEqual, TAllocator> const& t_object)
 {
-	t_archive(static_cast<IContainer&&>(detail_serialization::StdUnorderedSetSave{ t_object, true }));
+	t_archive(detail_serialization::StdUnorderedSetSave{ t_object, true });
 }
 
 template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
 void restore(IArchive& t_archive, std::unordered_set<TElement, THasher, TKeyEqual, TAllocator>& t_object)
 {
-	t_archive(static_cast<IContainer&&>(detail_serialization::StdUnorderedSetRestore{ t_object, t_object.size(), t_archive, true }));
+	t_archive(detail_serialization::StdUnorderedSetRestore{ t_object, t_object.size(), t_archive, true });
 }
 
 template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
@@ -270,3 +270,9 @@ auto omitSize(std::unordered_set<TElement, THasher, TKeyEqual, TAllocator>&& t_o
 	return omitSize(t_object, t_size);
 }
 }
+
+template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::StdUnorderedSetSave<TElement, THasher, TKeyEqual, TAllocator>), (km::serialization::IContainer))
+
+template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::StdUnorderedSetRestore<TElement, THasher, TKeyEqual, TAllocator>), (km::serialization::IContainer))

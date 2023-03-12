@@ -110,12 +110,15 @@ void serialize(IArchive& t_archive, IBlock<TElement>& t_block)
 {
 	if (t_block.GetData())
 	{
-		t_archive(static_cast<IContainer&&>(detail_serialization::BlockAsContainer{ t_block, std::false_type{} }));
+		t_archive(detail_serialization::BlockAsContainer{ t_block, std::false_type{} });
 	}
 	else
 	{
 		// This data block is read-only.
-		t_archive(static_cast<IContainer&&>(detail_serialization::BlockAsContainer{ t_block, std::true_type{} }));
+		t_archive(detail_serialization::BlockAsContainer{ t_block, std::true_type{} });
 	}
 }
 }
+
+template<typename TElement, bool KIsConst>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::BlockAsContainer<TElement, KIsConst>), (km::serialization::IContainer))

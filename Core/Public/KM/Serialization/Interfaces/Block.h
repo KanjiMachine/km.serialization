@@ -67,6 +67,6 @@ void serialize(IArchive& t_archive, IBlock<TElement>& t_block);
 }
 
 template<typename TElement>
-KM_SERIALIZATION_DISABLE_CONST_TEMPLATE(km::serialization::IBlock, TElement)
+KM_SERIALIZATION_DISABLE_CONST_TEMPLATE((km::serialization::IBlock<TElement>))
 
 #include "Block.inl"

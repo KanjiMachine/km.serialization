@@ -83,7 +83,7 @@ public:
 			}
 		}
 
-		t_archive(static_cast<IContainer&&>(StdArray{ const_cast<ContainerType&>(m_container), false }));
+		t_archive(StdArray{ const_cast<ContainerType&>(m_container), false });
 	}
 
 private:
@@ -94,7 +94,7 @@ private:
 template<typename TElement, std::size_t KSize>
 void serialize(IArchive& t_archive, std::array<TElement, KSize>& t_object)
 {
-	t_archive(static_cast<IContainer&&>(detail_serialization::StdArray{ t_object, true }));
+	t_archive(detail_serialization::StdArray{ t_object, true });
 }
 
 template<typename TElement, std::size_t KSize>
@@ -115,3 +115,6 @@ auto omitSize(std::array<TElement, KSize>&& t_object) noexcept
 	return omitSize(t_object);
 }
 }
+
+template<typename TElement, std::size_t KSize>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::StdArray<TElement, KSize>), (km::serialization::IContainer))

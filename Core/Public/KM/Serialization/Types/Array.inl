@@ -80,7 +80,7 @@ public:
 			}
 		}
 
-		t_archive(static_cast<IContainer&&>(Array{ const_cast<std::remove_const_t<TElement>*>(m_pData), std::integral_constant<std::size_t, KSize>{}, false }));
+		t_archive(Array{ const_cast<std::remove_const_t<TElement>*>(m_pData), std::integral_constant<std::size_t, KSize>{}, false });
 	}
 
 private:
@@ -91,7 +91,7 @@ private:
 template<typename TElement, std::size_t KSize>
 void serialize(IArchive& t_archive, TElement(&t_object)[KSize])
 {
-	t_archive(static_cast<IContainer&&>(detail_serialization::Array{ t_object, true }));
+	t_archive(detail_serialization::Array{ t_object, true });
 }
 
 template<typename TElement, std::size_t KSize>
@@ -100,3 +100,6 @@ auto omitSize(TElement(&t_object)[KSize]) noexcept
 	return detail_serialization::ArrayNoSize{ t_object };
 }
 }
+
+template<typename TElement, std::size_t KSize>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::Array<TElement, KSize>), (km::serialization::IContainer))
