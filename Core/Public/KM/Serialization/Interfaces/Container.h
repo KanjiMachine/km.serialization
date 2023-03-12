@@ -8,6 +8,9 @@
 
 #include "../Traits.h"
 
+// KM.Common
+#include <KM/BitMask.h>
+
 // C++
 #include <cstddef>
 
@@ -23,12 +26,37 @@ namespace km::serialization
 //! This interface must always be serialized as non-const object, because SerializeNextElement() might change the internal state of the object (e.g. internal iterators).
 struct IContainer
 {
+protected:
+	//! @brief Enum describing available features for container serialization.
+	enum class EFeature
+	{
+		//! @brief No additional features.
+		None = 0,
+		//! @brief The container requests the archive to serialize size information.
+		IncludeSize = bit(0),
+		//! @brief The container elements might have different types (C-style arrays and all the STL containers are homogeneous).
+		Heterogeneous = bit(1),
+		//! @brief The container is key-based instead of index-based; SerializeNextElement() will serialize a single value of type km::serialization::IKeyValuePair.
+		KeyBased = bit(2)
+	};
+	KM_DEFINE_CLASS_BITMASK_TYPE(Features, EFeature)
+
 public:
 	virtual ~IContainer() noexcept;
 
 	//! @brief Check whether size information should be serialized or not.
 	//! @return true if the size should be serialized; false otherwise.
 	bool IncludeSize() const noexcept;
+
+	//! @brief Check whether this container is heterogeneous or not.
+	//! The elements of an heterogeneous container might have different types.
+	//! @return true if this container is heterogeneous; false otherwise.
+	bool IsHeterogeneous() const noexcept;
+
+	//! @brief Check whether this container is key-based instead of index-based.
+	//! Key-based containers are containers whose elements are always key-value pairs (km::serialization::IKeyValuePair).
+	//! @return true if this container is key-based; false otherwise.
+	bool IsKeyBased() const noexcept;
 
 	//! @brief Get the container size.
 	//! @return The container size.
@@ -47,12 +75,12 @@ public:
 	virtual void SerializeNextElement(IArchive& t_archive) = 0;
 
 protected:
-	//! @brief Initialize the container interface properties.
-	//! @param t_includeSize Whether or not size information should be included in the serialized data.
-	explicit IContainer(bool t_includeSize) noexcept;
+	//! @brief Initialize the container interface with the given features.
+	//! @param t_features The container's features.
+	explicit IContainer(Features t_features) noexcept;
 
 private:
-	bool m_includeSize;
+	Features m_features;
 };
 
 //! @brief Fallback serialization function used if the archive doesn't handle IContainer.

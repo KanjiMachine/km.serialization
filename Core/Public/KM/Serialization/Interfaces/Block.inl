@@ -17,29 +17,6 @@
 
 namespace km::serialization
 {
-template<typename TElement>
-IBlock<TElement>::IBlock(bool t_includeSize) noexcept :
-	m_includeSize{ t_includeSize }
-{
-}
-
-template<typename TElement>
-IBlock<TElement>::~IBlock() noexcept
-{
-}
-
-template<typename TElement>
-bool IBlock<TElement>::IncludeSize() const noexcept
-{
-	return m_includeSize;
-}
-
-template<typename TElement>
-TElement const* IBlock<TElement>::GetData() const noexcept
-{
-	return GetConstData();
-}
-
 namespace detail_serialization
 {
 template<typename TElement, bool KIsConst>
@@ -64,7 +41,7 @@ private:
 
 public:
 	explicit BlockAsContainer(Type& t_block, std::bool_constant<KIsConst>) noexcept :
-		IContainer{ t_block.IncludeSize() },
+		IContainer{ EFeature::IncludeSize * t_block.IncludeSize() },
 		m_block{ t_block },
 		m_pData{ GetData(t_block) },
 		m_size{ t_block.GetSize() },
@@ -103,6 +80,29 @@ private:
 	std::size_t m_size;
 	std::size_t m_index;
 };
+}
+
+template<typename TElement>
+IBlock<TElement>::IBlock(Features t_features) noexcept :
+	m_features{ t_features }
+{
+}
+
+template<typename TElement>
+IBlock<TElement>::~IBlock() noexcept
+{
+}
+
+template<typename TElement>
+bool IBlock<TElement>::IncludeSize() const noexcept
+{
+	return m_features & EFeature::IncludeSize;
+}
+
+template<typename TElement>
+TElement const* IBlock<TElement>::GetData() const noexcept
+{
+	return GetConstData();
 }
 
 template<typename TElement>

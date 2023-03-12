@@ -27,7 +27,7 @@ public:
 
 public:
 	explicit StdString(Type& t_object, IArchive& t_archive, bool t_includeSize) noexcept :
-		Base{ t_includeSize },
+		Base{ Base::EFeature::IncludeSize * t_includeSize },
 		m_object{ t_object },
 		m_canResize{ t_includeSize && t_archive.IsInput() }
 	{

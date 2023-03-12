@@ -26,6 +26,9 @@ struct IBasicString : IBlock<TChar>
 	using Char = TChar;
 	using CharTraits = TCharTraits;
 
+	using EFeature = typename IBlock<TChar>::EFeature;
+	using Features = typename IBlock<TChar>::Features;
+
 	using IBlock<TChar>::IBlock;
 
 	//! @brief Get the length of the string.

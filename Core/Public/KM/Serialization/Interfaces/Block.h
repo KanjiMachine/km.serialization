@@ -8,6 +8,9 @@
 
 #include "../Traits.h"
 
+// KM.Common
+#include <KM/BitMask.h>
+
 // C++
 #include <cstddef>
 
@@ -18,10 +21,25 @@ struct IArchive;
 
 namespace km::serialization
 {
+//! @brief Non-templated base class for IBlock that provides shared functionality.
+struct BlockFeatures
+{
+protected:
+	//! @brief Enum describing available features for data block serialization.
+	enum class EFeature
+	{
+		//! @brief No additional features.
+		None = 0,
+		//! @brief The data block requires the archive to serialize size information.
+		IncludeSize = bit(0)
+	};
+	KM_DEFINE_CLASS_BITMASK_TYPE(Features, EFeature)
+};
+
 //! @brief Interface for serializing contiguous blocks of data.
 //! @tparam TElement The element type.
 template<typename TElement>
-struct IBlock
+struct IBlock : protected BlockFeatures
 {
 public:
 	virtual ~IBlock() noexcept;
@@ -56,10 +74,12 @@ public:
 	virtual TElement const* GetConstData() const noexcept = 0;
 
 protected:
-	explicit IBlock(bool t_includeSize) noexcept;
+	//! @brief Initialize the data block interface with the given features.
+	//! @param t_features The data block's features.
+	explicit IBlock(Features t_features) noexcept;
 
 private:
-	bool m_includeSize;
+	Features m_features;
 };
 
 template<typename TElement>

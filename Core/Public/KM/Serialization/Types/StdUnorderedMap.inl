@@ -35,7 +35,7 @@ public:
 
 public:
 	explicit StdUnorderedMapSave(Type const& t_container, bool t_includeSize) noexcept :
-		IContainer{ t_includeSize },
+		IContainer{ (EFeature::IncludeSize * t_includeSize) | EFeature::KeyBased },
 		m_container{ t_container },
 		m_it{ t_container.cbegin() }
 	{
@@ -78,7 +78,7 @@ public:
 
 public:
 	explicit StdUnorderedMapRestore(Type& t_container, std::size_t t_size, IArchive& t_archive, bool t_includeSize) :
-		IContainer{ t_includeSize },
+		IContainer{ (EFeature::IncludeSize * t_includeSize) | EFeature::KeyBased },
 		m_container{ t_container },
 		m_size{},
 		m_currentIndex{},

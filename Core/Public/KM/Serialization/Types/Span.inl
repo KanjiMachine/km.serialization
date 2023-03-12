@@ -25,7 +25,7 @@ public:
 
 public:
 	explicit Span(Type& t_container, bool t_includeSize) noexcept :
-		IContainer{ t_includeSize },
+		IContainer{ EFeature::IncludeSize * t_includeSize },
 		m_container{ t_container },
 		m_it{ t_container.GetBeginIterator() }
 	{

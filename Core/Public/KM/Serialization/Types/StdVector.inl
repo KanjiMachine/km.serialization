@@ -30,7 +30,7 @@ public:
 
 public:
 	explicit StdVector(Type& t_container, IArchive& t_archive, bool t_includeSize) :
-		IContainer{ t_includeSize },
+		IContainer{ EFeature::IncludeSize * t_includeSize },
 		m_container{ t_container },
 		m_canResize{ t_includeSize && t_archive.IsInput() },
 		m_it{ t_container.begin() },

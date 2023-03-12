@@ -27,7 +27,7 @@ public:
 
 public:
 	explicit StringView(Type t_object, bool t_includeSize) noexcept :
-		Base{ t_includeSize },
+		Base{ Base::EFeature::IncludeSize * t_includeSize },
 		m_object{ t_object }
 	{
 	}

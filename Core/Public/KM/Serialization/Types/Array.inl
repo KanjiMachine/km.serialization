@@ -20,14 +20,14 @@ class Array : public IContainer
 {
 public:
 	explicit Array(TElement (&t_container)[KSize], bool t_includeSize) noexcept :
-		IContainer{ t_includeSize },
+		IContainer{ EFeature::IncludeSize * t_includeSize },
 		m_pData{ t_container },
 		m_pEnd{ t_container + KSize }
 	{
 	}
 
 	explicit Array(TElement* t_pContainer, std::integral_constant<std::size_t, KSize>, bool t_includeSize) noexcept :
-		IContainer{ t_includeSize },
+		IContainer{ EFeature::IncludeSize * t_includeSize },
 		m_pData{ t_pContainer },
 		m_pEnd{ t_pContainer + KSize }
 	{
