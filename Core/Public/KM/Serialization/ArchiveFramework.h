@@ -19,6 +19,8 @@
 #include "Types/Array.h"
 #include "Types/Span.h"
 #include "Types/StdArray.h"
+#include "Types/StdSet.h"
 #include "Types/StdString.h"
+#include "Types/StdUnorderedSet.h"
 #include "Types/StdVector.h"
 #include "Types/StringView.h"

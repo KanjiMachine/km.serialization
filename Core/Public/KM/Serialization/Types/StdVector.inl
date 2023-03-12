@@ -29,12 +29,13 @@ public:
 	using Iterator = typename Type::iterator;
 
 public:
-	explicit StdVector(Type& t_container, IArchive& t_archive, bool t_includeSize) noexcept :
+	explicit StdVector(Type& t_container, IArchive& t_archive, bool t_includeSize) :
 		IContainer{ t_includeSize },
 		m_container{ t_container },
 		m_canResize{ t_includeSize && t_archive.IsInput() },
 		m_it{ t_container.begin() },
-		m_factoryContext{}
+		m_factoryContext{},
+		m_pFactory{}
 	{
 		if constexpr (!std::is_default_constructible_v<TElement>)
 		{
@@ -42,6 +43,17 @@ public:
 			{
 				// We need a factory context in order to construct the new elements upon resize.
 				m_factoryContext.emplace(t_archive);
+				if (!m_factoryContext.has_value())
+				{
+					throw LogicError{ "Cannot restore std::vector without a factory context for its element type." };
+				}
+
+				// Ensure that we got a valid factory context. We won't check this again.
+				m_pFactory = (*m_factoryContext).GetContext();
+				if ((m_pFactory == nullptr) || !m_pFactory->IsValid())
+				{
+					throw LogicError{ "The factory context is invalid." };
+				}
 			}
 		}
 	}
@@ -65,18 +77,7 @@ public:
 		}
 		else
 		{
-			if (!m_factoryContext.has_value())
-			{
-				throw LogicError{ "Cannot resize std::vector without a factory context for its element type." };
-			}
-
-			Factory<TElement> const* const pFactory = (*m_factoryContext).GetContext();
-			if ((pFactory == nullptr) || !pFactory->IsValid())
-			{
-				throw LogicError{ "The factory context is invalid." };
-			}
-
-			m_container.resize(t_newSize, pFactory->Create());
+			m_container.resize(t_newSize, m_pFactory->Create());
 		}
 
 		// The iterator might have been invalidated, so get a fresh one.
@@ -99,6 +100,7 @@ private:
 	bool m_canResize;
 	Iterator m_it;
 	std::optional<ExclusiveContextAccess<Factory<TElement> const>> m_factoryContext;
+	Factory<TElement> const* m_pFactory;
 };
 
 template<typename TElement, typename TAllocator, bool KIsConst>
@@ -126,7 +128,7 @@ public:
 			}
 		}
 
-		return t_archive(static_cast<IContainer&&>(StdVector{ const_cast<ContainerType&>(m_container), t_archive, false }));
+		t_archive(static_cast<IContainer&&>(StdVector{ const_cast<ContainerType&>(m_container), t_archive, false }));
 	}
 
 private:
