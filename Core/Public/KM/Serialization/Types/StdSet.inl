@@ -19,6 +19,7 @@
 
 // C++
 #include <optional>
+#include <type_traits>
 
 namespace km::serialization
 {
@@ -172,7 +173,7 @@ public:
 		}
 		else
 		{
-			static_assert(km::traits::kStaticError<TElement>, "Input serialization of std::set<TElement> requires TElement to be move- or copy-constructible.");
+			static_assert(km::traits::kStaticError<TElement>, "Restoring std::set<TElement, ...> requires TElement to be move- or copy-constructible.");
 		}
 		std::size_t const afterInsert = m_container.size();
 		if (afterInsert != (beforeInsert + 1))
@@ -223,7 +224,7 @@ public:
 		if constexpr (KIsConst)
 		{
 			// Prevent input serialization of const set.
-			throw LogicError{ "Const set cannot be serialized through an input archive." };
+			throw LogicError{ "Const set cannot be restored." };
 		}
 		else
 		{

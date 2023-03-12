@@ -16,11 +16,11 @@ struct IArchive;
 
 namespace km::serialization
 {
-template<typename TElement, typename THash, typename TKeyEqual, typename TAllocator>
-void save(IArchive& t_archive, std::unordered_set<TElement, THash, TKeyEqual, TAllocator> const& t_object);
+template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
+void save(IArchive& t_archive, std::unordered_set<TElement, THasher, TKeyEqual, TAllocator> const& t_object);
 
-template<typename TElement, typename THash, typename TKeyEqual, typename TAllocator>
-void restore(IArchive& t_archive, std::unordered_set<TElement, THash, TKeyEqual, TAllocator>& t_object);
+template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
+void restore(IArchive& t_archive, std::unordered_set<TElement, THasher, TKeyEqual, TAllocator>& t_object);
 
 //! @brief Create a decorator object that serializes an std::unordered_set omitting size information.
 //! This is useful in case the size of the container is stored in a different way or not stored at all, making this information redundant.
@@ -28,8 +28,8 @@ void restore(IArchive& t_archive, std::unordered_set<TElement, THash, TKeyEqual,
 //! @param t_object The set to serialize without size information.
 //! @param t_size The expected size of the set.
 //! @return An implementation-defined decorator object that must be passed to IArchive::operator().
-template<typename TElement, typename THash, typename TKeyEqual, typename TAllocator>
-auto omitSize(std::unordered_set<TElement, THash, TKeyEqual, TAllocator>& t_object, std::size_t t_size) noexcept;
+template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
+auto omitSize(std::unordered_set<TElement, THasher, TKeyEqual, TAllocator>& t_object, std::size_t t_size) noexcept;
 
 //! @brief Create a decorator object that serializes a const std::unordered_set omitting size information.
 //! This is useful in case the size of the container is stored in a different way or not stored at all, making this information redundant.
@@ -37,8 +37,8 @@ auto omitSize(std::unordered_set<TElement, THash, TKeyEqual, TAllocator>& t_obje
 //! @param t_object The set to serialize without size information.
 //! @param t_size The expected size of the set.
 //! @return An implementation-defined decorator object that must be passed to IArchive::operator().
-template<typename TElement, typename THash, typename TKeyEqual, typename TAllocator>
-auto omitSize(std::unordered_set<TElement, THash, TKeyEqual, TAllocator> const& t_object, std::size_t t_size) noexcept;
+template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
+auto omitSize(std::unordered_set<TElement, THasher, TKeyEqual, TAllocator> const& t_object, std::size_t t_size) noexcept;
 
 //! @brief Create a decorator object that serializes a temporary std::unordered_set omitting size information.
 //! This is useful in case the size of the container is stored in a different way or not stored at all, making this information redundant.
@@ -47,8 +47,8 @@ auto omitSize(std::unordered_set<TElement, THash, TKeyEqual, TAllocator> const& 
 //! @param t_object The set to serialize without size information.
 //! @param t_size The expected size of the set.
 //! @return An implementation-defined decorator object that must be passed immediately to IArchive::operator().
-template<typename TElement, typename THash, typename TKeyEqual, typename TAllocator>
-auto omitSize(std::unordered_set<TElement, THash, TKeyEqual, TAllocator>&& t_object, std::size_t t_size) noexcept;
+template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
+auto omitSize(std::unordered_set<TElement, THasher, TKeyEqual, TAllocator>&& t_object, std::size_t t_size) noexcept;
 }
 
 #include "StdUnorderedSet.inl"

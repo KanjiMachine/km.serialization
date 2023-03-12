@@ -70,6 +70,6 @@ private:
 template<typename TChar, typename TCharTraits>
 void serialize(IArchive& t_archive, BasicStringView<TChar, TCharTraits>& t_object)
 {
-	t_archive(static_cast<IBasicString<TChar, TCharTraits>&&>(detail_serialization::StringView{ t_object, true }));
+	t_archive(static_cast<IBasicString<std::remove_const_t<TChar>, TCharTraits>&&>(detail_serialization::StringView{ t_object, true }));
 }
 }

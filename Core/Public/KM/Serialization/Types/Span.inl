@@ -79,7 +79,7 @@ public:
 			// Prevent input serialization of const span.
 			if (t_archive.IsInput())
 			{
-				throw LogicError{ "Const span cannot be serialized through an input archive." };
+				throw LogicError{ "Const span cannot be restored." };
 			}
 		}
 

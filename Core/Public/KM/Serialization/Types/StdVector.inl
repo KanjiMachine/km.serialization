@@ -124,7 +124,7 @@ public:
 			// Prevent input serialization of const vector.
 			if (t_archive.IsInput())
 			{
-				throw LogicError{ "Const vector cannot be serialized through an input archive." };
+				throw LogicError{ "Const vector cannot be restored." };
 			}
 		}
 

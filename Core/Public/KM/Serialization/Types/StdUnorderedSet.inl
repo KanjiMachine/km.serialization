@@ -19,16 +19,17 @@
 
 // C++
 #include <optional>
+#include <type_traits>
 
 namespace km::serialization
 {
 namespace detail_serialization
 {
-template<typename TElement, typename THash, typename TKeyEqual, typename TAllocator>
+template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
 class StdUnorderedSetSave : public IContainer
 {
 public:
-	using Type = std::unordered_set<TElement, THash, TKeyEqual, TAllocator>;
+	using Type = std::unordered_set<TElement, THasher, TKeyEqual, TAllocator>;
 	using ConstIterator = typename Type::const_iterator;
 
 public:
@@ -66,11 +67,11 @@ private:
 	ConstIterator m_it;
 };
 
-template<typename TElement, typename THash, typename TKeyEqual, typename TAllocator>
+template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
 class StdUnorderedSetRestore : public IContainer
 {
 public:
-	using Type = std::unordered_set<TElement, THash, TKeyEqual, TAllocator>;
+	using Type = std::unordered_set<TElement, THasher, TKeyEqual, TAllocator>;
 	using Iterator = typename Type::iterator;
 
 public:
@@ -174,7 +175,7 @@ public:
 		}
 		else
 		{
-			static_assert(km::traits::kStaticError<TElement>, "Input serialization of std::unordered_set<TElement> requires TElement to be move- or copy-constructible.");
+			static_assert(km::traits::kStaticError<TElement>, "Restoring std::unordered_set<TElement, ...> requires TElement to be move- or copy-constructible.");
 		}
 		std::size_t const afterInsert = m_container.size();
 		if (afterInsert != (beforeInsert + 1))
@@ -195,10 +196,10 @@ private:
 	Factory<TElement> const* m_pFactory;
 };
 
-template<typename TElement, typename THash, typename TKeyEqual, typename TAllocator, bool KIsConst>
+template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator, bool KIsConst>
 class StdUnorderedSetNoSize
 {
-	using ContainerType = std::unordered_set<TElement, THash, TKeyEqual, TAllocator>;
+	using ContainerType = std::unordered_set<TElement, THasher, TKeyEqual, TAllocator>;
 
 public:
 	using Type = std::conditional_t<KIsConst, ContainerType const, ContainerType>;
@@ -225,7 +226,7 @@ public:
 		if constexpr (KIsConst)
 		{
 			// Prevent input serialization of const set.
-			throw LogicError{ "Const set cannot be serialized through an input archive." };
+			throw LogicError{ "Const set cannot be restored." };
 		}
 		else
 		{
@@ -239,32 +240,32 @@ private:
 };
 }
 
-template<typename TElement, typename THash, typename TKeyEqual, typename TAllocator>
-void save(IArchive& t_archive, std::unordered_set<TElement, THash, TKeyEqual, TAllocator> const& t_object)
+template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
+void save(IArchive& t_archive, std::unordered_set<TElement, THasher, TKeyEqual, TAllocator> const& t_object)
 {
 	t_archive(static_cast<IContainer&&>(detail_serialization::StdUnorderedSetSave{ t_object, true }));
 }
 
-template<typename TElement, typename THash, typename TKeyEqual, typename TAllocator>
-void restore(IArchive& t_archive, std::unordered_set<TElement, THash, TKeyEqual, TAllocator>& t_object)
+template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
+void restore(IArchive& t_archive, std::unordered_set<TElement, THasher, TKeyEqual, TAllocator>& t_object)
 {
 	t_archive(static_cast<IContainer&&>(detail_serialization::StdUnorderedSetRestore{ t_object, t_object.size(), t_archive, true }));
 }
 
-template<typename TElement, typename THash, typename TKeyEqual, typename TAllocator>
-auto omitSize(std::unordered_set<TElement, THash, TKeyEqual, TAllocator>& t_object, std::size_t t_size) noexcept
+template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
+auto omitSize(std::unordered_set<TElement, THasher, TKeyEqual, TAllocator>& t_object, std::size_t t_size) noexcept
 {
-	return detail_serialization::StdUnorderedSetNoSize<TElement, THash, TKeyEqual, TAllocator, false>{ t_object, t_size };
+	return detail_serialization::StdUnorderedSetNoSize<TElement, THasher, TKeyEqual, TAllocator, false>{ t_object, t_size };
 }
 
-template<typename TElement, typename THash, typename TKeyEqual, typename TAllocator>
-auto omitSize(std::unordered_set<TElement, THash, TKeyEqual, TAllocator> const& t_object, std::size_t t_size) noexcept
+template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
+auto omitSize(std::unordered_set<TElement, THasher, TKeyEqual, TAllocator> const& t_object, std::size_t t_size) noexcept
 {
-	return detail_serialization::StdUnorderedSetNoSize<TElement, THash, TKeyEqual, TAllocator, true>{ t_object, t_size };
+	return detail_serialization::StdUnorderedSetNoSize<TElement, THasher, TKeyEqual, TAllocator, true>{ t_object, t_size };
 }
 
-template<typename TElement, typename THash, typename TKeyEqual, typename TAllocator>
-auto omitSize(std::unordered_set<TElement, THash, TKeyEqual, TAllocator>&& t_object, std::size_t t_size) noexcept
+template<typename TElement, typename THasher, typename TKeyEqual, typename TAllocator>
+auto omitSize(std::unordered_set<TElement, THasher, TKeyEqual, TAllocator>&& t_object, std::size_t t_size) noexcept
 {
 	return omitSize(t_object, t_size);
 }

@@ -76,7 +76,7 @@ public:
 			// Prevent input serialization of const array.
 			if (t_archive.IsInput())
 			{
-				throw LogicError{ "Const array cannot be serialized through an input archive." };
+				throw LogicError{ "Const array cannot be restored." };
 			}
 		}
 
