@@ -55,6 +55,8 @@ set(
 	"Interfaces/Block.inl"
 	"Interfaces/Container.h"
 	"Interfaces/Container.inl"
+	"Interfaces/KeyValuePair.h"
+	"Interfaces/KeyValuePair.inl"
 	"Interfaces/String.h"
 	"Interfaces/String.inl"
 	# Serialization functions for STL and KM.Common types.
@@ -82,6 +84,7 @@ set(
 	PRIVATE_SOURCES
 	"Container.cc"
 	"Error.cc"
+	"KeyValuePair.cc"
 )
 list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 

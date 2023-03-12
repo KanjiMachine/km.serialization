@@ -41,7 +41,7 @@ inline Section::~Section()
 	}
 }
 
-Section& Section::operator=(Section t_other) noexcept
+inline Section& Section::operator=(Section t_other) noexcept
 {
 	m_pArchive = km::exchange(t_other.m_pArchive, nullptr);
 	return *this;

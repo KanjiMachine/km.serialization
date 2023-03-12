@@ -10,6 +10,10 @@
 
 namespace km::serialization
 {
+inline IContainer::~IContainer() noexcept
+{
+}
+
 inline IContainer::IContainer(bool t_includeSize) noexcept :
 	m_includeSize{ t_includeSize }
 {

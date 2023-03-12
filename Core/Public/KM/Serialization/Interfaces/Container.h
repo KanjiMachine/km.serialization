@@ -20,11 +20,11 @@ namespace km::serialization
 {
 //! @brief Interface for container serialization.
 //! Archives MAY implement native support for this interface in order to customize and/or optimize the serialization of containers.
-//! This interface must always be serialized as non-const object, because SerializeNextElement() might change the internal state of the decorator (e.g. internal iterators).
+//! This interface must always be serialized as non-const object, because SerializeNextElement() might change the internal state of the object (e.g. internal iterators).
 struct IContainer
 {
 public:
-	virtual ~IContainer() noexcept {}
+	virtual ~IContainer() noexcept;
 
 	//! @brief Check whether size information should be serialized or not.
 	//! @return true if the size should be serialized; false otherwise.
@@ -43,7 +43,7 @@ public:
 	//! @brief Serialize the next element in the container.
 	//! This method should serialize the next element's data through the archive.
 	//! If the next element cannot be serialized, then a serialization exception (RuntimeError or LogicError) is thrown.
-	//! @param t_archive The archive that will process the next element; it should be the same archive processing this object.
+	//! @param t_archive The archive that will process the next element; usually it's the same archive processing this object, but it's not mandatory.
 	virtual void SerializeNextElement(IArchive& t_archive) = 0;
 
 protected:
@@ -58,7 +58,6 @@ private:
 //! @brief Fallback serialization function used if the archive doesn't handle IContainer.
 //! @param t_archive The archive to serialize through.
 //! @param t_container The container to serialize.
-//! @return true on success; false otherwise.
 KM_SERIALIZATION_API void serialize(IArchive& t_archive, IContainer& t_container);
 }
 

@@ -13,6 +13,7 @@
 #include "Interfaces/Blob.h"
 #include "Interfaces/Block.h"
 #include "Interfaces/Container.h"
+#include "Interfaces/KeyValuePair.h"
 #include "Interfaces/String.h"
 #include "PrimitiveTypes.h"
 #include "Section.h"
