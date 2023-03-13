@@ -1,5 +1,5 @@
 //!
-//! @file   KM/Serialization/Interfaces/KeyValuePair.cc
+//! @file   Interfaces/KeyValuePair.cc
 //! @author KanjiMachine
 //! @brief  Key-value pair serialization.
 //!

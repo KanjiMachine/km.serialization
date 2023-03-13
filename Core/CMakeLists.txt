@@ -35,6 +35,7 @@ target_link_libraries(
 # Public sources.
 set(
 	PUBLIC_SOURCES
+	# Generic serialization API.
 	"Archive.h"
 	"Archive.inl"
 	"ArchiveFramework.h"
@@ -59,9 +60,11 @@ set(
 	"Interfaces/KeyValuePair.inl"
 	"Interfaces/String.h"
 	"Interfaces/String.inl"
-	# Serialization functions for STL and KM.Common types.
+	# Serialization functions for STL and KM.Common.
 	"Types/Array.h"
 	"Types/Array.inl"
+	"Types/Enum.h"
+	"Types/Enum.inl"
 	"Types/Span.h"
 	"Types/Span.inl"
 	"Types/StdArray.h"
@@ -86,9 +89,13 @@ list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 # Private sources.
 set(
 	PRIVATE_SOURCES
-	"Container.cc"
+	# Generic serialization API.
 	"Error.cc"
-	"KeyValuePair.cc"
+	# Serialization interfaces.
+	"Interfaces/Container.cc"
+	"Interfaces/KeyValuePair.cc"
+	# Serialization functions for STL and KM.Common.
+	"Types/Enum.cc"
 )
 list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 

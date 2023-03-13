@@ -1,2 +1,2 @@
 km_dependency(KM.Common GIT_COMMIT 12fb7d2dcfc7d95b83a138f91164e7c143439e20)
-km_dependency(KM.TypeId GIT_COMMIT 45c87df771a2bc88180f44ab3eff70bc0f94a704)
+km_dependency(KM.TypeId GIT_COMMIT 6ff7315ce4c40e176ce165ea572da70e98a1f200)

@@ -19,6 +19,7 @@
 #include "Section.h"
 #include "Types/Array.h"
 #include "Types/Span.h"
+#include "Types/Enum.h"
 #include "Types/StdArray.h"
 #include "Types/StdMap.h"
 #include "Types/StdSet.h"
