@@ -16,6 +16,8 @@
 #include <memory>
 #include <optional>
 #include <type_traits>
+#include <unordered_set>
+#include <vector>
 
 namespace km::serialization
 {
@@ -109,6 +111,16 @@ public:
 	//! @return An optional containing the corresponding value if t_name is a registered enumerator; an empty optional otherwise.
 	std::optional<T> NameToValue(ConstStringView t_name) const noexcept;
 
+	//! @brief Split a bitmask enum value into its enumerators.
+	//! @param t_value The bitmask enum value to parse; the processed bits will be unset.
+	//! @return A vector containing the recognized enumerators, starting from the last registered one to the first.
+	std::vector<ConstStringView> ValueToNames(T& t_value) const;
+
+	//! @brief Parse a list of enumerator names corresponding to bit flags and convert them to the corresponding enum value.
+	//! @param t_names The list of enumerator names to parse, as an unordered set (for fast lookup); recognized enumerators will be removed from the set.
+	//! @return The combination of the parsed enumerators as a value of the enum type.
+	T NamesToValue(std::unordered_set<ConstStringView>& t_names) const;
+
 private:
 	IEnumeratorProvider const* m_pProvider;
 };
@@ -122,7 +134,7 @@ public:
 	//! @param t_pProvider The provider instance to register.
 	//! @param t_priority The priority associated with the registration; if an existing registration with same or higher priority exists, then the registration will fail.
 	template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
-	EnumeratorProviderRegistration(km::traits::type_identity<T>, std::unique_ptr<IEnumeratorProvider> t_pProvider, std::size_t t_priority);
+	EnumeratorProviderRegistration(traits::type_identity<T>, std::unique_ptr<IEnumeratorProvider> t_pProvider, std::size_t t_priority);
 
 	//! @brief Unregister the provider if previously registered.
 	KM_SERIALIZATION_API ~EnumeratorProviderRegistration();
@@ -140,7 +152,7 @@ private:
 };
 
 template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
-void save(IArchive& t_archive, T& t_enumObject);
+void save(IArchive& t_archive, T const& t_enumObject);
 
 template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
 void restore(IArchive& t_archive, T& t_enumObject);

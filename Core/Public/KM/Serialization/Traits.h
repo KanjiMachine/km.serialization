@@ -77,7 +77,7 @@ public:
 	//! This trait class can be specialized to customize the type to use when processing an object of the given type through an archive; if a different archive process type is provided, then it must be one of its base classes.
 	//! @tparam T The type to check.
 	template<typename T>
-	struct ArchiveProcessType : km::traits::type_identity<T>
+	struct ArchiveProcessType : traits::type_identity<T>
 	{
 	};
 
@@ -192,7 +192,7 @@ public:
 		((int(HasMemberSerialize<T>::value) + int(HasFunctionSerialize<T>::value)) < 2) &&
 		((int(HasMemberSave<T>::value) + int(HasFunctionSave<T>::value)) < 2) &&
 		((int(HasMemberRestore<T>::value) + int(HasFunctionRestore<T>::value)) < 2) &&
-		km::traits::kOnlyOne<
+		traits::kOnlyOne<
 			std::disjunction<
 				HasMemberSerialize<T>,
 				HasFunctionSerialize<T>
@@ -215,6 +215,8 @@ public:
 
 namespace traits
 {
+using namespace km::traits;
+
 //! @brief Type trait that provides the type to use when the archive needs to process an object of a given type.
 //! Objects of a given type are casted to its archive process type before being fed to IArchive::Process().
 //! The archive process type is either the type itself or one of its base classes.

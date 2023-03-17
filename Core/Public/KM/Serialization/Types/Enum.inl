@@ -14,8 +14,10 @@
 
 // KM.Common
 #include <KM/MacroUtils.h>
+#include <KM/NumberToString.h>
 #include <KM/SpanUtils.h>
 #include <KM/StringViewUtils.h>
+#include <KM/Traits.h>
 
 // C++
 #include <charconv>
@@ -84,16 +86,21 @@ private:
 };
 
 //! @brief Convert an enum value to a value of its underlying type.
-//! If the underlying type is bool, then the enum value is converted to unsigned char.
+//! If the underlying type is bool, then the enum value is converted to unsigned int.
+//! If the underlying type is a char type, then the enum value is converted to the corresponding int type.
 //! @param t_value The enum value to convert.
 //! @return A value of appropriate integral type that holds the underlying value of t_value.
 template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
-auto toUnderlyingValueCorrected(T t_value)
+auto toCorrectedUnderlyingValue(T t_value)
 {
 	using UnderlyingType = std::underlying_type_t<T>;
 	if constexpr (std::is_same_v<bool, UnderlyingType>)
 	{
-		return static_cast<unsigned char>(t_value);
+		return static_cast<unsigned int>(t_value);
+	}
+	else if constexpr (traits::kIsCharType<UnderlyingType>)
+	{
+		return static_cast<typename std::char_traits<UnderlyingType>::int_type>(t_value);
 	}
 	else
 	{
@@ -104,12 +111,7 @@ auto toUnderlyingValueCorrected(T t_value)
 //! @brief Trait that gives the corrected underlying type according to toUnderlyingValueCorrected().
 //! @tparam T The type to check.
 template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
-using CorrectedUnderlyingType = decltype(toUnderlyingValueCorrected(std::declval<T>()));
-
-//! @brief Minimum size required by a buffer used as destination for std::to_chars.
-//! @tparam T The integral type to check.
-template<typename T, typename = std::enable_if_t<std::is_integral_v<T>>>
-static constexpr std::size_t kToCharsBufferSize = std::numeric_limits<T>::digits10 + 2; // Accomodate for 1 more digit and the minus sign.
+using CorrectedUnderlyingType = decltype(toCorrectedUnderlyingValue(std::declval<T>()));
 }
 
 inline IEnumeratorProvider::~IEnumeratorProvider() noexcept
@@ -162,32 +164,84 @@ std::optional<T> EnumeratorProviderProxy<T, TEnable>::NameToValue(ConstStringVie
 	return std::nullopt;
 }
 
+template<typename T, typename TEnable>
+std::vector<ConstStringView> EnumeratorProviderProxy<T, TEnable>::ValueToNames(T& t_value) const
+{
+	using UnderlyingType = std::underlying_type_t<T>;
+
+	std::vector<ConstStringView> result;
+
+	if (m_pProvider)
+	{
+		auto value = static_cast<UnderlyingType>(t_value);
+		// Iterate through the enumerators from the end in order to give higher priority to compound enumerators (they're usually listed at the end).
+		for (std::size_t i = m_pProvider->GetEnumeratorsCount(); i > 0;)
+		{
+			--i;
+			EnumeratorInfo const info = m_pProvider->GetEnumeratorInfo(i);
+			if (info.IsValid())
+			{
+				auto const enumeratorValue = static_cast<UnderlyingType>(*static_cast<T const*>(info.pValue));
+				if (enumeratorValue == static_cast<UnderlyingType>(t_value))
+				{
+					// Exact match that uses all the bits (including a value of 0).
+					// We early out here.
+					value = UnderlyingType{};
+					result = { info.name };
+					break;
+				}
+
+				if ((enumeratorValue != UnderlyingType{}) && (enumeratorValue & value) == enumeratorValue)
+				{
+					// Remove the bits from value;
+					value &= ~enumeratorValue;
+					result.push_back(info.name);
+				}
+			}
+		}
+		t_value = static_cast<T>(value);
+	}
+
+	return result;
+}
+
+template<typename T, typename TEnable>
+T EnumeratorProviderProxy<T, TEnable>::NamesToValue(std::unordered_set<ConstStringView>& t_names) const
+{
+	using UnderlyingType = std::underlying_type_t<T>;
+
+	UnderlyingType result{};
+
+	if (m_pProvider && !t_names.empty())
+	{
+		for (std::size_t i = 0, count = m_pProvider->GetEnumeratorsCount(); i < count; ++i)
+		{
+			EnumeratorInfo const info = m_pProvider->GetEnumeratorInfo(i);
+			if (info.IsValid())
+			{
+				auto const it = t_names.find(info.name);
+				if (it != t_names.end())
+				{
+					// Add the bits to the value.
+					result |= static_cast<UnderlyingType>(*static_cast<T const*>(info.pValue));
+					// Remove the enumerator from the list.
+					t_names.erase(it);
+				}
+			}
+		}
+	}
+
+	return static_cast<T>(result);
+}
+
 template<typename T, typename>
-EnumeratorProviderRegistration::EnumeratorProviderRegistration(km::traits::type_identity<T>, std::unique_ptr<IEnumeratorProvider> t_pEnumeratorServer, std::size_t t_priority) :
+EnumeratorProviderRegistration::EnumeratorProviderRegistration(traits::type_identity<T>, std::unique_ptr<IEnumeratorProvider> t_pEnumeratorServer, std::size_t t_priority) :
 	EnumeratorProviderRegistration{ TypeId::Of<T>(), std::move(t_pEnumeratorServer), t_priority }
 {
 }
 
 template<typename T, typename>
-ConstStringView enumeratorValueToName(T t_value) noexcept
-{
-	return enumeratorValueToName(TypeId::Of<T>(), &t_value);
-}
-
-template<typename T, typename>
-std::optional<T> enumeratorNameToValue(ConstStringView t_enumeratorName) noexcept
-{
-	void const* const pEnumeratorValue = enumeratorNameToValue(TypeId::Of<T>(), t_enumeratorName);
-	if (pEnumeratorValue)
-	{
-		return std::make_optional<T>(*static_cast<T const*>(pEnumeratorValue));
-	}
-
-	return std::nullopt;
-}
-
-template<typename T, typename>
-void save(IArchive& t_archive, T& t_enumObject)
+void save(IArchive& t_archive, T const& t_enumObject)
 {
 	if (t_archive.IsRaw())
 	{
@@ -202,16 +256,17 @@ void save(IArchive& t_archive, T& t_enumObject)
 		if (stringValue.empty())
 		{
 			// No matching enumerator; convert the underlying value to string.
-			stringValue.resize(detail_serialization::kToCharsBufferSize<detail_serialization::CorrectedUnderlyingType<T>>);
-			char* const pBegin = stringValue.data();
-			auto const [pLast, ec] = std::to_chars(pBegin, pBegin + stringValue.size(), detail_serialization::toUnderlyingValueCorrected(t_enumObject));
-			if (ec != std::errc{})
+			// The value will be written as a decimal number; accomodate for 1 more digit and the minus sign.
+			stringValue.resize(std::numeric_limits<T>::digits10 + 2);
+			StringView stringView = toStringView(stringValue);
+			if (!numberToString<ENumberToStringFormat::Decimal>(stringView, detail_serialization::toCorrectedUnderlyingValue(t_enumObject)))
 			{
 				// Conversion failed.
-				throw LogicError{ "Failed conversion of underlying value to string." };
+				throw RuntimeError{ "Conversion to enumerator string failed." };
 			}
-			// Make the string match the size of the actual data.
-			stringValue.resize(pLast - pBegin);
+
+			// Make sure the string's size matches the actual data.
+			stringValue.resize(stringView.GetLength());
 		}
 
 		t_archive(stringValue);
@@ -223,13 +278,15 @@ void restore(IArchive& t_archive, T& t_enumObject)
 {
 	if (t_archive.IsRaw())
 	{
-		// For raw archives, serialize as a value of the enum's underlying type.
+		// For raw archives, serialize the underlying value.
 		auto value = static_cast<std::underlying_type_t<T>>(t_enumObject);
 		t_archive(value);
 		t_enumObject = static_cast<T>(value);
 	}
 	else
 	{
+		using UnderlyingType = detail_serialization::CorrectedUnderlyingType<T>;
+
 		// Convert the string to value; match an enumerator name if possible.
 		std::string stringValue;
 		t_archive(stringValue);
@@ -246,14 +303,11 @@ void restore(IArchive& t_archive, T& t_enumObject)
 		else
 		{
 			// The string is not an enumerator name; treat it as the underlying value.
-			detail_serialization::CorrectedUnderlyingType<T> parsedValue{};
-			char const* const pBegin = trimmedStringValue.GetData();
-			char const* const pEnd = pBegin + trimmedStringValue.GetLength();
-			auto const [pLast, ec] = std::from_chars(pBegin, pEnd, parsedValue);
-			if ((ec != std::errc{}) || (pLast != pEnd))
+			UnderlyingType parsedValue{};
+			if (!stringToNumber(trimmedStringValue, parsedValue))
 			{
 				// Parsing failed.
-				throw LogicError{ "Failed parsing of string to underlying value." };
+				throw RuntimeError{ "Parsing enumerator string failed." };
 			}
 
 			t_enumObject = static_cast<T>(parsedValue);

@@ -63,6 +63,8 @@ set(
 	# Serialization functions for STL and KM.Common.
 	"Types/Array.h"
 	"Types/Array.inl"
+	"Types/BitMask.h"
+	"Types/BitMask.inl"
 	"Types/Enum.h"
 	"Types/Enum.inl"
 	"Types/Span.h"

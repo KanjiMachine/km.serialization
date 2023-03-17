@@ -173,7 +173,7 @@ public:
 		}
 		else
 		{
-			static_assert(km::traits::kStaticError<TElement>, "Restoring std::set<TElement, ...> requires TElement to be move- or copy-constructible.");
+			static_assert(traits::kStaticError<TElement>, "Restoring std::set<TElement, ...> requires TElement to be move- or copy-constructible.");
 		}
 		std::size_t const afterInsert = m_container.size();
 		if (afterInsert != (beforeInsert + 1))

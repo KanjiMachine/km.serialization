@@ -219,7 +219,7 @@ public:
 		}
 		else
 		{
-			static_assert(km::traits::kStaticError<TKey>, "Restoring std::map<TKey, TValue, ...> requires both TKey and TValue to be move- or copy-constructible.");
+			static_assert(traits::kStaticError<TKey>, "Restoring std::map<TKey, TValue, ...> requires both TKey and TValue to be move- or copy-constructible.");
 		}
 		std::size_t const afterInsert = m_container.size();
 		if (afterInsert != (beforeInsert + 1))

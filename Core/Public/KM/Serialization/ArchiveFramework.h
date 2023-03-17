@@ -18,6 +18,7 @@
 #include "PrimitiveTypes.h"
 #include "Section.h"
 #include "Types/Array.h"
+#include "Types/BitMask.h"
 #include "Types/Span.h"
 #include "Types/Enum.h"
 #include "Types/StdArray.h"
