@@ -15,6 +15,7 @@
 #include "Interfaces/Container.h"
 #include "Interfaces/KeyValuePair.h"
 #include "Interfaces/String.h"
+#include "Interfaces/VersionedData.h"
 #include "PrimitiveTypes.h"
 #include "Section.h"
 #include "Types/Array.h"

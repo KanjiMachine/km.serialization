@@ -60,6 +60,8 @@ set(
 	"Interfaces/KeyValuePair.inl"
 	"Interfaces/String.h"
 	"Interfaces/String.inl"
+	"Interfaces/VersionedData.h"
+	"Interfaces/VersionedData.inl"
 	# Serialization functions for STL and KM.Common.
 	"Types/Array.h"
 	"Types/Array.inl"
@@ -96,6 +98,7 @@ set(
 	# Serialization interfaces.
 	"Interfaces/Container.cc"
 	"Interfaces/KeyValuePair.cc"
+	"Interfaces/VersionedData.cc"
 	# Serialization functions for STL and KM.Common.
 	"Types/Enum.cc"
 )

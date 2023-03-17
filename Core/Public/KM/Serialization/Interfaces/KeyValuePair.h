@@ -35,10 +35,7 @@ public:
 	virtual void SerializeValue(IArchive& t_archive) = 0;
 };
 
-//! @brief Fallback serialization function used if the archive doesn't handle IKeyValuePair.
-//! @param t_archive The archive to serialize through.
-//! @param t_keyValuePair The key-value pair to serialize.
-KM_SERIALIZATION_API void serialize(IArchive& t_archive, IKeyValuePair& t_keyValuePair);
+KM_SERIALIZATION_API void serialize(IArchive& t_archive, IKeyValuePair& t_object);
 
 //! @brief Bind two objects together into a decorator that serializes them as a single key-value pair.
 //! @param t_key The object that will be serialized as key.
