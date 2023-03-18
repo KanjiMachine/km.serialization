@@ -47,6 +47,8 @@ set(
 	"Section.inl"
 	"Traits.h"
 	"Traits.inl"
+	"VersionedClass.h"
+	"VersionedClass.inl"
 	# Serialization contexts.
 	"Contexts/Factory.h"
 	"Contexts/Factory.inl"

@@ -30,3 +30,4 @@
 #include "Types/StdUnorderedSet.h"
 #include "Types/StdVector.h"
 #include "Types/StringView.h"
+#include "VersionedClass.h"
