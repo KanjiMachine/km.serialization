@@ -95,7 +95,9 @@ public:
 	//! - Member serialize function (intrusive serialization) with signature: bool T::Serialize(IArchive&);
 	//! - Non-member serialize function (non-intrusive serialization) with signature: bool serialize(IArchive&, T&); the function must be visible via ADL.
 	//! Objects of const type can be serialized only by output archives; with input archives it will fail with an exception of type km::serialization::LogicError.
-	//! Any exception thrown by Process() or the serialize function of the type will pass through this method.
+	//! Any exception thrown by Process() or the serialize function of the type will pass through this method; if an exception is thrown (regardless of the type),
+	//! then the logic cannot be recovered and the current serialization flow must be aborted; for this reason, serialization functions MUST NEVER catch exceptions
+	//! thrown by this method.
 	//! @param t_object The object to serialize.
 	//! @param t_szKey The key that identifies the scope of the serialized object; if nullptr, then the object is serialized in the current scope.
 	template<typename T, typename = std::enable_if_t<traits::kIsSerializable<T>>>
@@ -132,6 +134,7 @@ protected:
 
 	//! @brief Close the current section.
 	//! If the archive cannot finalize the current section (e.g. IO error), then it MUST throw an exception of type km::serialization::RuntimeError to make the serialization fail.
+	//! This method is NEVER called if the serialization code inside the section throws an exception; in such case, the serialization logic cannot be recovered.
 	//! This method is NEVER called for raw archives, so there's no need to reimplement it in such case.
 	virtual void ExitSection();
 

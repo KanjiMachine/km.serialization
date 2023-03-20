@@ -19,7 +19,8 @@ class Section
 {
 public:
 	//! @brief Create a section with the given name.
-	//! Any exception thrown by the archive's EnterSection() method passes through this method.
+	//! @warning This method can throw if IArchive::EnterSection() throws an exception; in such case (regardless of the exception type),
+	//! the logic cannot be recovered and the current serialization flow must be aborted.
 	//! @param t_archive The archive where the section will be created.
 	//! @param t_szKey The section's name; if nullptr or empty, then no section will be created.
 	Section(IArchive& t_archive, char const* t_szKey);
@@ -28,13 +29,15 @@ public:
 	Section(Section&&) noexcept;
 
 	//! @brief Close the current section.
-	//! Any exception thrown by the archive's ExitSection() method passes through this method.
-	~Section();
+	//! @warning This method can throw if IArchive::ExitSection() throws an exception; in such case (regardless of the exception type),
+	//! the logic cannot be recovered and the current serialization flow must be aborted.
+	~Section() noexcept(false);
 
 	Section& operator=(Section) noexcept;
 
 private:
 	IArchive* m_pArchive;
+	int m_exceptionsCount;
 };
 }
 
