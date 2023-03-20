@@ -9,7 +9,7 @@
 #include "StringView.h"
 
 #include "../Archive.h"
-#include "../Error.h"
+#include "../ErrorHelpers.h"
 #include "../Interfaces/String.h"
 
 namespace km::serialization
@@ -40,7 +40,7 @@ public:
 
 	virtual void Resize(std::size_t /*t_newSize*/) override
 	{
-		throw LogicError{ "km::StringView cannot be resized." };
+		throw error_helpers::cannotResize<Type>();
 	}
 
 	virtual Char* GetData() noexcept override

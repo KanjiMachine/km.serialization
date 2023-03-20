@@ -11,7 +11,7 @@
 #include "../Archive.h"
 #include "../Context.h"
 #include "../Contexts/Factory.h"
-#include "../Error.h"
+#include "../ErrorHelpers.h"
 #include "../Interfaces/Container.h"
 #include "../Interfaces/KeyValuePair.h"
 
@@ -49,14 +49,14 @@ public:
 
 	virtual void Resize(std::size_t t_newSize) override
 	{
-		throw LogicError{ "std::unordered_map cannot be resized on save." };
+		throw error_helpers::cannotResize<Type>();
 	}
 
 	virtual void SerializeNextElement(IArchive& t_archive) override
 	{
 		if (m_it == m_container.end())
 		{
-			throw RuntimeError{ "Attempting to serialize more elements than available in the map." };
+			throw error_helpers::tooManyElements<Type>(m_container.size());
 		}
 
 		t_archive(bindKeyValuePair(m_it->first, m_it->second));
@@ -82,7 +82,7 @@ public:
 		m_container{ t_container },
 		m_size{},
 		m_currentIndex{},
-		m_canResize{ t_includeSize && t_archive.IsInput() },
+		m_canResize{ t_includeSize },
 		m_it{},
 		m_keyFactoryContext{},
 		m_valueFactoryContext{},
@@ -92,40 +92,34 @@ public:
 		SetSize(t_size);
 		if constexpr (!std::is_default_constructible_v<TKey>)
 		{
-			if (m_canResize)
+			// We need a factory context in order to construct the new keys upon resize.
+			m_keyFactoryContext.emplace(t_archive);
+			if (!m_keyFactoryContext.has_value())
 			{
-				// We need a factory context in order to construct the new keys upon resize.
-				m_keyFactoryContext.emplace(t_archive);
-				if (!m_keyFactoryContext.has_value())
-				{
-					throw LogicError{ "Cannot restore std::unordered_map without a factory context for its key type." };
-				}
+				throw error_helpers::missingContainerKeyFactoryContext<Type, TKey>();
+			}
 
-				// Ensure that we got a valid factory context. We won't check this again.
-				m_pKeyFactory = (*m_keyFactoryContext).GetContext();
-				if ((m_pKeyFactory == nullptr) || !m_pKeyFactory->IsValid())
-				{
-					throw LogicError{ "The key factory context is invalid." };
-				}
+			// Ensure that we got a valid factory context. We won't check this again.
+			m_pKeyFactory = (*m_keyFactoryContext).GetContext();
+			if ((m_pKeyFactory == nullptr) || !m_pKeyFactory->IsValid())
+			{
+				throw error_helpers::invalidContainerKeyFactoryContext<Type, TKey>();
 			}
 		}
 		if constexpr (!std::is_default_constructible_v<TValue>)
 		{
-			if (m_canResize)
+			// We need a factory context in order to construct the new values upon resize.
+			m_valueFactoryContext.emplace(t_archive);
+			if (!m_valueFactoryContext.has_value())
 			{
-				// We need a factory context in order to construct the new values upon resize.
-				m_valueFactoryContext.emplace(t_archive);
-				if (!m_valueFactoryContext.has_value())
-				{
-					throw LogicError{ "Cannot restore std::unordered_map without a factory context for its value type." };
-				}
+				throw error_helpers::missingContainerValueFactoryContext<Type, TValue>();
+			}
 
-				// Ensure that we got a valid factory context. We won't check this again.
-				m_pValueFactory = (*m_valueFactoryContext).GetContext();
-				if ((m_pValueFactory == nullptr) || !m_pValueFactory->IsValid())
-				{
-					throw LogicError{ "The value factory context is invalid." };
-				}
+			// Ensure that we got a valid factory context. We won't check this again.
+			m_pValueFactory = (*m_valueFactoryContext).GetContext();
+			if ((m_pValueFactory == nullptr) || !m_pValueFactory->IsValid())
+			{
+				throw error_helpers::invalidContainerValueFactoryContext<Type, TValue>();
 			}
 		}
 	}
@@ -182,7 +176,7 @@ public:
 	{
 		if (!m_canResize)
 		{
-			throw LogicError{ "This std::unordered_map cannot be resized." };
+			throw error_helpers::instanceCannotBeResized<Type>();
 		}
 
 		SetSize(t_newSize);
@@ -192,7 +186,7 @@ public:
 	{
 		if (m_currentIndex >= m_size)
 		{
-			throw RuntimeError{ "Attempting to serialize more elements than available in the map." };
+			throw error_helpers::tooManyElements<Type>(m_size);
 		}
 		++m_currentIndex;
 
@@ -227,7 +221,7 @@ public:
 		if (afterInsert != (beforeInsert + 1))
 		{
 			// Insertion failed.
-			throw RuntimeError{ "Cannot insert duplicate key in std::unordered_map." };
+			throw error_helpers::duplicateKey<Type>();
 		}
 	}
 	// ~IContainer
@@ -263,7 +257,7 @@ public:
 	{
 		if (m_size != m_container.size())
 		{
-			throw LogicError{ "The expected size doesn't match the actual size of the map on save." };
+			throw error_helpers::wrongSizeOnSave<Type>(m_container.size(), m_size);
 		}
 
 		t_archive(detail_serialization::StdUnorderedMapSave{ m_container, false });
@@ -274,7 +268,7 @@ public:
 		if constexpr (KIsConst)
 		{
 			// Prevent input serialization of const map.
-			throw LogicError{ "Const map cannot be restored." };
+			throw error_helpers::cannotRestoreConstObject<Type>();
 		}
 		else
 		{

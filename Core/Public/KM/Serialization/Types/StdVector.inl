@@ -11,7 +11,7 @@
 #include "../Archive.h"
 #include "../Context.h"
 #include "../Contexts/Factory.h"
-#include "../Error.h"
+#include "../ErrorHelpers.h"
 #include "../Interfaces/Container.h"
 
 // C++
@@ -29,7 +29,7 @@ public:
 	using Iterator = typename Type::iterator;
 
 public:
-	explicit StdVector(Type& t_container, IArchive& t_archive, bool t_includeSize) :
+	explicit StdVector(Type& t_container, std::size_t t_size, IArchive& t_archive, bool t_includeSize) :
 		IContainer{ EFeature::IncludeSize * t_includeSize },
 		m_container{ t_container },
 		m_canResize{ t_includeSize && t_archive.IsInput() },
@@ -37,24 +37,46 @@ public:
 		m_factoryContext{},
 		m_pFactory{}
 	{
-		if constexpr (!std::is_default_constructible_v<TElement>)
+		if (t_archive.IsInput())
 		{
-			if (m_canResize)
+			if constexpr (!std::is_default_constructible_v<TElement>)
 			{
 				// We need a factory context in order to construct the new elements upon resize.
 				m_factoryContext.emplace(t_archive);
 				if (!m_factoryContext.has_value())
 				{
-					throw LogicError{ "Cannot restore std::vector without a factory context for its element type." };
+					throw error_helpers::missingContainerElementFactoryContext<Type, TElement>();
 				}
 
 				// Ensure that we got a valid factory context. We won't check this again.
 				m_pFactory = (*m_factoryContext).GetContext();
 				if ((m_pFactory == nullptr) || !m_pFactory->IsValid())
 				{
-					throw LogicError{ "The factory context is invalid." };
+					throw error_helpers::invalidContainerElementFactoryContext<Type, TElement>();
 				}
 			}
+
+			// Apply the requested size.
+			SetSize(t_size);
+		}
+	}
+
+	void SetSize(std::size_t t_newSize)
+	{
+		// Skip if the vector has the correct size.
+		if (m_container.size() != t_newSize)
+		{
+			if constexpr (std::is_default_constructible_v<TElement>)
+			{
+				m_container.resize(t_newSize);
+			}
+			else
+			{
+				m_container.resize(t_newSize, m_pFactory->Create());
+			}
+
+			// The iterator might have been invalidated, so get a fresh one.
+			m_it = m_container.begin();
 		}
 	}
 
@@ -68,27 +90,17 @@ public:
 	{
 		if (!m_canResize)
 		{
-			throw LogicError{ "This std::vector cannot be resized." };
+			throw error_helpers::instanceCannotBeResized<Type>();
 		}
 
-		if constexpr (std::is_default_constructible_v<TElement>)
-		{
-			m_container.resize(t_newSize);
-		}
-		else
-		{
-			m_container.resize(t_newSize, m_pFactory->Create());
-		}
-
-		// The iterator might have been invalidated, so get a fresh one.
-		m_it = m_container.begin();
+		SetSize(t_newSize);
 	}
 
 	virtual void SerializeNextElement(IArchive& t_archive) override
 	{
 		if (m_it == m_container.end())
 		{
-			throw RuntimeError{ "Attempting to serialize more elements than available in the vector." };
+			throw error_helpers::tooManyElements<Type>(m_container.size());
 		}
 
 		t_archive(*(m_it++));
@@ -112,8 +124,9 @@ public:
 	using Type = std::conditional_t<KIsConst, ContainerType const, ContainerType>;
 
 public:
-	explicit StdVectorNoSize(Type& t_container) noexcept :
-		m_container{ t_container }
+	explicit StdVectorNoSize(Type& t_container, std::size_t t_expectedSize) noexcept :
+		m_container{ t_container },
+		m_expectedSize{ t_expectedSize }
 	{
 	}
 
@@ -124,40 +137,41 @@ public:
 			// Prevent input serialization of const vector.
 			if (t_archive.IsInput())
 			{
-				throw LogicError{ "Const vector cannot be restored." };
+				throw error_helpers::cannotRestoreConstObject<Type>();
 			}
 		}
 
-		t_archive(StdVector{ const_cast<ContainerType&>(m_container), t_archive, false });
+		t_archive(StdVector{ const_cast<ContainerType&>(m_container), m_expectedSize, t_archive, false });
 	}
 
 private:
 	Type& m_container;
+	std::size_t m_expectedSize;
 };
 }
 
 template<typename TElement, typename TAllocator>
 void serialize(IArchive& t_archive, std::vector<TElement, TAllocator>& t_object)
 {
-	t_archive(detail_serialization::StdVector{ t_object, t_archive, true });
+	t_archive(detail_serialization::StdVector{ t_object, t_object.size(), t_archive, true });
 }
 
 template<typename TElement, typename TAllocator>
-auto omitSize(std::vector<TElement, TAllocator>& t_object) noexcept
+auto omitSize(std::vector<TElement, TAllocator>& t_object, std::size_t t_size) noexcept
 {
-	return detail_serialization::StdVectorNoSize<TElement, TAllocator, false>{ t_object };
+	return detail_serialization::StdVectorNoSize<TElement, TAllocator, false>{ t_object, t_size };
 }
 
 template<typename TElement, typename TAllocator>
-auto omitSize(std::vector<TElement, TAllocator> const& t_object) noexcept
+auto omitSize(std::vector<TElement, TAllocator> const& t_object, std::size_t t_size) noexcept
 {
-	return detail_serialization::StdVectorNoSize<TElement, TAllocator, true>{ t_object };
+	return detail_serialization::StdVectorNoSize<TElement, TAllocator, true>{ t_object, t_size };
 }
 
 template<typename TElement, typename TAllocator>
-auto omitSize(std::vector<TElement, TAllocator>&& t_object) noexcept
+auto omitSize(std::vector<TElement, TAllocator>&& t_object, std::size_t t_size) noexcept
 {
-	return omitSize(t_object);
+	return omitSize(t_object, t_size);
 }
 }
 

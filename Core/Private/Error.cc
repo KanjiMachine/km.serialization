@@ -8,8 +8,13 @@
 
 namespace km::serialization
 {
-RuntimeError::RuntimeError(char const* t_szMessage) noexcept :
+RuntimeError::RuntimeError(char const* t_szMessage) :
 	runtime_error{ t_szMessage }
+{
+}
+
+RuntimeError::RuntimeError(std::string const& t_message) :
+	runtime_error{ t_message }
 {
 }
 
@@ -24,8 +29,13 @@ RuntimeError& RuntimeError::operator=(RuntimeError const& t_other) noexcept
 	return *this;
 }
 
-LogicError::LogicError(char const* t_szMessage) noexcept :
+LogicError::LogicError(char const* t_szMessage) :
 	logic_error{ t_szMessage }
+{
+}
+
+LogicError::LogicError(std::string const& t_message) :
+	logic_error{ t_message }
 {
 }
 

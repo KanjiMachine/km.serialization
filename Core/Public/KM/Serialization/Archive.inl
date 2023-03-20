@@ -10,6 +10,7 @@
 
 #include "Context.h"
 #include "Error.h"
+#include "ErrorHelpers.h"
 #include "Section.h"
 
 // KM.Common
@@ -52,7 +53,7 @@ void IArchive::operator()(T&& t_object, char const* t_szKey)
 	{
 		if (IsInput())
 		{
-			throw LogicError{ "Const object cannot be serialized through an input archive." };
+			throw error_helpers::cannotRestoreConstObject<T>(t_szKey);
 		}
 	}
 
@@ -75,12 +76,12 @@ T* IArchive::GetContext() const noexcept
 
 inline void IArchive::EnterSection(char const* /*t_szName*/)
 {
-	throw LogicError{ "EnterSection() not re-implemented." };
+	throw LogicError{ "EnterSection() not implemented by the archive." };
 }
 
 inline void IArchive::ExitSection()
 {
-	throw LogicError{ "ExitSection() not re-implemented." };
+	throw LogicError{ "ExitSection() not implemented by the archive." };
 }
 
 template<typename T>

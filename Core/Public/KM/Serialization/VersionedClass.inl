@@ -11,7 +11,12 @@
 #include "Error.h"
 
 // KM.Common
+#include <KM/FormatString.h>
 #include <KM/MacroUtils.h>
+#include <KM/StringView.h>
+
+// KM.TypeId
+#include <KM/TypeId.h>
 
 #define KM_SERIALIZATION_VERSIONED_CLASS_(T_VERSION_CURRENT, T_VERSION_OLDEST) \
 	public: \
@@ -46,7 +51,15 @@
 				} \
 				else \
 				{ \
-					throw ::km::serialization::RuntimeError{ "The restored data's version is too old; data cannot be restored." }; \
+					::km::ConstStringView const typeName = ::km::TypeId::Of<decltype(*this)>().ToString(); \
+					throw ::km::serialization::RuntimeError{ \
+						::km::formatString( \
+							"The restored data's version (%zu) for the object of type '" KM_FMT_STRINGVIEW "' is too old (< %zu) ; data cannot be restored.", \
+							t_version, \
+							KM_FMTARG_STRINGVIEW(typeName), \
+							kMembersOldestVersion \
+						) \
+					}; \
 				} \
 			} \
 		}
@@ -77,7 +90,15 @@
 		{ \
 			if (t_version > kMembersCurrentVersion) \
 			{ \
-				throw ::km::serialization::RuntimeError{ "The restored data's version is greater than the current one; data cannot be restored." }; \
+				::km::ConstStringView const typeName = ::km::TypeId::Of<decltype(*this)>().ToString(); \
+				throw ::km::serialization::RuntimeError{ \
+					::km::formatString( \
+						"The restored data's version (%zu) for the object of type '" KM_FMT_STRINGVIEW "' is greater than the current one (%zu); data cannot be restored.", \
+						t_version, \
+						KM_FMTARG_STRINGVIEW(typeName), \
+						kMembersCurrentVersion \
+					) \
+				}; \
 			} \
 			SerializeMembersFromVersion(T_CURRENT_MEMBERS_NAME, t_version, t_archive); \
 		} \

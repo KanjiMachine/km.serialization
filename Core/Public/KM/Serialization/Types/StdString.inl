@@ -9,7 +9,7 @@
 #include "StdString.h"
 
 #include "../Archive.h"
-#include "../Error.h"
+#include "../ErrorHelpers.h"
 #include "../Interfaces/String.h"
 
 namespace km::serialization
@@ -43,7 +43,7 @@ public:
 	{
 		if (!m_canResize)
 		{
-			throw LogicError{ "This std::string cannot be resized." };
+			throw error_helpers::instanceCannotBeResized<Type>();
 		}
 
 		m_object.resize(t_newSize);

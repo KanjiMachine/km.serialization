@@ -42,6 +42,8 @@ set(
 	"Context.h"
 	"Context.inl"
 	"Error.h"
+	"ErrorHelpers.h"
+	"ErrorHelpers.inl"
 	"PrimitiveTypes.h"
 	"Section.h"
 	"Section.inl"

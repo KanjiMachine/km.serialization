@@ -14,8 +14,12 @@
 #include "../Error.h"
 
 // KM.Common
+#include <KM/FormatString.h>
 #include <KM/NumberToString.h>
 #include <KM/StringViewUtils.h>
+
+// KM.TypeId
+#include <KM/TypeId.h>
 
 // C++
 #include <charconv>
@@ -101,7 +105,14 @@ void save(IArchive& t_archive, BitMask<TEnum> const& t_object)
 			if (!numberToString<ENumberToStringFormat::Hex>(stringView, detail_serialization::toCorrectedUnderlyingValue(value)))
 			{
 				// Conversion failed.
-				throw RuntimeError{ "Conversion to flags string failed." };
+				ConstStringView const typeName = TypeId::Of<BitMask<TEnum>>().ToString();
+				throw RuntimeError{
+					formatString(
+						"Failed to convert value of bitmask type '" KM_FMT_STRINGVIEW "' to string; the underlying value '%lld' could not be converted to string.",
+						KM_FMTARG_STRINGVIEW(typeName),
+						static_cast<long long>(value)
+					)
+				};
 			}
 
 			// Make the string match the size of the actual data.
@@ -156,7 +167,16 @@ void restore(IArchive& t_archive, BitMask<TEnum>& t_object)
 			if (!stringToNumber(unprocessedEnumerator, parsedValue))
 			{
 				// Parsing failed.
-				throw RuntimeError{ "Parsing flags string failed." };
+				ConstStringView const trimmedValue = trim(stringValue);
+				ConstStringView const typeName = TypeId::Of<BitMask<TEnum>>().ToString();
+				throw RuntimeError{
+					formatString(
+						"Failed to parse flag string '" KM_FMT_STRINGVIEW "' for bitmask type '" KM_FMT_STRINGVIEW "'; the enumerator '" KM_FMT_STRINGVIEW "' is not recognized.",
+						KM_FMTARG_STRINGVIEW(trimmedValue),
+						KM_FMTARG_STRINGVIEW(typeName),
+						KM_FMTARG_STRINGVIEW(unprocessedEnumerator)
+					)
+				};
 			}
 
 			// Combine it with the previous results.

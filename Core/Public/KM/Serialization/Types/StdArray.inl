@@ -9,7 +9,7 @@
 #include "StdArray.h"
 
 #include "../Archive.h"
-#include "../Error.h"
+#include "../ErrorHelpers.h"
 #include "../Interfaces/Container.h"
 
 namespace km::serialization
@@ -39,14 +39,14 @@ public:
 
 	virtual void Resize(std::size_t /*t_newSize*/) override
 	{
-		throw LogicError{ "std::array cannot be resized." };
+		throw error_helpers::cannotResize<Type>();
 	}
 
 	virtual void SerializeNextElement(IArchive& t_archive) override
 	{
 		if (m_it == m_container.end())
 		{
-			throw RuntimeError{ "Attempting to serialize more elements than available in the array." };
+			throw error_helpers::tooManyElements<Type>(m_container.size());
 		}
 
 		return t_archive(*(m_it++));
@@ -79,7 +79,7 @@ public:
 			// Prevent input serialization of const array.
 			if (t_archive.IsInput())
 			{
-				throw LogicError{ "Const array cannot be restored." };
+				throw error_helpers::cannotRestoreConstObject<Type>();
 			}
 		}
 

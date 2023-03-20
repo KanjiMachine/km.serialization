@@ -10,7 +10,14 @@
 
 #include "Container.h"
 #include "../Archive.h"
-#include "../Error.h"
+#include "../ErrorHelpers.h"
+
+// KM.Common
+#include <KM/FormatString.h>
+#include <KM/StringView.h>
+
+// KM.TypeId
+#include <KM/TypeId.h>
 
 // C++
 #include <type_traits>
@@ -67,7 +74,7 @@ public:
 	{
 		if (m_index >= m_size)
 		{
-			throw RuntimeError{ "Attempting to serialize more elements than available in the block." };
+			throw error_helpers::tooManyElements<Type>(m_size);
 		}
 
 		t_archive(m_pData[m_index++]);

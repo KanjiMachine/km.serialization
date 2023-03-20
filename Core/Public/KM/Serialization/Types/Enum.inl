@@ -13,11 +13,15 @@
 #include "../Error.h"
 
 // KM.Common
+#include <KM/FormatString.h>
 #include <KM/MacroUtils.h>
 #include <KM/NumberToString.h>
 #include <KM/SpanUtils.h>
 #include <KM/StringViewUtils.h>
 #include <KM/Traits.h>
+
+// KM.TypeId
+#include <KM/TypeId.h>
 
 // C++
 #include <charconv>
@@ -262,7 +266,14 @@ void save(IArchive& t_archive, T const& t_enumObject)
 			if (!numberToString<ENumberToStringFormat::Decimal>(stringView, detail_serialization::toCorrectedUnderlyingValue(t_enumObject)))
 			{
 				// Conversion failed.
-				throw RuntimeError{ "Conversion to enumerator string failed." };
+				ConstStringView const typeName = TypeId::Of<T>().ToString();
+				throw RuntimeError{
+					formatString(
+						"The enumerator value '%lld' of enum type '" KM_FMT_STRINGVIEW "' could not be converted to string.",
+						static_cast<long long int>(t_enumObject),
+						KM_FMTARG_STRINGVIEW(typeName)
+					)
+				};
 			}
 
 			// Make sure the string's size matches the actual data.
@@ -307,7 +318,14 @@ void restore(IArchive& t_archive, T& t_enumObject)
 			if (!stringToNumber(trimmedStringValue, parsedValue))
 			{
 				// Parsing failed.
-				throw RuntimeError{ "Parsing enumerator string failed." };
+				ConstStringView const typeName = TypeId::Of<T>().ToString();
+				throw RuntimeError{
+					formatString(
+						"Unrecognized enumerator '" KM_FMT_STRINGVIEW "' for enum type '" KM_FMT_STRINGVIEW "'.",
+						KM_FMTARG_STRINGVIEW(trimmedStringValue),
+						KM_FMTARG_STRINGVIEW(typeName)
+					)
+				};
 			}
 
 			t_enumObject = static_cast<T>(parsedValue);

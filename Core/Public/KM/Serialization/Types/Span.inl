@@ -9,7 +9,7 @@
 #include "Span.h"
 
 #include "../Archive.h"
-#include "../Error.h"
+#include "../ErrorHelpers.h"
 #include "../Interfaces/Container.h"
 
 namespace km::serialization
@@ -39,14 +39,14 @@ public:
 
 	virtual void Resize(std::size_t /*t_newSize*/) override
 	{
-		throw LogicError{ "km::Span cannot be resized." };
+		throw error_helpers::cannotResize<Type>();
 	}
 
 	virtual void SerializeNextElement(IArchive& t_archive) override
 	{
 		if (m_it == m_container.GetEndIterator())
 		{
-			throw RuntimeError{ "Attempting to serialize more elements than available in the span." };
+			throw error_helpers::tooManyElements<Type>(m_container.GetSize());
 		}
 
 		t_archive(*(m_it++));
@@ -79,7 +79,7 @@ public:
 			// Prevent input serialization of const span.
 			if (t_archive.IsInput())
 			{
-				throw LogicError{ "Const span cannot be restored." };
+				throw error_helpers::cannotRestoreConstObject<Type>();
 			}
 		}
 

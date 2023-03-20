@@ -11,7 +11,7 @@
 #include "../Archive.h"
 #include "../Context.h"
 #include "../Contexts/Factory.h"
-#include "../Error.h"
+#include "../ErrorHelpers.h"
 #include "../Interfaces/Container.h"
 
 // KM.Common
@@ -48,14 +48,14 @@ public:
 
 	virtual void Resize(std::size_t t_newSize) override
 	{
-		throw LogicError{ "std::set cannot be resized on save." };
+		throw error_helpers::cannotResize<Type>();
 	}
 
 	virtual void SerializeNextElement(IArchive& t_archive) override
 	{
 		if (m_it == m_container.end())
 		{
-			throw RuntimeError{ "Attempting to serialize more elements than available in the set." };
+			throw error_helpers::tooManyElements<Type>(m_container.size());
 		}
 
 		t_archive(*(m_it++));
@@ -80,7 +80,7 @@ public:
 		m_container{ t_container },
 		m_size{},
 		m_currentIndex{},
-		m_canResize{ t_includeSize && t_archive.IsInput() },
+		m_canResize{ t_includeSize },
 		m_it{},
 		m_factoryContext{},
 		m_pFactory{}
@@ -88,21 +88,18 @@ public:
 		SetSize(t_size);
 		if constexpr (!std::is_default_constructible_v<TElement>)
 		{
-			if (m_canResize)
+			// We need a factory context in order to construct the new elements.
+			m_factoryContext.emplace(t_archive);
+			if (!m_factoryContext.has_value())
 			{
-				// We need a factory context in order to construct the new elements upon resize.
-				m_factoryContext.emplace(t_archive);
-				if (!m_factoryContext.has_value())
-				{
-					throw LogicError{ "Cannot restore std::set without a factory context for its element type." };
-				}
+				throw error_helpers::missingContainerElementFactoryContext<Type, TElement>();
+			}
 
-				// Ensure that we got a valid factory context. We won't check this again.
-				m_pFactory = (*m_factoryContext).GetContext();
-				if ((m_pFactory == nullptr) || !m_pFactory->IsValid())
-				{
-					throw LogicError{ "The factory context is invalid." };
-				}
+			// Ensure that we got a valid factory context. We won't check this again.
+			m_pFactory = (*m_factoryContext).GetContext();
+			if ((m_pFactory == nullptr) || !m_pFactory->IsValid())
+			{
+				throw error_helpers::invalidContainerElementFactoryContext<Type, TElement>();
 			}
 		}
 	}
@@ -143,7 +140,7 @@ public:
 	{
 		if (!m_canResize)
 		{
-			throw LogicError{ "This std::set cannot be resized." };
+			throw error_helpers::instanceCannotBeResized<Type>();
 		}
 
 		SetSize(t_newSize);
@@ -153,7 +150,7 @@ public:
 	{
 		if (m_currentIndex >= m_size)
 		{
-			throw RuntimeError{ "Attempting to serialize more elements than available in the set." };
+			throw error_helpers::tooManyElements<Type>(m_size);
 		}
 		++m_currentIndex;
 
@@ -179,7 +176,7 @@ public:
 		if (afterInsert != (beforeInsert + 1))
 		{
 			// Insertion failed.
-			throw RuntimeError{ "Cannot insert duplicate element in std::set." };
+			throw error_helpers::duplicateElement<Type>();
 		}
 	}
 	// ~IContainer
@@ -213,7 +210,7 @@ public:
 	{
 		if (m_size != m_container.size())
 		{
-			throw LogicError{ "The expected size doesn't match the actual size of the set on save." };
+			throw error_helpers::wrongSizeOnSave<Type>(m_container.size(), m_size);
 		}
 
 		t_archive(detail_serialization::StdSetSave{ m_container, false });
@@ -223,8 +220,7 @@ public:
 	{
 		if constexpr (KIsConst)
 		{
-			// Prevent input serialization of const set.
-			throw LogicError{ "Const set cannot be restored." };
+			throw error_helpers::cannotRestoreConstObject<Type>();
 		}
 		else
 		{

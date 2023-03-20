@@ -18,7 +18,11 @@ class KM_SERIALIZATION_API RuntimeError : public std::runtime_error
 public:
 	//! @brief Construct an error object.
 	//! @param t_szMessage The message to embed in the object.
-	explicit RuntimeError(char const* t_szMessage) noexcept;
+	explicit RuntimeError(char const* t_szMessage);
+
+	//! @brief Construct an error object.
+	//! @param t_message The message to embed in the object.
+	explicit RuntimeError(std::string const& t_message);
 
 	RuntimeError(RuntimeError const&) noexcept;
 
@@ -32,7 +36,11 @@ class KM_SERIALIZATION_API LogicError : public std::logic_error
 public:
 	//! @brief Construct an error object.
 	//! @param t_szMessage The message to embed in the object.
-	explicit LogicError(char const* t_szMessage) noexcept;
+	explicit LogicError(char const* t_szMessage);
+
+	//! @brief Construct an error object.
+	//! @param t_message The message to embed in the object.
+	explicit LogicError(std::string const& t_message);
 
 	LogicError(LogicError const&) noexcept;
 
