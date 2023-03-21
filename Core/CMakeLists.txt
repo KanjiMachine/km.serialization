@@ -56,6 +56,7 @@ set(
 	"Contexts/Factory.inl"
 	# Serialization interfaces.
 	"Interfaces/Blob.h"
+	"Interfaces/Blob.inl"
 	"Interfaces/Block.h"
 	"Interfaces/Block.inl"
 	"Interfaces/Container.h"
@@ -73,6 +74,7 @@ set(
 	"Types/BitMask.inl"
 	"Types/Enum.h"
 	"Types/Enum.inl"
+	"Types/MacAddress.h"
 	"Types/Span.h"
 	"Types/Span.inl"
 	"Types/StdArray.h"
@@ -91,6 +93,7 @@ set(
 	"Types/StdVector.inl"
 	"Types/StringView.h"
 	"Types/StringView.inl"
+	"Types/Uuid.h"
 )
 list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 
@@ -105,6 +108,8 @@ set(
 	"Interfaces/VersionedData.cc"
 	# Serialization functions for STL and KM.Common.
 	"Types/Enum.cc"
+	"Types/MacAddress.cc"
+	"Types/Uuid.cc"
 )
 list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 
