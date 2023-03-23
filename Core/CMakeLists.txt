@@ -47,6 +47,8 @@ set(
 	"PrimitiveTypes.h"
 	"Section.h"
 	"Section.inl"
+	"Stream.h"
+	"Stream.inl"
 	"Traits.h"
 	"Traits.inl"
 	"VersionedClass.h"

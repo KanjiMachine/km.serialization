@@ -28,6 +28,14 @@ class Section;
 namespace km::serialization
 {
 //! @brief Interface for serialization archives.
+//! An archive object is responsible for HOW the data is stored (the format).
+//! Archives can be either output archives (they receive data from objects) or input archives (they feed data to objects).
+//! When serializing objects through archives, named sections can be created to organize the data in a hierarchical way. Inside a section, the order in which sub-sections are
+//! serialized doesn't matter, as long as the names are unique within the same section and they match between input and output serialization.
+//! Archives can either handle data types directly or delegate to the serialize function for the data type.
+//! Archives can be optionally stream-based, where order of sections actually matters. Such archives are suitable for non-seekable stream-oriented channels like network sockets.
+//! Archives can be optionally raw archives, where sections are ignored completely, organizing the data in a flat structure. Such archives usually define compact binary formats.
+//! Usually, archive implementations aren't responsible of WHERE the data is stored, and they delegate such responsibility to the associated stream object.
 struct IArchive
 {
 	friend class Context;

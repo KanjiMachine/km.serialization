@@ -11,6 +11,7 @@
 #include "StdString.h"
 #include "../Archive.h"
 #include "../Error.h"
+#include "../PrimitiveTypes.h"
 
 // KM.Common
 #include <KM/FormatString.h>
