@@ -71,7 +71,7 @@ protected:
 	};
 
 public:
-	virtual ~IArchive() noexcept {}
+	virtual ~IArchive() noexcept(false);
 
 	//! @brief Check whether this archive is an output archive or not.
 	//! Output archives are used to save the state of an object into serialized data.

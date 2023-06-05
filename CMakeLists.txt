@@ -19,6 +19,25 @@ if(NOT KM_CMAKE_INCLUDED)
 	message(FATAL_ERROR "Failed to include the KM-CMake module. Make sure that either the KM.CMake modules have been installed or that CMAKE_MODULE_PATH points to the KM.CMake repository root.")
 endif()
 
+# User-configurable settings.
+
+# OPTION_SERIALIZATION_JSON
+set(
+	OPTION_SERIALIZATION_JSON
+       "SKIP"
+       CACHE STRING
+       "Enable building the JSON archive implementation based on RapidJSON (KM.Serialization.Json)."
+)
+set_property(
+       CACHE OPTION_SERIALIZATION_JSON
+       PROPERTY STRINGS
+               "SKIP" # Don't build it.
+               "DEFAULT" # Build it according to the default settings for libraries (BUILD_SHARED_LIBS).
+               "SHARED" # Build it as shared library.
+               "STATIC" # Build it as static library.
+)
+
+# C++ standard settings.
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 
@@ -36,6 +55,19 @@ set(KM_EXPORT_NAMESPACE "KM::Serialization::")
 set(KM_CMAKE_INSTALL_PREFIX "lib/cmake/${PROJECT_NAME}")
 
 add_subdirectory("Core")
+if(NOT OPTION_SERIALIZATION_JSON STREQUAL "SKIP")
+       if(OPTION_SERIALIZATION_JSON STREQUAL "DEFAULT")
+               set(LIBRARY_TYPE_MSG "library according to BUILD_SHARED_LIBS")
+       elseif(OPTION_SERIALIZATION_JSON STREQUAL "SHARED")
+               set(LIBRARY_TYPE_MSG "SHARED library")
+       elseif(OPTION_SERIALIZATION_JSON STREQUAL "STATIC")
+               set(LIBRARY_TYPE_MSG "STATIC library")
+       else()
+               message(FATAL_ERROR "Invalid value for OPTION_SERIALIZATION_JSON: '${OPTION_SERIALIZATION_JSON}'")
+       endif()
+       message(STATUS "Building KM.Serialization.Json as ${LIBRARY_TYPE_MSG}.")
+       add_subdirectory("Json")
+endif()
 
 # Configure the package config file.
 km_generate_package_config()

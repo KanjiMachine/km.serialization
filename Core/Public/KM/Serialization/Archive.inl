@@ -24,6 +24,10 @@ inline IArchive::IArchive(Capabilities t_capabilities) noexcept :
 {
 }
 
+inline IArchive::~IArchive() noexcept(false)
+{
+}
+
 inline bool IArchive::IsOutput() const noexcept
 {
 	return !IsInput();
