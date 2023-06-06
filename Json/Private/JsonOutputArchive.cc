@@ -12,6 +12,7 @@
 
 // KM.Serialization
 #include <KM/Serialization/Error.h>
+#include <KM/Serialization/Interfaces/String.h>
 
 // RapidJSON
 #include <rapidjson/document.h>
@@ -370,6 +371,33 @@ bool JsonOutputArchive::Process(void* t_pObject, TypeId t_typeId)
 	else if (t_typeId == TypeId::Of<std::byte>())
 	{
 		m_pState->SetUnsignedIntegerNumber(static_cast<std::uint64_t>(*reinterpret_cast<std::byte const*>(t_pObject)));
+	}
+	else if (t_typeId == TypeId::Of<km::serialization::IString>())
+	{
+		auto const& string = *reinterpret_cast<km::serialization::IString const*>(t_pObject);
+		m_pState->SetString(ConstStringView{ string.GetData(), string.GetLength() });
+	}
+	else if (t_typeId == TypeId::Of<km::serialization::IWString>())
+	{
+		auto const& string = *reinterpret_cast<km::serialization::IWString const*>(t_pObject);
+		m_pState->SetString(ConstWStringView{ string.GetData(), string.GetLength() });
+	}
+#if KM_HAS_CHAR8
+	else if (t_typeId == TypeId::Of<km::serialization::IU8String>())
+	{
+		auto const& string = *reinterpret_cast<km::serialization::IU8String const*>(t_pObject);
+		m_pState->SetString(ConstU8StringView{ string.GetData(), string.GetLength() });
+	}
+#endif
+	else if (t_typeId == TypeId::Of<km::serialization::IU16String>())
+	{
+		auto const& string = *reinterpret_cast<km::serialization::IU16String const*>(t_pObject);
+		m_pState->SetString(ConstU16StringView{ string.GetData(), string.GetLength() });
+	}
+	else if (t_typeId == TypeId::Of<km::serialization::IU32String>())
+	{
+		auto const& string = *reinterpret_cast<km::serialization::IU32String const*>(t_pObject);
+		m_pState->SetString(ConstU32StringView{ string.GetData(), string.GetLength() });
 	}
 	else
 	{
