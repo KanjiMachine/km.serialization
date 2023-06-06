@@ -12,6 +12,7 @@
 
 // KM.Serialization
 #include <KM/Serialization/Error.h>
+#include <KM/Serialization/Interfaces/Container.h>
 #include <KM/Serialization/Interfaces/String.h>
 
 // RapidJSON
@@ -202,9 +203,17 @@ struct JsonOutputArchive::State
 		value.SetObject();
 	}
 
-	//! @brief Add a new value to the current Object scope.
+	//! @brief Set the current scope's value to be an Array.
+	void SetArray()
+	{
+		CheckNullScope();
+		rapidjson::Value& value = stack.back();
+		value.SetArray();
+	}
+
+	//! @brief Add a new member to the current Object scope.
 	//! @param t_szKey The key to use for the new value.
-	void AddValue(char const* t_szKey)
+	void AddObjectMemberValue(char const* t_szKey)
 	{
 		rapidjson::Value& scope = stack.back();
 		if (scope.HasMember(t_szKey))
@@ -214,6 +223,15 @@ struct JsonOutputArchive::State
 
 		scope.AddMember(rapidjson::Value(t_szKey, document.GetAllocator()).Move(), rapidjson::Value{}, document.GetAllocator());
 		rapidjson::Value& newScope = scope.MemberBegin()[scope.MemberCount() - 1].value;
+		stack.push_back(std::ref(newScope));
+	}
+
+	//! @brief Add a new element to the current Array scope.
+	void AddArrayElementValue()
+	{
+		rapidjson::Value& scope = stack.back();
+		scope.PushBack(rapidjson::Value{}, document.GetAllocator());
+		rapidjson::Value& newScope = scope.Begin()[scope.Size() - 1];
 		stack.push_back(std::ref(newScope));
 	}
 
@@ -399,6 +417,18 @@ bool JsonOutputArchive::Process(void* t_pObject, TypeId t_typeId)
 		auto const& string = *reinterpret_cast<km::serialization::IU32String const*>(t_pObject);
 		m_pState->SetString(ConstU32StringView{ string.GetData(), string.GetLength() });
 	}
+	else if (t_typeId == TypeId::Of<km::serialization::IContainer>())
+	{
+		auto& container = *reinterpret_cast<km::serialization::IContainer*>(t_pObject);
+		m_pState->SetArray();
+		std::size_t const containerSize = container.GetSize();
+		for (std::size_t i = 0; i < containerSize; ++i)
+		{
+			m_pState->AddArrayElementValue();
+			container.SerializeNextElement(*this);
+			m_pState->CloseValue();
+		}
+	}
 	else
 	{
 		// Value not handled.
@@ -425,7 +455,7 @@ void JsonOutputArchive::EnterSection(char const* t_szName)
 	}
 
 	// Create a new scope.
-	m_pState->AddValue(t_szName);
+	m_pState->AddObjectMemberValue(t_szName);
 }
 
 void JsonOutputArchive::ExitSection()
