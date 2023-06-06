@@ -31,7 +31,8 @@ inline Section::Section(IArchive& t_archive, char const* t_szKey) :
 }
 
 inline Section::Section(Section&& t_other) noexcept :
-	m_pArchive{ km::exchange(t_other.m_pArchive, nullptr) }
+	m_pArchive{ km::exchange(t_other.m_pArchive, nullptr) },
+	m_exceptionsCount{ km::exchange(t_other.m_exceptionsCount, 0) }
 {
 }
 
