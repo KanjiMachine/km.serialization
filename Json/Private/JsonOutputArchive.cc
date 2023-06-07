@@ -7,11 +7,13 @@
 #include "JsonOutputArchive.h"
 
 // KM.Common
+#include <KM/Base64.h>
 #include <KM/FormatString.h>
 #include <KM/Platform.h>
 
 // KM.Serialization
 #include <KM/Serialization/Error.h>
+#include <KM/Serialization/Interfaces/Blob.h>
 #include <KM/Serialization/Interfaces/Container.h>
 #include <KM/Serialization/Interfaces/String.h>
 
@@ -26,6 +28,11 @@
 
 namespace km::serialization
 {
+namespace json_archive_constants
+{
+static constexpr ConstStringView kBase64BlobPrefix = "base64:"_sv;
+}
+
 namespace detail_JsonOutputArchive
 {
 //! @brief Custom RapidJSON stream class that funnels the output through the km::serialization::IStream object.
@@ -428,6 +435,23 @@ bool JsonOutputArchive::Process(void* t_pObject, TypeId t_typeId)
 			container.SerializeNextElement(*this);
 			m_pState->CloseValue();
 		}
+	}
+	else if (t_typeId == TypeId::Of<km::serialization::IBlob>())
+	{
+		auto& blob = *reinterpret_cast<km::serialization::IBlob const*>(t_pObject);
+		Span<std::byte const> const blobSpan{ blob.GetConstData(), blob.GetSize() };
+
+		std::size_t const encodedLength = base64EncodedLength(blobSpan);
+
+		std::string base64Data;
+		base64Data.resize(json_archive_constants::kBase64BlobPrefix.GetLength() + encodedLength);
+		::strncpy(base64Data.data(), json_archive_constants::kBase64BlobPrefix.GetData(), json_archive_constants::kBase64BlobPrefix.GetLength());
+		if (!toBase64(blobSpan, { base64Data.data() + json_archive_constants::kBase64BlobPrefix.GetLength(), base64Data.length() - json_archive_constants::kBase64BlobPrefix.GetLength() }))
+		{
+			throw RuntimeError{ "km::serialization::JsonOutputArchive failed base64 encoding of data." };
+		}
+
+		m_pState->SetString(toConstStringView(base64Data));
 	}
 	else
 	{

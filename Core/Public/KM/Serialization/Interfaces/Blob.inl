@@ -9,6 +9,7 @@
 #include "Blob.h"
 
 #include "../ErrorHelpers.h"
+#include "../PrimitiveTypes.h"
 
 // C++
 #include <type_traits>
@@ -21,7 +22,7 @@ template<typename TAllocator, bool KIsConst>
 class Blob : public IBlob
 {
 public:
-	using Type = std::conditional_t<KIsConst, std::vector<std::byte, TAllocator>, std::vector<std::byte, TAllocator> const>;
+	using Type = std::conditional_t<KIsConst, std::vector<std::byte, TAllocator> const, std::vector<std::byte, TAllocator>>;
 
 public:
 	Blob(Type& t_vector) noexcept :
@@ -38,7 +39,14 @@ public:
 
 	virtual void Resize(std::size_t t_newSize) override
 	{
-		m_vector.resize(t_newSize);
+		if constexpr (KIsConst)
+		{
+			throw error_helpers::instanceCannotBeResized<Type>();
+		}
+		else
+		{
+			m_vector.resize(t_newSize);
+		}
 	}
 
 	virtual std::byte* GetData() noexcept override
@@ -138,6 +146,9 @@ inline auto fixedSizeConstBlob(Span<std::byte const> t_blob) noexcept
 	return detail_serialization::FixedSizeBlob<true>{ t_blob };
 }
 }
+
+template<typename TAllocator, bool KIsConst>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::Blob<TAllocator, KIsConst>), (km::serialization::IBlob))
 
 template<bool KIsConst>
 KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::FixedSizeBlob<KIsConst>), (km::serialization::IBlob))

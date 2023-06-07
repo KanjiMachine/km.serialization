@@ -13,6 +13,7 @@
 #include <KM/TypeId.h>
 
 // C++
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <type_traits>
@@ -151,10 +152,10 @@ private:
 	std::size_t m_priority;
 };
 
-template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
+template<typename T, typename = std::enable_if_t<std::conjunction_v<std::is_enum<T>, std::negation<std::is_same<T, std::byte>>>>>
 void save(IArchive& t_archive, T const& t_enumObject);
 
-template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
+template<typename T, typename = std::enable_if_t<std::conjunction_v<std::is_enum<T>, std::negation<std::is_same<T, std::byte>>>>>
 void restore(IArchive& t_archive, T& t_enumObject);
 }
 
