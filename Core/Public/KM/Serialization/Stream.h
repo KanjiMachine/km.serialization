@@ -94,7 +94,7 @@ public:
 	//! This operation is supported only for seekable streams.
 	//! @param t_offset The offset to apply after the cursor's position has been manipulated according to the seek mode.
 	//! @param t_mode How to manipulate the cursor's position before applying the offset.
-	//! @return The new position of the stream's cursor.
+	//! @return The new position of the stream's cursor (same as Tell() after this Seek()).
 	virtual std::size_t Seek(std::ptrdiff_t t_offset, ESeekMode t_mode = ESeekMode::Offset);
 
 	//! @brief Map a specific range of the mappable stream into program memory for direct read/write access (memory-mapped I/O).

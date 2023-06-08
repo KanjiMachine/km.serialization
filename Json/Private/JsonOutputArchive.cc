@@ -25,6 +25,7 @@
 // C++
 #include <codecvt>
 #include <functional>
+#include <vector>
 
 namespace km::serialization
 {
@@ -46,6 +47,12 @@ public:
 		m_stream{ t_stream },
 		m_tempBuffer{}
 	{
+	}
+
+	~Stream()
+	{
+		// Ensure that the stream is flushed, even if Flush() is not called explicitly at the end.
+		FlushInternal();
 	}
 
 	Ch Peek() const
@@ -79,14 +86,23 @@ public:
 
 	void Flush()
 	{
-		m_stream.Write({ reinterpret_cast<std::byte const*>(m_tempBuffer.data()), m_tempBuffer.size() });
-		m_tempBuffer.clear();
+		FlushInternal();
 	}
 
 	std::size_t PutEnd(Ch*)
 	{
 		// Not used.
 		return 0;
+	}
+
+private:
+	void FlushInternal()
+	{
+		if (!m_tempBuffer.empty())
+		{
+			m_stream.Write({ reinterpret_cast<std::byte const*>(m_tempBuffer.data()), m_tempBuffer.size() });
+			m_tempBuffer.clear();
+		}
 	}
 
 private:
@@ -243,58 +259,74 @@ struct JsonOutputArchive::State
 	}
 
 	//! @brief Close the value corresponding to the current scope.
+	//! If the current scope contains a Null value, then it's an empty scope and it will be forced to Object.
 	//! The parent of this value will become the current scope.
 	void CloseValue()
 	{
+		rapidjson::Value& scope = stack.back();
+		if (scope.IsNull())
+		{
+			scope.SetObject();
+		}
+
 		stack.pop_back();
 	}
 };
 
 JsonOutputArchive::JsonOutputArchive(IStream& t_outputStream, int t_indent, bool t_indentWithTabs) :
 	IArchive{ ECapability::Output },
-	m_pState{ new State{ t_outputStream } }
+	m_pState{}
 {
+	std::unique_ptr<State> pState{ new State{ t_outputStream } };
 	// The stream must be an input stream.
-	if (!m_pState->outputStream.IsOutput())
+	if (!pState->outputStream.IsOutput())
 	{
 		throw LogicError{ "km::serialization::JsonOutputArchive requires an output stream." };
 	}
 
 	// The document value is the root scope.
-	m_pState->indent = t_indent;
-	m_pState->indentWithTabs = t_indentWithTabs;
-	m_pState->stack.push_back(std::ref<rapidjson::Value>(m_pState->document));
+	pState->indent = t_indent;
+	pState->indentWithTabs = t_indentWithTabs;
+	pState->stack.push_back(std::ref<rapidjson::Value>(pState->document));
+	m_pState = std::move(pState);
 }
+
+JsonOutputArchive::JsonOutputArchive(JsonOutputArchive&&) noexcept = default;
 
 JsonOutputArchive::~JsonOutputArchive() noexcept(false)
 try
 {
-	// Close all the remaining scopes.
-	while (!m_pState->stack.empty())
+	if (m_pState)
 	{
-		ExitSection();
-	}
+		// Close all the remaining scopes.
+		while (!m_pState->stack.empty())
+		{
+			m_pState->CloseValue();
+		}
 
-	// Finalize the document and write it in the output stream.
-	detail_JsonOutputArchive::Stream stream{ m_pState->outputStream };
-	bool isSuccessful;
-	if (m_pState->indent >= 0)
-	{
-		// Generate indented output.
-		rapidjson::PrettyWriter<detail_JsonOutputArchive::Stream> writer{ stream };
-		writer.SetIndent(m_pState->indentWithTabs ? '\t' : ' ', static_cast<unsigned int>(m_pState->indent));
-		isSuccessful = m_pState->document.Accept(writer);
-	}
-	else
-	{
-		// Don't indent the output. Make it as compact as possible.
-		rapidjson::Writer<detail_JsonOutputArchive::Stream> writer{ stream };
-		isSuccessful = m_pState->document.Accept(writer);
-	}
+		bool isSuccessful;
+		{
+			// Finalize the document and write it in the output stream.
+			detail_JsonOutputArchive::Stream stream{ m_pState->outputStream };
+			if (m_pState->indent >= 0)
+			{
+				// Generate indented output.
+				rapidjson::PrettyWriter<detail_JsonOutputArchive::Stream> writer{ stream };
+				writer.SetIndent(m_pState->indentWithTabs ? '\t' : ' ', static_cast<unsigned int>(m_pState->indent));
+				isSuccessful = m_pState->document.Accept(writer);
+			}
+			else
+			{
+				// Don't indent the output. Make it as compact as possible.
+				rapidjson::Writer<detail_JsonOutputArchive::Stream> writer{ stream };
+				isSuccessful = m_pState->document.Accept(writer);
+			}
+		}
 
-	if (!isSuccessful)
-	{
-		throw RuntimeError{ "km::serialization::JsonOutputArchive failed to finalize JSON document." };
+		if (!isSuccessful)
+		{
+			throw RuntimeError{ "km::serialization::JsonOutputArchive failed to finalize JSON document." };
+		}
 	}
 }
 catch (...)
@@ -310,9 +342,9 @@ catch (...)
 
 bool JsonOutputArchive::Process(void* t_pObject, TypeId t_typeId)
 {
-	if (m_pState->stack.empty())
+	if ((m_pState == nullptr) || (m_pState->stack.empty()))
 	{
-		throw LogicError{ "km::serialization::JsonOutputArchive internal stack is corrupted (empty)." };
+		throw LogicError{ "km::serialization::JsonOutputArchive internal stack is corrupted." };
 	}
 
 	if (t_typeId == TypeId::Of<signed int>())
@@ -465,9 +497,9 @@ bool JsonOutputArchive::Process(void* t_pObject, TypeId t_typeId)
 
 void JsonOutputArchive::EnterSection(char const* t_szName)
 {
-	if (m_pState->stack.empty())
+	if ((m_pState == nullptr) || (m_pState->stack.empty()))
 	{
-		throw LogicError{ "km::serialization::JsonOutputArchive internal stack is corrupted (empty)." };
+		throw LogicError{ "km::serialization::JsonOutputArchive internal stack is corrupted." };
 	}
 
 	// The enclosing section is a JSON object.
@@ -484,16 +516,9 @@ void JsonOutputArchive::EnterSection(char const* t_szName)
 
 void JsonOutputArchive::ExitSection()
 {
-	if (m_pState->stack.empty())
+	if ((m_pState == nullptr) || (m_pState->stack.empty()))
 	{
-		throw LogicError{ "km::serialization::JsonOutputArchive internal stack is corrupted (empty)." };
-	}
-
-	// If the enclosing section doesn't contain any value, then it's treated as a JSON object.
-	rapidjson::Value& scope = m_pState->stack.back();
-	if (scope.IsNull())
-	{
-		scope.SetObject();
+		throw LogicError{ "km::serialization::JsonOutputArchive internal stack is corrupted." };
 	}
 
 	// Close the current scope.
