@@ -13,6 +13,7 @@
 
 // KM.Serialization
 #include <KM/Serialization/Error.h>
+#include <KM/Serialization/Interfaces/String.h>
 
 // RapidJSON
 #include <rapidjson/document.h>
@@ -463,6 +464,58 @@ bool JsonInputArchive::Process(void* t_pObject, TypeId t_typeId)
 	else if (t_typeId == TypeId::Of<std::byte>())
 	{
 		*reinterpret_cast<std::byte*>(t_pObject) = static_cast<std::byte>(m_pState->ParseUnsignedIntegerNumber());
+	}
+	else if (t_typeId == TypeId::Of<IString>())
+	{
+		auto& string = *reinterpret_cast<IString*>(t_pObject);
+		std::basic_string<IString::Char> const inputString = m_pState->ParseString<IString::Char>();
+		if (string.IncludeSize())
+		{
+			string.Resize(inputString.size());
+		}
+		::memcpy(string.GetData(), inputString.data(), std::min(string.GetSize(), inputString.size()));
+	}
+	else if (t_typeId == TypeId::Of<IWString>())
+	{
+		auto& string = *reinterpret_cast<IWString*>(t_pObject);
+		std::basic_string<IWString::Char> const inputString = m_pState->ParseString<IWString::Char>();
+		if (string.IncludeSize())
+		{
+			string.Resize(inputString.size());
+		}
+		::memcpy(string.GetData(), inputString.data(), std::min(string.GetSize(), inputString.size()));
+	}
+#if KM_HAS_CHAR8
+	else if (t_typeId == TypeId::Of<IU8String>())
+	{
+		auto& string = *reinterpret_cast<IU8String*>(t_pObject);
+		std::basic_string<IU8String::Char> const inputString = m_pState->ParseString<IU8String::Char>();
+		if (string.IncludeSize())
+		{
+			string.Resize(inputString.size());
+		}
+		::memcpy(string.GetData(), inputString.data(), std::min(string.GetSize(), inputString.size()));
+	}
+#endif
+	else if (t_typeId == TypeId::Of<IU16String>())
+	{
+		auto& string = *reinterpret_cast<IU16String*>(t_pObject);
+		std::basic_string<IU16String::Char> const inputString = m_pState->ParseString<IU16String::Char>();
+		if (string.IncludeSize())
+		{
+			string.Resize(inputString.size());
+		}
+		::memcpy(string.GetData(), inputString.data(), std::min(string.GetSize(), inputString.size()));
+	}
+	else if (t_typeId == TypeId::Of<IU32String>())
+	{
+		auto& string = *reinterpret_cast<IU32String*>(t_pObject);
+		std::basic_string<IU32String::Char> const inputString = m_pState->ParseString<IU32String::Char>();
+		if (string.IncludeSize())
+		{
+			string.Resize(inputString.size());
+		}
+		::memcpy(string.GetData(), inputString.data(), std::min(string.GetSize(), inputString.size()));
 	}
 	else
 	{
