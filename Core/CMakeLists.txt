@@ -69,6 +69,8 @@ set(
 	"Interfaces/String.inl"
 	"Interfaces/VersionedData.h"
 	"Interfaces/VersionedData.inl"
+	# Serialization streams.
+	"Streams/SizeStream.h"
 	# Serialization functions for STL and KM.Common.
 	"Types/Array.h"
 	"Types/Array.inl"
@@ -108,6 +110,8 @@ set(
 	"Interfaces/Container.cc"
 	"Interfaces/KeyValuePair.cc"
 	"Interfaces/VersionedData.cc"
+	# Serialization streams.
+	"Streams/SizeStream.cc"
 	# Serialization functions for STL and KM.Common.
 	"Types/Enum.cc"
 	"Types/MacAddress.cc"
