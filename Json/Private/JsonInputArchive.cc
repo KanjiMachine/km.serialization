@@ -6,13 +6,17 @@
 
 #include "JsonInputArchive.h"
 
+#include "Common.h"
+
 // KM.Common
+#include <KM/Base64.h>
 #include <KM/FormatString.h>
 #include <KM/Platform.h>
 #include <KM/Span.h>
 
 // KM.Serialization
 #include <KM/Serialization/Error.h>
+#include <KM/Serialization/Interfaces/Blob.h>
 #include <KM/Serialization/Interfaces/Container.h>
 #include <KM/Serialization/Interfaces/String.h>
 
@@ -190,9 +194,12 @@ private:
 
 struct JsonInputArchive::State
 {
+	//! @brief Parser stack entry.
 	struct StackEntry
 	{
+		//! @brief Reference to the value that this stack entry refers to.
 		rapidjson::Value const& value;
+		//! @brief Iterator to the next Object member to be checked.
 		rapidjson::Value::ConstMemberIterator nextObjectMember;
 
 		StackEntry(rapidjson::Value const& t_value) :
@@ -206,9 +213,14 @@ struct JsonInputArchive::State
 		}
 	};
 
+	//! @brief The parsed JSON document.
 	rapidjson::Document document;
+
+	//! @brief The parser stack.
 	std::vector<StackEntry> stack;
 
+	//! @brief Parse the current value as a signed integer Number.
+	//! @return The parsed value, as signed integer.
 	std::int64_t ParseSignedIntegerNumber()
 	{
 		auto& scope = stack.back();
@@ -220,6 +232,8 @@ struct JsonInputArchive::State
 		return scope.value.GetInt64();
 	}
 
+	//! @brief Parse the current value as a unsigned integer Number.
+	//! @return The parsed value, as unsigned integer.
 	std::uint64_t ParseUnsignedIntegerNumber()
 	{
 		auto& scope = stack.back();
@@ -231,6 +245,8 @@ struct JsonInputArchive::State
 		return scope.value.GetUint64();
 	}
 
+	//! @brief Parse the current value as a floating point Number.
+	//! @return The parsed value, as floating point number.
 	double ParseFloatingPointNumber()
 	{
 		auto& scope = stack.back();
@@ -242,6 +258,8 @@ struct JsonInputArchive::State
 		return scope.value.GetDouble();
 	}
 
+	//! @brief Parse the current value as Boolean.
+	//! @return The parsed value, as boolean.
 	bool ParseBoolean()
 	{
 		auto& scope = stack.back();
@@ -253,6 +271,9 @@ struct JsonInputArchive::State
 		return scope.value.GetBool();
 	}
 
+	//! @brief Parse the current value as UTF-8 string.
+	//! @tparam TChar The destination char type.
+	//! @return The parsed value, as string converted to the destination char type.
 	template<typename TChar>
 	std::basic_string<TChar> ParseString()
 	{
@@ -282,6 +303,8 @@ struct JsonInputArchive::State
 		}
 	}
 
+	//! @brief Parse the current value as an Array, and return its size.
+	//! @return The number of elements in the parsed Array.
 	std::size_t ParseArraySize()
 	{
 		auto& scope = stack.back();
@@ -293,6 +316,8 @@ struct JsonInputArchive::State
 		return scope.value.Size();
 	}
 
+	//! @brief Find an object member and push it on the parser stack.
+	//! @param t_szKey The key of the object member to find.
 	void OpenObjectMemberValue(char const* t_szKey)
 	{
 		auto& scope = stack.back();
@@ -301,7 +326,7 @@ struct JsonInputArchive::State
 			throw LogicError{ formatString("km::serialization::JsonInputArchive couldn't find member '%s' in the current scope because it's not an object.", t_szKey) };
 		}
 
-		// Try with the next member; otherwise, search for it from the beginning (linear).
+		// If data is parsed in the same order as how it's stored in the JSON, then member iteration can be achieved in O(n) instead of O(n^2).
 		if ((scope.nextObjectMember == scope.value.MemberEnd()) || (scope.nextObjectMember->name != t_szKey))
 		{
 			scope.nextObjectMember = scope.value.FindMember(t_szKey);
@@ -318,6 +343,8 @@ struct JsonInputArchive::State
 		++scope.nextObjectMember;
 	}
 
+	//! @brief Push an array element on the parser stack.
+	//! @param t_index The index of the array element.
 	void OpenArrayElementValue(std::size_t t_index)
 	{
 		auto& scope = stack.back();
@@ -334,6 +361,8 @@ struct JsonInputArchive::State
 		stack.push_back(scope.value.Begin()[t_index]);
 	}
 
+	//! @brief Remove the current value from the parser stack.
+	//! The value's parent will become the new current value.
 	void CloseValue()
 	{
 		stack.pop_back();
@@ -559,6 +588,36 @@ bool JsonInputArchive::Process(void* t_pObject, TypeId t_typeId)
 			m_pState->OpenArrayElementValue(i);
 			container.SerializeNextElement(*this);
 			m_pState->CloseValue();
+		}
+	}
+	else if (t_typeId == TypeId::Of<IBlob>())
+	{
+		auto& blob = *reinterpret_cast<IBlob*>(t_pObject);
+
+		// Get the data as Base64-encoded string.
+		std::string const base64Data = m_pState->ParseString<char>();
+		ConstStringView base64DataView = toConstStringView(base64Data);
+		if (!base64DataView.StartsWith(json_archive_constants::kBase64BlobPrefix))
+		{
+			throw RuntimeError{ "km::serialization::JsonInputArchive failed to decode blob data; unknown format." };
+		}
+		base64DataView = base64DataView.SubString(json_archive_constants::kBase64BlobPrefix.GetLength());
+
+		// Compute the decoded size.
+		std::size_t const decodedDataLength = base64DecodedLength(base64DataView);
+		if (decodedDataLength == std::numeric_limits<std::size_t>::max())
+		{
+			throw RuntimeError{ "km::serialization::JsonInputArchive failed to decode blob data; invalid Base64 data." };
+		}
+		if (blob.IncludeSize())
+		{
+			blob.Resize(decodedDataLength);
+		}
+
+		// Decode the data.
+		if (!fromBase64(base64DataView, { blob.GetData(), blob.GetSize() }))
+		{
+			throw RuntimeError{ "km::serialization::JsonInputArchive failed to decode blob data; invalid Base64 data." };
 		}
 	}
 	else

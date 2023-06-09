@@ -6,10 +6,13 @@
 
 #include "JsonOutputArchive.h"
 
+#include "Common.h"
+
 // KM.Common
 #include <KM/Base64.h>
 #include <KM/FormatString.h>
 #include <KM/Platform.h>
+#include <KM/Span.h>
 
 // KM.Serialization
 #include <KM/Serialization/Error.h>
@@ -29,11 +32,6 @@
 
 namespace km::serialization
 {
-namespace json_archive_constants
-{
-static constexpr ConstStringView kBase64BlobPrefix = "base64:"_sv;
-}
-
 namespace detail_JsonOutputArchive
 {
 //! @brief Custom RapidJSON stream class that funnels the output through the km::serialization::IStream object.

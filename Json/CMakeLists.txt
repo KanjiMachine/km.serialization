@@ -59,6 +59,7 @@ list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 # Private sources.
 set(
     PRIVATE_SOURCES
+    "Common.h"
     "JsonInputArchive.cc"
     "JsonOutputArchive.cc"
 )
