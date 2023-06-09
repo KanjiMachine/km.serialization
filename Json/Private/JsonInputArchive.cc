@@ -13,6 +13,7 @@
 
 // KM.Serialization
 #include <KM/Serialization/Error.h>
+#include <KM/Serialization/Interfaces/Container.h>
 #include <KM/Serialization/Interfaces/String.h>
 
 // RapidJSON
@@ -264,7 +265,7 @@ struct JsonInputArchive::State
 		if constexpr (std::is_same_v<TChar, char>)
 		{
 			// No conversion required.
-			return scope.value.GetString();
+			return { scope.value.GetString(), scope.value.GetString() + scope.value.GetStringLength() };
 		}
 		else
 		{
@@ -272,13 +273,24 @@ struct JsonInputArchive::State
 			try
 			{
 				std::wstring_convert<std::codecvt_utf8<TChar>, TChar> converter;
-				return converter.from_bytes(scope.value.GetString());
+				return converter.from_bytes(scope.value.GetString(), scope.value.GetString() + scope.value.GetStringLength());
 			}
 			catch (std::range_error const&)
 			{
 				throw RuntimeError{ "km::serialization::JsonInputArchive failed conversion of string from UTF-8." };
 			}
 		}
+	}
+
+	std::size_t ParseArraySize()
+	{
+		auto& scope = stack.back();
+		if (!scope.value.IsArray())
+		{
+			throw LogicError{ "km::serialization::JsonInputArchive expected an Array, but it found something else." };
+		}
+
+		return scope.value.Size();
 	}
 
 	void OpenObjectMemberValue(char const* t_szKey)
@@ -304,6 +316,22 @@ struct JsonInputArchive::State
 
 		// Prepare the iterator for the next element.
 		++scope.nextObjectMember;
+	}
+
+	void OpenArrayElementValue(std::size_t t_index)
+	{
+		auto& scope = stack.back();
+		if (!scope.value.IsArray())
+		{
+			throw LogicError{ "km::serialization::JsonInputArchive cannot access element of Array because the current value is not an Array." };
+		}
+
+		if (scope.value.Size() <= t_index)
+		{
+			throw LogicError{ "km::serialization::JsonInputArchive cannot access element of Array because the index is out of bounds." };
+		}
+
+		stack.push_back(scope.value.Begin()[t_index]);
 	}
 
 	void CloseValue()
@@ -516,6 +544,22 @@ bool JsonInputArchive::Process(void* t_pObject, TypeId t_typeId)
 			string.Resize(inputString.size());
 		}
 		::memcpy(string.GetData(), inputString.data(), std::min(string.GetSize(), inputString.size()));
+	}
+	else if (t_typeId == TypeId::Of<IContainer>())
+	{
+		auto& container = *reinterpret_cast<IContainer*>(t_pObject);
+		if (container.IncludeSize())
+		{
+			container.Resize(m_pState->ParseArraySize());
+		}
+
+		std::size_t const size = container.GetSize();
+		for (std::size_t i = 0; i < size; ++i)
+		{
+			m_pState->OpenArrayElementValue(i);
+			container.SerializeNextElement(*this);
+			m_pState->CloseValue();
+		}
 	}
 	else
 	{
