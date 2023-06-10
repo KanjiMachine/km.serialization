@@ -21,7 +21,7 @@ class KM_SERIALIZATION_API BufferStream final : public IStream
 public:
 	//! @brief Create a BufferStream and set the internal buffer's initial size.
 	//! @param t_initialSize The initial size of the internal buffer.
-	BufferStream(std::size_t t_initialSize = 0);
+	explicit BufferStream(std::size_t t_initialSize = 0);
 	~BufferStream();
 
 	//! @brief Access the internal buffer's content.

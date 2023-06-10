@@ -18,7 +18,7 @@ class KM_SERIALIZATION_API SizeStream final : public IStream
 {
 public:
 	//! @brief Construct a stream with a total size of 0.
-	SizeStream() noexcept;
+	explicit SizeStream() noexcept;
 
 	//! @brief Get the total size computed by this object.
 	//! @return The total size computed.

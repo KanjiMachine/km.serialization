@@ -7,6 +7,7 @@
 #include "Streams/SizeStream.h"
 
 #include "Error.h"
+#include "Streams/Common.h"
 
 // KM.Common
 #include <KM/FormatString.h>
@@ -53,19 +54,19 @@ std::size_t SizeStream::Seek(std::ptrdiff_t t_offset, ESeekMode t_mode)
 	switch (t_mode)
 	{
 	case ESeekMode::Offset:
-		newCursor = sumNoOverflow(m_cursor, static_cast<std::size_t>(t_offset));
+		newCursor = streams_utils::sum(m_cursor, t_offset);
 		break;
 
 	case ESeekMode::Start:
-		newCursor = sumNoOverflow(static_cast<std::size_t>(0), static_cast<std::size_t>(t_offset));
+		newCursor = streams_utils::sum(0, t_offset);
 		break;
 
 	case ESeekMode::End:
-		newCursor = sumNoOverflow(m_totalSize, static_cast<std::size_t>(t_offset));
+		newCursor = streams_utils::sum(m_totalSize, t_offset);
 		break;
 
 	default:
-		throw LogicError{ formatString("SizeStream received invalid ESeekMode value (%d).", static_cast<int>(t_mode)) };
+		throw LogicError{ formatString("km::serialization::SizeStream received invalid ESeekMode value (%d).", static_cast<int>(t_mode)) };
 	}
 
 	SetCursor(newCursor);

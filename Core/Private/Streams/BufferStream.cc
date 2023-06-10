@@ -7,6 +7,7 @@
 #include "Streams/BufferStream.h"
 
 #include "Error.h"
+#include "Streams/Common.h"
 
 // KM.Common
 #include <KM/FormatString.h>
@@ -73,6 +74,7 @@ std::size_t BufferStream::Read(Span<std::byte> t_buffer) noexcept
 	}
 
 	::memcpy(t_buffer.GetData(), m_buffer.data() + m_cursor, dataRead);
+	// There's no risk of overflow here.
 	m_cursor += dataRead;
 	return dataRead;
 }
@@ -108,19 +110,19 @@ std::size_t BufferStream::Seek(std::ptrdiff_t t_offset, ESeekMode t_mode)
 	switch (t_mode)
 	{
 	case ESeekMode::Offset:
-		m_cursor = sumNoOverflow(m_cursor, static_cast<std::size_t>(t_offset));
+		m_cursor = streams_utils::sum(m_cursor, t_offset);
 		break;
 
 	case ESeekMode::Start:
-		m_cursor = sumNoOverflow(static_cast<std::size_t>(0), static_cast<std::size_t>(t_offset));
+		m_cursor = streams_utils::sum(0, t_offset);
 		break;
 
 	case ESeekMode::End:
-		m_cursor = sumNoOverflow(m_buffer.size(), static_cast<std::size_t>(t_offset));
+		m_cursor = streams_utils::sum(m_buffer.size(), t_offset);
 		break;
 
 	default:
-		throw LogicError{ formatString("BufferStream received invalid ESeekMode value (%d).", static_cast<int>(t_mode)) };
+		throw LogicError{ formatString("km::serialization::BufferStream received invalid ESeekMode value (%d).", static_cast<int>(t_mode)) };
 	}
 
 	if (m_buffer.size() < m_cursor)
@@ -134,14 +136,14 @@ std::size_t BufferStream::Seek(std::ptrdiff_t t_offset, ESeekMode t_mode)
 
 Span<std::byte> BufferStream::Map(std::size_t t_offset, std::size_t t_length)
 {
+	// Map() can extend the buffer if necessary, like Write().
+	std::size_t const mapEndOffset = sumNoOverflow(t_offset, t_length);
+	t_length = mapEndOffset - t_offset;
 	if (t_length == 0)
 	{
 		return {};
 	}
 
-	// Map() can extend the buffer if necessary, like Write().
-	std::size_t const mapEndOffset = sumNoOverflow(t_offset, t_length);
-	t_length = mapEndOffset - t_offset;
 	if (m_buffer.size() < mapEndOffset)
 	{
 		// Zero the new memory.
