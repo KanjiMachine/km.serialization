@@ -1,5 +1,5 @@
 //!
-//! @file   KM/Serialization/JsonInputArchive.h
+//! @file   KM/Serialization/Archives/JsonInputArchive.h
 //! @author KanjiMachine
 //! @brief  Input archive based on the JSON standard.
 //!

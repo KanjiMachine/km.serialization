@@ -1,10 +1,10 @@
 //!
-//! @file   JsonOutputArchive.cc
+//! @file   Archives/JsonOutputArchive.cc
 //! @author KanjiMachine
 //! @brief  Output archive based on the JSON standard.
 //!
 
-#include "JsonOutputArchive.h"
+#include "Archives/JsonOutputArchive.h"
 
 #include "Common.h"
 
@@ -197,7 +197,15 @@ struct JsonOutputArchive::State
 		if constexpr (std::is_same_v<char, TChar>)
 		{
 			// No conversion required.
-			value.SetString(t_value.GetData(), t_value.GetSize(), document.GetAllocator());
+			// Value::SetString() requires a non-null string as parameter, but StringView::GetData() returns nullptr if it's empty.
+			if (t_value.IsEmpty())
+			{
+				value.SetString("", 0, document.GetAllocator());
+			}
+			else
+			{
+				value.SetString(t_value.GetData(), t_value.GetSize(), document.GetAllocator());
+			}
 		}
 		else
 		{

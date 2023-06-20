@@ -15,10 +15,10 @@ km_define_api_macro(km_serialization_json KM_SERIALIZATION_JSON_API)
 
 set_target_properties(
     km_serialization_json PROPERTIES
-    PROJECT_LABEL "Json"
+    PROJECT_LABEL "JSON"
     FOLDER "KM/Serialization"
-    OUTPUT_NAME "KM.Serialization.Json"
-    EXPORT_NAME "Json"
+    OUTPUT_NAME "KM.Serialization.JSON"
+    EXPORT_NAME "JSON"
 )
 
 set(PUBLIC_PREFIX "Public/KM/Serialization")
@@ -51,17 +51,17 @@ target_link_libraries(
 # Public sources.
 set(
     PUBLIC_SOURCES
-    "JsonInputArchive.h"
-    "JsonOutputArchive.h"
+    "Archives/JsonInputArchive.h"
+    "Archives/JsonOutputArchive.h"
 )
 list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 
 # Private sources.
 set(
     PRIVATE_SOURCES
-    "Common.h"
-    "JsonInputArchive.cc"
-    "JsonOutputArchive.cc"
+    "Archives/Common.h"
+    "Archives/JsonInputArchive.cc"
+    "Archives/JsonOutputArchive.cc"
 )
 list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 

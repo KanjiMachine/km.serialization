@@ -65,8 +65,8 @@ if(NOT OPTION_SERIALIZATION_JSON STREQUAL "SKIP")
        else()
                message(FATAL_ERROR "Invalid value for OPTION_SERIALIZATION_JSON: '${OPTION_SERIALIZATION_JSON}'")
        endif()
-       message(STATUS "Building KM.Serialization.Json as ${LIBRARY_TYPE_MSG}.")
-       add_subdirectory("Json")
+       message(STATUS "Building KM.Serialization.JSON as ${LIBRARY_TYPE_MSG}.")
+       add_subdirectory("JSON")
 endif()
 
 # Configure the package config file.
