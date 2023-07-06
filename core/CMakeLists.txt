@@ -1,0 +1,154 @@
+find_package(KM.Common REQUIRED)
+find_package(KM.TypeId REQUIRED)
+
+add_library(km_serialization)
+
+km_define_api_macro(km_serialization KM_SERIALIZATION_API)
+
+set_target_properties(
+	km_serialization PROPERTIES
+	PROJECT_LABEL "Serialization"
+	FOLDER "KM"
+	OUTPUT_NAME "KM.Serialization"
+	EXPORT_NAME "Core"
+)
+
+set(PUBLIC_PREFIX "public/km/serialization")
+set(PRIVATE_PREFIX "private")
+target_include_directories(
+	km_serialization
+	INTERFACE
+		"$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/public>"
+		"$<INSTALL_INTERFACE:public>"
+	PRIVATE
+		"${PUBLIC_PREFIX}"
+		"${PRIVATE_PREFIX}"
+)
+
+target_link_libraries(
+	km_serialization
+	PUBLIC
+		KM::Common
+		KM::TypeId
+)
+
+# Public sources.
+set(
+	PUBLIC_SOURCES
+	# Generic serialization API.
+	"archive.h"
+	"archive.inl"
+	"archive_framework.h"
+	"context.h"
+	"context.inl"
+	"error.h"
+	"error_helpers.h"
+	"error_helpers.inl"
+	"primitive_types.h"
+	"section.h"
+	"section.inl"
+	"stream.h"
+	"stream.inl"
+	"traits.h"
+	"traits.inl"
+	"versioned_class.h"
+	"versioned_class.inl"
+	# Serialization contexts.
+	"contexts/factory.h"
+	"contexts/factory.inl"
+	# Serialization interfaces.
+	"interfaces/blob.h"
+	"interfaces/blob.inl"
+	"interfaces/block.h"
+	"interfaces/block.inl"
+	"interfaces/container.h"
+	"interfaces/container.inl"
+	"interfaces/key_value_pair.h"
+	"interfaces/key_value_pair.inl"
+	"interfaces/string.h"
+	"interfaces/string.inl"
+	"interfaces/versioned_data.h"
+	"interfaces/versioned_data.inl"
+	# Serialization streams.
+	"streams/buffer_stream.h"
+	"streams/buffer_view_stream.h"
+	"streams/size_stream.h"
+	# Serialization functions for STL and KM.Common.
+	"types/array.h"
+	"types/array.inl"
+	"types/enum.h"
+	"types/enum.inl"
+	"types/km_bit_mask.h"
+	"types/km_bit_mask.inl"
+	"types/km_mac_address.h"
+	"types/km_span.h"
+	"types/km_span.inl"
+	"types/km_string_view.h"
+	"types/km_string_view.inl"
+	"types/km_uuid.h"
+	"types/std_array.h"
+	"types/std_array.inl"
+	"types/std_map.h"
+	"types/std_map.inl"
+	"types/std_set.h"
+	"types/std_set.inl"
+	"types/std_string.h"
+	"types/std_string.inl"
+	"types/std_unordered_map.h"
+	"types/std_unordered_map.inl"
+	"types/std_unordered_set.h"
+	"types/std_unordered_set.inl"
+	"types/std_vector.h"
+	"types/std_vector.inl"
+)
+list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
+
+# Private sources.
+set(
+	PRIVATE_SOURCES
+	# Generic serialization API.
+	"error.cc"
+	# Serialization interfaces.
+	"interfaces/container.cc"
+	"interfaces/key_value_pair.cc"
+	"interfaces/versioned_data.cc"
+	# Serialization streams.
+	"streams/buffer_stream.cc"
+	"streams/buffer_view_stream.cc"
+	"streams/common.h"
+	"streams/common.inl"
+	"streams/size_stream.cc"
+	# Serialization functions for STL and KM.Common.
+	"types/enum.cc"
+	"types/km_mac_address.cc"
+	"types/km_uuid.cc"
+)
+list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
+
+target_sources(
+	km_serialization
+	PUBLIC FILE_SET HEADERS
+		BASE_DIRS "public"
+		FILES ${PUBLIC_SOURCES}
+	PRIVATE
+		${PRIVATE_SOURCES}
+)
+
+# Create IDE filters for source files, based on their path.
+source_group(
+	TREE "${CMAKE_CURRENT_SOURCE_DIR}/${PUBLIC_PREFIX}"
+	PREFIX "Public sources"
+	FILES ${PUBLIC_SOURCES}
+)
+source_group(
+	TREE "${CMAKE_CURRENT_SOURCE_DIR}/${PRIVATE_PREFIX}"
+	PREFIX "Private sources"
+	FILES ${PRIVATE_SOURCES}
+)
+
+km_install_target(km_serialization)
+
+add_dependencies(
+	km_serialization
+	km_cmake
+)

@@ -54,7 +54,7 @@ set(KM_EXPORT_NAMESPACE "KM::Serialization::")
 # The CMake files will be installed under this prefix.
 set(KM_CMAKE_INSTALL_PREFIX "lib/cmake/${PROJECT_NAME}")
 
-add_subdirectory("Core")
+add_subdirectory("core")
 if(NOT OPTION_SERIALIZATION_JSON STREQUAL "SKIP")
        if(OPTION_SERIALIZATION_JSON STREQUAL "DEFAULT")
                set(LIBRARY_TYPE_MSG "library according to BUILD_SHARED_LIBS")
@@ -66,7 +66,7 @@ if(NOT OPTION_SERIALIZATION_JSON STREQUAL "SKIP")
                message(FATAL_ERROR "Invalid value for OPTION_SERIALIZATION_JSON: '${OPTION_SERIALIZATION_JSON}'")
        endif()
        message(STATUS "Building KM.Serialization.JSON as ${LIBRARY_TYPE_MSG}.")
-       add_subdirectory("JSON")
+       add_subdirectory("json")
 endif()
 
 # Configure the package config file.
