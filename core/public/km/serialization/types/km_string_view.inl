@@ -1,7 +1,7 @@
 //!
 //! @file   km/serialization/types/km_string_view.inl
 //! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for km::BasicStringView.
+//! @brief  Non-intrusive serialization function for km::basic_string_view.
 //!
 
 #pragma once
@@ -14,65 +14,69 @@
 
 namespace km::serialization
 {
-namespace detail_serialization
+
+namespace detail_km_string_view
 {
-template<typename TChar, typename TCharTraits>
-class StringView : public IBasicString<std::remove_const_t<TChar>, TCharTraits>
+
+template<typename T, typename Traits>
+class _impl : public basic_string<std::remove_const_t<T>, Traits>
 {
-	using Base = IBasicString<std::remove_const_t<TChar>, TCharTraits>;
+	using base = basic_string<std::remove_const_t<T>, Traits>;
 
 public:
-	using Type = BasicStringView<TChar, TCharTraits>;
-	using Char = typename Base::Char;
+	using type = basic_string_view<T, Traits>;
+	using char_t = typename base::char_t;
 
 public:
-	explicit StringView(Type t_object, bool t_includeSize) noexcept :
-		Base{ Base::EFeature::IncludeSize * t_includeSize },
+	explicit _impl(type t_object, bool t_include_size) noexcept :
+		base{ base::feature::include_size * t_include_size },
 		m_object{ t_object }
 	{
 	}
 
-	// IBasicString
-	virtual std::size_t GetSize() const noexcept override
+	// basic_string
+	virtual std::size_t get_size() const noexcept override
 	{
-		return m_object.GetLength();
+		return m_object.get_length();
 	}
 
-	virtual void Resize(std::size_t /*t_newSize*/) override
+	virtual void resize(std::size_t /*t_new_size*/) override
 	{
-		throw error_helpers::cannotResize<Type>();
+		throw error_helpers::cannot_resize<type>();
 	}
 
-	virtual Char* GetData() noexcept override
+	virtual char_t* get_data() noexcept override
 	{
-		if constexpr (std::is_const_v<TChar>)
+		if constexpr (std::is_const_v<T>)
 		{
 			// Cannot get non-const pointer for const string views.
 			return nullptr;
 		}
 		else
 		{
-			return m_object.GetData();
+			return m_object.get_data();
 		}
 	}
 
-	virtual Char const* GetConstData() const noexcept override
+	virtual char_t const* get_const_data() const noexcept override
 	{
-		return m_object.GetData();
+		return m_object.get_data();
 	}
-	// ~IBasicString
+	// ~basic_string
 
 private:
-	Type m_object;
+	type m_object;
 };
+
 }
 
-template<typename TChar, typename TCharTraits>
-void serialize(IArchive& t_archive, BasicStringView<TChar, TCharTraits>& t_object)
+template<typename T, typename Traits>
+void serialize(archive& t_archive, basic_string_view<T, Traits>& t_object)
 {
-	t_archive(detail_serialization::StringView{ t_object, true });
-}
+	t_archive(detail_km_string_view::_impl{ t_object, true });
 }
 
-template<typename TChar, typename TCharTraits>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::StringView<TChar, TCharTraits>), (km::serialization::IBasicString<std::remove_const_t<TChar>, TCharTraits>))
+}
+
+template<typename T, typename Traits>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_km_string_view::_impl<T, Traits>), (km::serialization::basic_string<std::remove_const_t<T>, Traits>))

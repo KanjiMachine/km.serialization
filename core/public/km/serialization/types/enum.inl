@@ -8,22 +8,6 @@
 
 #include "enum.h"
 
-#include "std_string.h"
-#include "../archive.h"
-#include "../error.h"
-#include "../primitive_types.h"
-
-// KM.Common
-#include <KM/FormatString.h>
-#include <KM/MacroUtils.h>
-#include <KM/NumberToString.h>
-#include <KM/SpanUtils.h>
-#include <KM/StringViewUtils.h>
-#include <KM/Traits.h>
-
-// KM.TypeId
-#include <KM/TypeId.h>
-
 // C++
 #include <charconv>
 #include <initializer_list>
@@ -31,63 +15,81 @@
 #include <string>
 #include <vector>
 
+// km.common
+#include <km/format_string.h>
+#include <km/macro_utils.h>
+#include <km/number_to_string.h>
+#include <km/span_utils.h>
+#include <km/string_view_utils.h>
+#include <km/traits.h>
+
+// km.type_id
+#include <km/type_id.h>
+
+#include "std_string.h"
+#include "../archive.h"
+#include "../error.h"
+#include "../primitive_types.h"
+
 #define KM_SERIALIZATION_ENUMERATION_BEGIN_(T_ENUM_TYPE) \
 	template<> \
-	KM_USED ::km::serialization::EnumeratorProviderRegistration km::serialization::detail_serialization::EnumeratorProvider<T_ENUM_TYPE>::s_registration{ \
+	KM_USED ::km::serialization::enumerator_provider_registration km::serialization::detail_enum::_enumerator_provider<T_ENUM_TYPE>::m_registration{ \
 		::km::traits::type_identity<T_ENUM_TYPE>{}, \
-		::std::unique_ptr<::km::serialization::IEnumeratorProvider>{ \
-			new ::km::serialization::detail_serialization::EnumeratorProvider<T_ENUM_TYPE>{
+		::std::unique_ptr<::km::serialization::enumerator_provider>{ \
+			new ::km::serialization::detail_enum::_enumerator_provider<T_ENUM_TYPE>{
 
 #define KM_SERIALIZATION_ENUMERATOR_(T_ENUMERATOR_VALUE, T_ENUMERATOR_NAME) \
-				{ (T_ENUMERATOR_VALUE), ::km::toConstStringView(T_ENUMERATOR_NAME) },
+				{ (T_ENUMERATOR_VALUE), ::km::to_const_string_view(T_ENUMERATOR_NAME) },
 
 #define KM_SERIALIZATION_ENUMERATION_END_() \
 			} \
 		}, \
-		::km::serialization::kDefaultEnumProviderPriority \
+		::km::serialization::default_enum_provider_priority \
 	}; \
 
 namespace km::serialization
 {
-namespace detail_serialization
+
+namespace detail_enum
 {
+
 template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
-class EnumeratorProvider : public IEnumeratorProvider
+class _enumerator_provider : public enumerator_provider
 {
 public:
-	struct Info
+	struct info
 	{
 		T value;
-		ConstStringView name;
+		const_string_view name;
 	};
 
 public:
-	EnumeratorProvider(std::initializer_list<Info> t_list) :
+	_enumerator_provider(std::initializer_list<info> t_list) :
 		m_info{ t_list }
 	{
 	}
 
-	// IEnumeratorProvider
-	virtual std::size_t GetEnumeratorsCount() const noexcept override
+	// enumerator_provider
+	virtual std::size_t get_enumerators_count() const noexcept override
 	{
 		return m_info.size();
 	}
 
-	virtual EnumeratorInfo GetEnumeratorInfo(std::size_t t_index) const noexcept override
+	virtual enumerator_info get_enumerator_info(std::size_t t_index) const noexcept override
 	{
 		if (t_index >= m_info.size())
 		{
 			return {};
 		}
 
-		Info const& info = m_info[t_index];
-		return { &info.value, info.name };
+		info const& enumerator_info = m_info[t_index];
+		return { &enumerator_info.value, enumerator_info.name };
 	}
-	// ~IEnumeratorProvider
+	// ~enumerator_provider
 
 private:
-	static EnumeratorProviderRegistration s_registration;
-	std::vector<Info> m_info;
+	static enumerator_provider_registration m_registration;
+	std::vector<info> m_info;
 };
 
 //! @brief Convert an enum value to a value of its underlying type.
@@ -96,52 +98,45 @@ private:
 //! @param t_value The enum value to convert.
 //! @return A value of appropriate integral type that holds the underlying value of t_value.
 template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
-auto toCorrectedUnderlyingValue(T t_value)
+auto to_corrected_underlying_value(T t_value)
 {
-	using UnderlyingType = std::underlying_type_t<T>;
-	if constexpr (std::is_same_v<bool, UnderlyingType>)
+	using underlying_type = std::underlying_type_t<T>;
+	if constexpr (std::is_same_v<bool, underlying_type>)
 	{
 		return static_cast<unsigned int>(t_value);
 	}
-	else if constexpr (traits::kIsCharType<UnderlyingType>)
+	else if constexpr (traits::is_char_type_v<underlying_type>)
 	{
-		return static_cast<typename std::char_traits<UnderlyingType>::int_type>(t_value);
+		return static_cast<typename std::char_traits<underlying_type>::int_type>(t_value);
 	}
 	else
 	{
-		return static_cast<UnderlyingType>(t_value);
+		return static_cast<underlying_type>(t_value);
 	}
 }
 
 //! @brief Trait that gives the corrected underlying type according to toUnderlyingValueCorrected().
 //! @tparam T The type to check.
 template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
-using CorrectedUnderlyingType = decltype(toCorrectedUnderlyingValue(std::declval<T>()));
+using corrected_underlying_type_t = decltype(to_corrected_underlying_value(std::declval<T>()));
+
 }
 
-inline IEnumeratorProvider::~IEnumeratorProvider() noexcept
+template<typename T, typename E>
+enumerator_provider_proxy<T, E>::enumerator_provider_proxy() noexcept :
+	m_provider{ query_provider(type_id::of<T>()) }
 {
 }
 
-inline EnumeratorProviderProxyFeatures::EnumeratorProviderProxyFeatures() noexcept
+template<typename T, typename E>
+const_string_view enumerator_provider_proxy<T, E>::value_to_name(T t_value) const noexcept
 {
-}
-
-template<typename T, typename TEnable>
-EnumeratorProviderProxy<T, TEnable>::EnumeratorProviderProxy() noexcept :
-	m_pProvider{ QueryProvider(TypeId::Of<T>()) }
-{
-}
-
-template<typename T, typename TEnable>
-ConstStringView EnumeratorProviderProxy<T, TEnable>::ValueToName(T t_value) const noexcept
-{
-	if (m_pProvider)
+	if (m_provider)
 	{
-		for (std::size_t i = 0, count = m_pProvider->GetEnumeratorsCount(); i < count; ++i)
+		for (std::size_t i = 0, count = m_provider->get_enumerators_count(); i < count; ++i)
 		{
-			EnumeratorInfo const info = m_pProvider->GetEnumeratorInfo(i);
-			if (info.IsValid() && (*static_cast<T const*>(info.pValue) == t_value))
+			enumerator_info const info = m_provider->get_enumerator_info(i);
+			if (info.is_valid() && (*static_cast<T const*>(info.value) == t_value))
 			{
 				return info.name;
 			}
@@ -151,17 +146,17 @@ ConstStringView EnumeratorProviderProxy<T, TEnable>::ValueToName(T t_value) cons
 	return {};
 }
 
-template<typename T, typename TEnable>
-std::optional<T> EnumeratorProviderProxy<T, TEnable>::NameToValue(ConstStringView t_name) const noexcept
+template<typename T, typename E>
+std::optional<T> enumerator_provider_proxy<T, E>::name_to_value(const_string_view t_name) const noexcept
 {
-	if (m_pProvider && !t_name.IsEmpty())
+	if (m_provider && !t_name.is_empty())
 	{
-		for (std::size_t i = 0, count = m_pProvider->GetEnumeratorsCount(); i < count; ++i)
+		for (std::size_t i = 0, count = m_provider->get_enumerators_count(); i < count; ++i)
 		{
-			EnumeratorInfo const info = m_pProvider->GetEnumeratorInfo(i);
-			if (info.IsValid() && (info.name == t_name))
+			enumerator_info const info = m_provider->get_enumerator_info(i);
+			if (info.is_valid() && (info.name == t_name))
 			{
-				return std::make_optional<T>(*static_cast<T const*>(info.pValue));
+				return std::make_optional<T>(*static_cast<T const*>(info.value));
 			}
 		}
 	}
@@ -169,37 +164,37 @@ std::optional<T> EnumeratorProviderProxy<T, TEnable>::NameToValue(ConstStringVie
 	return std::nullopt;
 }
 
-template<typename T, typename TEnable>
-std::vector<ConstStringView> EnumeratorProviderProxy<T, TEnable>::ValueToNames(T& t_value) const
+template<typename T, typename E>
+std::vector<const_string_view> enumerator_provider_proxy<T, E>::value_to_names(T& t_value) const
 {
-	using UnderlyingType = std::underlying_type_t<T>;
+	using underlying_type = std::underlying_type_t<T>;
 
-	std::vector<ConstStringView> result;
+	std::vector<const_string_view> result;
 
-	if (m_pProvider)
+	if (m_provider)
 	{
-		auto value = static_cast<UnderlyingType>(t_value);
+		auto value = static_cast<underlying_type>(t_value);
 		// Iterate through the enumerators from the end in order to give higher priority to compound enumerators (they're usually listed at the end).
-		for (std::size_t i = m_pProvider->GetEnumeratorsCount(); i > 0;)
+		for (std::size_t i = m_provider->get_enumerators_count(); i > 0;)
 		{
 			--i;
-			EnumeratorInfo const info = m_pProvider->GetEnumeratorInfo(i);
-			if (info.IsValid())
+			enumerator_info const info = m_provider->get_enumerator_info(i);
+			if (info.is_valid())
 			{
-				auto const enumeratorValue = static_cast<UnderlyingType>(*static_cast<T const*>(info.pValue));
-				if (enumeratorValue == static_cast<UnderlyingType>(t_value))
+				auto const enumerator_value = static_cast<underlying_type>(*static_cast<T const*>(info.value));
+				if (enumerator_value == static_cast<underlying_type>(t_value))
 				{
 					// Exact match that uses all the bits (including a value of 0).
 					// We early out here.
-					value = UnderlyingType{};
+					value = underlying_type{};
 					result = { info.name };
 					break;
 				}
 
-				if ((enumeratorValue != UnderlyingType{}) && (enumeratorValue & value) == enumeratorValue)
+				if ((enumerator_value != underlying_type{}) && (enumerator_value & value) == enumerator_value)
 				{
 					// Remove the bits from value;
-					value &= ~enumeratorValue;
+					value &= ~enumerator_value;
 					result.push_back(info.name);
 				}
 			}
@@ -210,25 +205,25 @@ std::vector<ConstStringView> EnumeratorProviderProxy<T, TEnable>::ValueToNames(T
 	return result;
 }
 
-template<typename T, typename TEnable>
-T EnumeratorProviderProxy<T, TEnable>::NamesToValue(std::unordered_set<ConstStringView>& t_names) const
+template<typename T, typename E>
+T enumerator_provider_proxy<T, E>::names_to_value(std::unordered_set<const_string_view>& t_names) const
 {
-	using UnderlyingType = std::underlying_type_t<T>;
+	using underlying_type = std::underlying_type_t<T>;
 
-	UnderlyingType result{};
+	underlying_type result{};
 
-	if (m_pProvider && !t_names.empty())
+	if (m_provider && !t_names.empty())
 	{
-		for (std::size_t i = 0, count = m_pProvider->GetEnumeratorsCount(); i < count; ++i)
+		for (std::size_t i = 0, count = m_provider->get_enumerators_count(); i < count; ++i)
 		{
-			EnumeratorInfo const info = m_pProvider->GetEnumeratorInfo(i);
-			if (info.IsValid())
+			enumerator_info const info = m_provider->get_enumerator_info(i);
+			if (info.is_valid())
 			{
 				auto const it = t_names.find(info.name);
 				if (it != t_names.end())
 				{
 					// Add the bits to the value.
-					result |= static_cast<UnderlyingType>(*static_cast<T const*>(info.pValue));
+					result |= static_cast<underlying_type>(*static_cast<T const*>(info.value));
 					// Remove the enumerator from the list.
 					t_names.erase(it);
 				}
@@ -240,97 +235,98 @@ T EnumeratorProviderProxy<T, TEnable>::NamesToValue(std::unordered_set<ConstStri
 }
 
 template<typename T, typename>
-EnumeratorProviderRegistration::EnumeratorProviderRegistration(traits::type_identity<T>, std::unique_ptr<IEnumeratorProvider> t_pEnumeratorServer, std::size_t t_priority) :
-	EnumeratorProviderRegistration{ TypeId::Of<T>(), std::move(t_pEnumeratorServer), t_priority }
+enumerator_provider_registration::enumerator_provider_registration(traits::type_identity<T>, std::unique_ptr<enumerator_provider> t_provider, std::size_t t_priority) :
+	enumerator_provider_registration{ type_id::of<T>(), std::move(t_provider), t_priority }
 {
 }
 
 template<typename T, typename>
-void save(IArchive& t_archive, T const& t_enumObject)
+void save(archive& t_archive, T const& t_enum_object)
 {
-	if (t_archive.IsRaw())
+	if (t_archive.is_raw())
 	{
 		// For raw archives, serialize the underlying value.
-		t_archive(static_cast<std::underlying_type_t<T>>(t_enumObject));
+		t_archive(static_cast<std::underlying_type_t<T>>(t_enum_object));
 	}
 	else
 	{
 		// Convert the value to string; use an enumerator name if possible.
-		EnumeratorProviderProxy<T> const provider;
-		std::string stringValue = toStdString(provider.ValueToName(t_enumObject));
-		if (stringValue.empty())
+		enumerator_provider_proxy<T> const provider;
+		std::string string_value = to_std_string(provider.value_to_name(t_enum_object));
+		if (string_value.empty())
 		{
 			// No matching enumerator; convert the underlying value to string.
 			// The value will be written as a decimal number; accomodate for 1 more digit and the minus sign.
-			stringValue.resize(std::numeric_limits<T>::digits10 + 2);
-			StringView stringView = toStringView(stringValue);
-			if (!numberToString<ENumberToStringFormat::Decimal>(stringView, detail_serialization::toCorrectedUnderlyingValue(t_enumObject)))
+			string_value.resize(std::numeric_limits<T>::digits10 + 2);
+			string_view const string_value_view = to_string_view(string_value);
+			if (!number_to_string<number_to_string_format::decimal>(string_value_view, detail_enum::to_corrected_underlying_value(t_enum_object)))
 			{
 				// Conversion failed.
-				ConstStringView const typeName = TypeId::Of<T>().ToString();
-				throw RuntimeError{
-					formatString(
-						"The enumerator value '%lld' of enum type '" KM_FMT_STRINGVIEW "' could not be converted to string.",
-						static_cast<long long int>(t_enumObject),
-						KM_FMTARG_STRINGVIEW(typeName)
+				const_string_view const enum_type_name = type_id::of<T>().to_string();
+				throw runtime_error{
+					format_string(
+						"The enumerator value '%lld' of enum type '" KM_FMT_STRING_VIEW "' could not be converted to string.",
+						static_cast<long long int>(t_enum_object),
+						KM_FMTARG_STRING_VIEW(enum_type_name)
 					)
 				};
 			}
 
 			// Make sure the string's size matches the actual data.
-			stringValue.resize(stringView.GetLength());
+			string_value.resize(string_value_view.get_length());
 		}
 
-		t_archive(stringValue);
+		t_archive(string_value);
 	}
 }
 
 template<typename T, typename>
-void restore(IArchive& t_archive, T& t_enumObject)
+void restore(archive& t_archive, T& t_enum_object)
 {
-	if (t_archive.IsRaw())
+	if (t_archive.is_raw())
 	{
 		// For raw archives, serialize the underlying value.
-		auto value = static_cast<std::underlying_type_t<T>>(t_enumObject);
+		auto value = static_cast<std::underlying_type_t<T>>(t_enum_object);
 		t_archive(value);
-		t_enumObject = static_cast<T>(value);
+		t_enum_object = static_cast<T>(value);
 	}
 	else
 	{
-		using UnderlyingType = detail_serialization::CorrectedUnderlyingType<T>;
+		using underlying_type = detail_enum::corrected_underlying_type_t<T>;
 
 		// Convert the string to value; match an enumerator name if possible.
-		std::string stringValue;
-		t_archive(stringValue);
+		std::string string_value;
+		t_archive(string_value);
 		// Ignore leading and trailing white spaces.
-		ConstStringView const trimmedStringValue = trim(stringValue);
+		const_string_view const trimmed_string_value = trim(string_value);
 
-		EnumeratorProviderProxy<T> const provider;
-		std::optional<T> const enumeratorValue = provider.NameToValue(trimmedStringValue);
-		if (enumeratorValue.has_value())
+		enumerator_provider_proxy<T> const provider;
+		std::optional<T> const enumerator_value = provider.name_to_value(trimmed_string_value);
+		if (enumerator_value.has_value())
 		{
 			// The string was a valid enumerator name.
-			t_enumObject = *enumeratorValue;
+			t_enum_object = *enumerator_value;
 		}
 		else
 		{
 			// The string is not an enumerator name; treat it as the underlying value.
-			UnderlyingType parsedValue{};
-			if (!stringToNumber(trimmedStringValue, parsedValue))
+			underlying_type parsed_value{};
+			if (!string_to_number(trimmed_string_value, parsed_value))
 			{
 				// Parsing failed.
-				ConstStringView const typeName = TypeId::Of<T>().ToString();
-				throw RuntimeError{
-					formatString(
-						"Unrecognized enumerator '" KM_FMT_STRINGVIEW "' for enum type '" KM_FMT_STRINGVIEW "'.",
-						KM_FMTARG_STRINGVIEW(trimmedStringValue),
-						KM_FMTARG_STRINGVIEW(typeName)
+				const_string_view const enum_type_name = type_id::of<T>().to_string();
+				throw runtime_error{
+					format_string(
+						"Unrecognized enumerator '" KM_FMT_STRING_VIEW "' for enum type '" KM_FMT_STRING_VIEW "'.",
+						KM_FMTARG_STRING_VIEW(trimmed_string_value),
+						KM_FMTARG_STRING_VIEW(enum_type_name)
 					)
 				};
 			}
 
-			t_enumObject = static_cast<T>(parsedValue);
+			t_enum_object = static_cast<T>(parsed_value);
 		}
 	}
 }
+
 }

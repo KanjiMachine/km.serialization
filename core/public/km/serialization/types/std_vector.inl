@@ -8,71 +8,73 @@
 
 #include "std_vector.h"
 
+// C++
+#include <optional>
+
 #include "../archive.h"
 #include "../context.h"
 #include "../contexts/factory.h"
 #include "../error_helpers.h"
 #include "../interfaces/container.h"
 
-// C++
-#include <optional>
-
 namespace km::serialization
 {
-namespace detail_serialization
+
+namespace detail_std_vector
 {
-template<typename TElement, typename TAllocator>
-class StdVector : public IContainer
+
+template<typename T, typename Allocator>
+class _impl : public container
 {
 public:
-	using Type = std::vector<TElement, TAllocator>;
-	using Iterator = typename Type::iterator;
+	using type = std::vector<T, Allocator>;
+	using iterator = typename type::iterator;
 
 public:
-	explicit StdVector(Type& t_container, std::size_t t_size, IArchive& t_archive, bool t_includeSize) :
-		IContainer{ EFeature::IncludeSize * t_includeSize },
+	explicit _impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size) :
+		container{ feature::include_size * t_include_size },
 		m_container{ t_container },
-		m_canResize{ t_includeSize && t_archive.IsInput() },
+		m_can_resize{ t_include_size && t_archive.is_input() },
 		m_it{ t_container.begin() },
-		m_factoryContext{},
-		m_pFactory{}
+		m_factory_context{},
+		m_factory{}
 	{
-		if (t_archive.IsInput())
+		if (t_archive.is_input())
 		{
-			if constexpr (!std::is_default_constructible_v<TElement>)
+			if constexpr (!std::is_default_constructible_v<T>)
 			{
 				// We need a factory context in order to construct the new elements upon resize.
-				m_factoryContext.emplace(t_archive);
-				if (!m_factoryContext.has_value())
+				m_factory_context.emplace(t_archive);
+				if (!m_factory_context.has_value())
 				{
-					throw error_helpers::missingContainerElementFactoryContext<Type, TElement>();
+					throw error_helpers::missing_container_element_factory_context<type, T>();
 				}
 
 				// Ensure that we got a valid factory context. We won't check this again.
-				m_pFactory = (*m_factoryContext).GetContext();
-				if ((m_pFactory == nullptr) || !m_pFactory->IsValid())
+				m_factory = (*m_factory_context).get_context();
+				if ((m_factory == nullptr) || !m_factory->is_valid())
 				{
-					throw error_helpers::invalidContainerElementFactoryContext<Type, TElement>();
+					throw error_helpers::invalid_container_element_factory_context<type, T>();
 				}
 			}
 
 			// Apply the requested size.
-			SetSize(t_size);
+			set_size(t_size);
 		}
 	}
 
-	void SetSize(std::size_t t_newSize)
+	void set_size(std::size_t t_new_size)
 	{
 		// Skip if the vector has the correct size.
-		if (m_container.size() != t_newSize)
+		if (m_container.size() != t_new_size)
 		{
-			if constexpr (std::is_default_constructible_v<TElement>)
+			if constexpr (std::is_default_constructible_v<T>)
 			{
-				m_container.resize(t_newSize);
+				m_container.resize(t_new_size);
 			}
 			else
 			{
-				m_container.resize(t_newSize, m_pFactory->Create());
+				m_container.resize(t_new_size, m_factory->create());
 			}
 
 			// The iterator might have been invalidated, so get a fresh one.
@@ -80,100 +82,102 @@ public:
 		}
 	}
 
-	// IContainer
-	virtual std::size_t GetSize() const noexcept override
+	// container
+	virtual std::size_t get_size() const noexcept override
 	{
 		return m_container.size();
 	}
 
-	virtual void Resize(std::size_t t_newSize) override
+	virtual void resize(std::size_t t_new_size) override
 	{
-		if (!m_canResize)
+		if (!m_can_resize)
 		{
-			throw error_helpers::instanceCannotBeResized<Type>();
+			throw error_helpers::instance_cannot_be_resized<type>();
 		}
 
-		SetSize(t_newSize);
+		set_size(t_new_size);
 	}
 
-	virtual void SerializeNextElement(IArchive& t_archive) override
+	virtual void serialize_next_element(archive& t_archive) override
 	{
 		if (m_it == m_container.end())
 		{
-			throw error_helpers::tooManyElements<Type>(m_container.size());
+			throw error_helpers::too_many_elements<type>(m_container.size());
 		}
 
 		t_archive(*(m_it++));
 	}
-	// ~IContainer
+	// ~container
 
 private:
-	Type& m_container;
-	bool m_canResize;
-	Iterator m_it;
-	std::optional<ExclusiveContextAccess<Factory<TElement> const>> m_factoryContext;
-	Factory<TElement> const* m_pFactory;
+	type& m_container;
+	bool m_can_resize;
+	iterator m_it;
+	std::optional<exclusive_context_access<factory<T> const>> m_factory_context;
+	factory<T> const* m_factory;
 };
 
-template<typename TElement, typename TAllocator, bool KIsConst>
-class StdVectorNoSize
+template<typename T, typename Allocator, bool IsConst>
+class _no_size_impl
 {
-	using ContainerType = std::vector<TElement, TAllocator>;
+	using _type = std::vector<T, Allocator>;
 
 public:
-	using Type = std::conditional_t<KIsConst, ContainerType const, ContainerType>;
+	using type = std::conditional_t<IsConst, _type const, _type>;
 
 public:
-	explicit StdVectorNoSize(Type& t_container, std::size_t t_expectedSize) noexcept :
+	explicit _no_size_impl(type& t_container, std::size_t t_expected_size) noexcept :
 		m_container{ t_container },
-		m_expectedSize{ t_expectedSize }
+		m_expected_size{ t_expected_size }
 	{
 	}
 
-	void Serialize(IArchive& t_archive)
+	void serialize(archive& t_archive)
 	{
-		if constexpr (KIsConst)
+		if constexpr (IsConst)
 		{
 			// Prevent input serialization of const vector.
-			if (t_archive.IsInput())
+			if (t_archive.is_input())
 			{
-				throw error_helpers::cannotRestoreConstObject<Type>();
+				throw error_helpers::cannot_restore_const_object<type>();
 			}
 		}
 
-		t_archive(StdVector{ const_cast<ContainerType&>(m_container), m_expectedSize, t_archive, false });
+		t_archive(_impl{ const_cast<_type&>(m_container), m_expected_size, t_archive, false });
 	}
 
 private:
-	Type& m_container;
-	std::size_t m_expectedSize;
+	type& m_container;
+	std::size_t m_expected_size;
 };
+
 }
 
-template<typename TElement, typename TAllocator>
-void serialize(IArchive& t_archive, std::vector<TElement, TAllocator>& t_object)
+template<typename T, typename Allocator>
+void serialize(archive& t_archive, std::vector<T, Allocator>& t_object)
 {
-	t_archive(detail_serialization::StdVector{ t_object, t_object.size(), t_archive, true });
+	t_archive(detail_std_vector::_impl{ t_object, t_object.size(), t_archive, true });
 }
 
-template<typename TElement, typename TAllocator>
-auto omitSize(std::vector<TElement, TAllocator>& t_object, std::size_t t_size) noexcept
+template<typename T, typename Allocator>
+auto without_size(std::vector<T, Allocator>& t_object, std::size_t t_size) noexcept
 {
-	return detail_serialization::StdVectorNoSize<TElement, TAllocator, false>{ t_object, t_size };
+	return detail_std_vector::_no_size_impl<T, Allocator, false>{ t_object, t_size };
 }
 
-template<typename TElement, typename TAllocator>
-auto omitSize(std::vector<TElement, TAllocator> const& t_object, std::size_t t_size) noexcept
+template<typename T, typename Allocator>
+auto without_size(std::vector<T, Allocator> const& t_object, std::size_t t_size) noexcept
 {
-	return detail_serialization::StdVectorNoSize<TElement, TAllocator, true>{ t_object, t_size };
+	return detail_std_vector::_no_size_impl<T, Allocator, true>{ t_object, t_size };
 }
 
-template<typename TElement, typename TAllocator>
-auto omitSize(std::vector<TElement, TAllocator>&& t_object, std::size_t t_size) noexcept
+template<typename T, typename Allocator>
+auto without_size(std::vector<T, Allocator>&& t_object, std::size_t t_size) noexcept
 {
-	return omitSize(t_object, t_size);
-}
+	return without_size(t_object, t_size);
 }
 
-template<typename TElement, typename TAllocator>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::StdVector<TElement, TAllocator>), (km::serialization::IContainer))
+}
+
+template<typename T, typename Allocator>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_vector::_impl<T, Allocator>), (km::serialization::container))

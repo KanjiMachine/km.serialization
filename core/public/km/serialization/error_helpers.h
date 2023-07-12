@@ -13,98 +13,100 @@
 
 namespace km::serialization::error_helpers
 {
-// Run-time errors //
+
+// Run-time errors.
 
 //! @brief Construct a run-time error object that asserts that we're attempting to serialize more elements than available.
-//! @tparam TContainer The container type.
-//! @param t_availableSize The available number of elements.
+//! @tparam T The container type.
+//! @param t_available_size The available number of elements.
 //! @return A run-time error object to throw.
-template<typename TContainer>
-RuntimeError tooManyElements(std::size_t t_availableSize);
+template<typename T>
+runtime_error too_many_elements(std::size_t t_available_size);
 
 //! @brief Construct a run-time error object that asserts that we're attempting to insert a duplicate element in a index-based container that doesn't support them.
-//! @tparam TContainer The index-based container type.
+//! @tparam T The index-based container type.
 //! @return A run-time error object to throw.
-template<typename TContainer>
-RuntimeError duplicateElement();
+template<typename T>
+runtime_error duplicate_element();
 
 //! @brief Construct a run-time error object that asserts that we're attempting to insert a duplicate key in a key-based container that doesn't support them.
-//! @tparam TContainer The key-based container type.
+//! @tparam T The key-based container type.
 //! @return A run-time error object to throw.
-template<typename TContainer>
-RuntimeError duplicateKey();
+template<typename T>
+runtime_error duplicate_key();
 
-// Logic errors //
+// Logic errors.
 
 //! @brief Construct a logic error object that asserts that object of const type cannt be restored.
 //! @tparam T The object type.
-//! @param t_szKey The key that is associated to the object, if available; it will be included in the error message.
+//! @param t_key The key that is associated to the object, if available; it will be included in the error message.
 //! @return A logic error object to throw.
 template<typename T>
-LogicError cannotRestoreConstObject(char const* t_szKey = nullptr);
+logic_error cannot_restore_const_object(char const* t_key = nullptr);
 
 //! @brief Construct a logic error object that asserts that the object of a given resizeable type cannot be resized.
-//! @tparam TResizeable The resizeable type (e.g. a string or a container).
+//! @tparam T The resizeable type (e.g. a string or a container).
 //! @return A logic error object to throw.
-template<typename TResizeable>
-LogicError cannotResize();
+template<typename T>
+logic_error cannot_resize();
 
 //! @brief Construct a logic error object that asserts that the specific instance of the given resizeable type cannot be resized.
-//! @tparam TResizeable The resizeable type (e.g. a string or a container).
+//! @tparam T The resizeable type (e.g. a string or a container).
 //! @return A logic error object to throw.
-template<typename TResizeable>
-LogicError instanceCannotBeResized();
+template<typename T>
+logic_error instance_cannot_be_resized();
 
 //! @brief Construct a logic error object that asserts that the factory context for elements of a index-based container is missing.
-//! @tparam TContainer The index-based container type.
-//! @tparam TElement The element type.
+//! @tparam Container The index-based container type.
+//! @tparam Element The element type.
 //! @return A logic error object to throw.
-template<typename TContainer, typename TElement>
-LogicError missingContainerElementFactoryContext();
+template<typename Container, typename Element>
+logic_error missing_container_element_factory_context();
 
 //! @brief Construct a logic error object that asserts that the factory context for elements of a index-based container is invalid.
-//! @tparam TContainer The index-based container type.
-//! @tparam TElement The element type.
+//! @tparam Container The index-based container type.
+//! @tparam Element The element type.
 //! @return A logic error object to throw.
-template<typename TContainer, typename TElement>
-LogicError invalidContainerElementFactoryContext();
+template<typename Container, typename Element>
+logic_error invalid_container_element_factory_context();
 
 //! @brief Construct a logic error object that asserts that the factory context for keys of a key-based container is missing.
-//! @tparam TContainer The key-based container type.
-//! @tparam TKey The key type.
+//! @tparam Container The key-based container type.
+//! @tparam Key The key type.
 //! @return A logic error object to throw.
-template<typename TContainer, typename TKey>
-LogicError missingContainerKeyFactoryContext();
+template<typename Container, typename Key>
+logic_error missing_container_key_factory_context();
 
 //! @brief Construct a logic error object that asserts that the factory context for keys of a key-based container is invalid.
-//! @tparam TContainer The key-based container type.
-//! @tparam TKey The key type.
+//! @tparam Container The key-based container type.
+//! @tparam Key The key type.
 //! @return A logic error object to throw.
-template<typename TContainer, typename TKey>
-LogicError invalidContainerKeyFactoryContext();
+template<typename Container, typename Key>
+logic_error invalid_container_key_factory_context();
 
 //! @brief Construct a logic error object that asserts that the factory context for values of a key-based container is missing.
-//! @tparam TContainer The key-based container type.
-//! @tparam TValue The value type.
+//! @tparam Container The key-based container type.
+//! @tparam Value The value type.
 //! @return A logic error object to throw.
-template<typename TContainer, typename TValue>
-LogicError missingContainerValueFactoryContext();
+template<typename Container, typename Value>
+logic_error missing_container_value_factory_context();
 
 //! @brief Construct a logic error object that asserts that the factory context for values of a key-based container is invalid.
-//! @tparam TContainer The key-based container type.
-//! @tparam TValue The value type.
+//! @tparam Container The key-based container type.
+//! @tparam Value The value type.
 //! @return A logic error object to throw.
-template<typename TContainer, typename TValue>
-LogicError invalidContainerValueFactoryContext();
+template<typename Container, typename Value>
+logic_error invalid_container_value_factory_context();
 
 //! @brief Construct a logic error object that asserts that the specified size of the container on save doesn't match the actual one.
 //! This error is usually thrown by decorators that serialize resizable containers without size information.
-//! @tparam TContainer The container type.
-//! @param t_actualSize The actual size of the container.
-//! @param t_expectedSize The expected size of the container.
+//! @tparam T The container type.
+//! @param t_actual_size The actual size of the container.
+//! @param t_expected_size The expected size of the container.
 //! @return A logic error object to throw.
-template<typename TContainer>
-LogicError wrongSizeOnSave(std::size_t t_actualSize, std::size_t t_expectedSize);
+template<typename T>
+logic_error wrong_size_on_save(std::size_t t_actual_size, std::size_t t_expected_size);
+
 }
 
 #include "error_helpers.inl"

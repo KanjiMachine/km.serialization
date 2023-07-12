@@ -14,107 +14,111 @@
 
 namespace km::serialization
 {
-namespace detail_serialization
+
+namespace detail_std_array
 {
-template<typename TElement, std::size_t KSize>
-class StdArray : public IContainer
+
+template<typename T, std::size_t Size>
+class _impl : public container
 {
 public:
-	using Type = std::array<TElement, KSize>;
-	using Iterator = typename Type::iterator;
+	using type = std::array<T, Size>;
+	using iterator = typename type::iterator;
 
 public:
-	explicit StdArray(Type& t_container, bool t_includeSize) noexcept :
-		IContainer{ EFeature::IncludeSize * t_includeSize },
+	explicit _impl(type& t_container, bool t_include_size) noexcept :
+		container{ feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_it{ t_container.begin() }
 	{
 	}
 
-	// IContainer
-	virtual std::size_t GetSize() const noexcept override
+	// container
+	virtual std::size_t get_size() const noexcept override
 	{
 		return m_container.size();
 	}
 
-	virtual void Resize(std::size_t /*t_newSize*/) override
+	virtual void resize(std::size_t /*t_new_size*/) override
 	{
-		throw error_helpers::cannotResize<Type>();
+		throw error_helpers::cannot_resize<type>();
 	}
 
-	virtual void SerializeNextElement(IArchive& t_archive) override
+	virtual void serialize_next_element(archive& t_archive) override
 	{
 		if (m_it == m_container.end())
 		{
-			throw error_helpers::tooManyElements<Type>(m_container.size());
+			throw error_helpers::too_many_elements<type>(m_container.size());
 		}
 
 		return t_archive(*(m_it++));
 	}
-	// ~IContainer
+	// ~container
 
 private:
-	Type& m_container;
-	Iterator m_it;
+	type& m_container;
+	iterator m_it;
 };
 
-template<typename TElement, std::size_t KSize, bool KIsConst>
-class StdArrayNoSize
+template<typename T, std::size_t Size, bool IsConst>
+class _no_size_impl
 {
-	using ContainerType = std::array<TElement, KSize>;
+	using _type = std::array<T, Size>;
 
 public:
-	using Type = std::conditional_t<KIsConst, ContainerType const, ContainerType>;
+	using type = std::conditional_t<IsConst, _type const, _type>;
 
 public:
-	explicit StdArrayNoSize(Type& t_container) noexcept :
+	explicit _no_size_impl(type& t_container) noexcept :
 		m_container{ t_container }
 	{
 	}
 
-	void Serialize(IArchive& t_archive)
+	void serialize(archive& t_archive)
 	{
-		if constexpr (KIsConst)
+		if constexpr (IsConst)
 		{
 			// Prevent input serialization of const array.
-			if (t_archive.IsInput())
+			if (t_archive.is_input())
 			{
-				throw error_helpers::cannotRestoreConstObject<Type>();
+				throw error_helpers::cannot_restore_const_object<type>();
 			}
 		}
 
-		t_archive(StdArray{ const_cast<ContainerType&>(m_container), false });
+		t_archive(_impl{ const_cast<_type&>(m_container), false });
 	}
 
 private:
-	Type& m_container;
+	type& m_container;
 };
+
 }
 
-template<typename TElement, std::size_t KSize>
-void serialize(IArchive& t_archive, std::array<TElement, KSize>& t_object)
+template<typename T, std::size_t Size>
+void serialize(archive& t_archive, std::array<T, Size>& t_object)
 {
-	t_archive(detail_serialization::StdArray{ t_object, true });
+	t_archive(detail_std_array::_impl{ t_object, true });
 }
 
-template<typename TElement, std::size_t KSize>
-auto omitSize(std::array<TElement, KSize>& t_object) noexcept
+template<typename T, std::size_t Size>
+auto without_size(std::array<T, Size>& t_object) noexcept
 {
-	return detail_serialization::StdArrayNoSize<TElement, KSize, false>{ t_object };
+	return detail_std_array::_no_size_impl<T, Size, false>{ t_object };
 }
 
-template<typename TElement, std::size_t KSize>
-auto omitSize(std::array<TElement, KSize> const& t_object) noexcept
+template<typename T, std::size_t Size>
+auto without_size(std::array<T, Size> const& t_object) noexcept
 {
-	return detail_serialization::StdArrayNoSize<TElement, KSize, true>{ t_object };
+	return detail_std_array::_no_size_impl<T, Size, true>{ t_object };
 }
 
-template<typename TElement, std::size_t KSize>
-auto omitSize(std::array<TElement, KSize>&& t_object) noexcept
+template<typename T, std::size_t Size>
+auto without_size(std::array<T, Size>&& t_object) noexcept
 {
-	return omitSize(t_object);
-}
+	return without_size(t_object);
 }
 
-template<typename TElement, std::size_t KSize>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::StdArray<TElement, KSize>), (km::serialization::IContainer))
+}
+
+template<typename T, std::size_t Size>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_array::_impl<T, Size>), (km::serialization::container))

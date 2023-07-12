@@ -1,5 +1,5 @@
-find_package(KM.Common REQUIRED)
-find_package(KM.TypeId REQUIRED)
+find_package(km.common REQUIRED)
+find_package(km.type_id REQUIRED)
 
 add_library(km_serialization)
 
@@ -7,10 +7,10 @@ km_define_api_macro(km_serialization KM_SERIALIZATION_API)
 
 set_target_properties(
 	km_serialization PROPERTIES
-	PROJECT_LABEL "Serialization"
-	FOLDER "KM"
-	OUTPUT_NAME "KM.Serialization"
-	EXPORT_NAME "Core"
+	PROJECT_LABEL "serialization"
+	FOLDER "km"
+	OUTPUT_NAME "km.serialization"
+	EXPORT_NAME "core"
 )
 
 set(PUBLIC_PREFIX "public/km/serialization")
@@ -28,8 +28,8 @@ target_include_directories(
 target_link_libraries(
 	km_serialization
 	PUBLIC
-		KM::Common
-		KM::TypeId
+		km::common
+		km::type_id
 )
 
 # Public sources.

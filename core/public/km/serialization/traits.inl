@@ -8,81 +8,93 @@
 
 #include "traits.h"
 
-// KM.Common
-#include <KM/MacroUtils.h>
+// km.common
+#include <km/macro_utils.h>
 
 #define KM_SERIALIZATION_DISABLE_CONST_(T_TYPE) \
 	template<> KM_SERIALIZATION_DISABLE_CONST_TEMPLATE_(T_TYPE)
 
 #define KM_SERIALIZATION_DISABLE_CONST_TEMPLATE_(T_TYPE) \
-	constexpr bool ::km::serialization::Traits::kAllowConst<KM_UNPACK T_TYPE> = false;
+	constexpr bool ::km::serialization::_traits::allow_const_v<KM_UNPACK T_TYPE> = false;
 
 #define KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_(T_IMPLEMENTATION_TYPE, T_INTERFACE_TYPE) \
 	template<> KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE_(T_IMPLEMENTATION_TYPE, T_INTERFACE_TYPE)
 
 #define KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE_(T_IMPLEMENTATION_TYPE, T_INTERFACE_TYPE) \
-	struct km::serialization::Traits::ArchiveProcessType<KM_UNPACK T_IMPLEMENTATION_TYPE> : km::traits::type_identity<KM_UNPACK T_INTERFACE_TYPE> {};
+	struct km::serialization::_traits::archive_process_type<KM_UNPACK T_IMPLEMENTATION_TYPE> : km::traits::type_identity<KM_UNPACK T_INTERFACE_TYPE> {};
 
 //! @brief Compile-time tests for serialization traits.
 namespace km::serialization::detail_serialization::static_tests
 {
+
 //! @brief Test type that is serializable via member serialize function.
-struct Serializable1
+struct serializable1
 {
-	void Serialize(IArchive&);
+	void serialize(archive&);
 };
-static_assert(traits::kHasMemberSerialize<Serializable1>);
-static_assert(!traits::kHasFunctionSerialize<Serializable1>);
-static_assert(traits::kIsSerializable<Serializable1>);
+
+static_assert(traits::has_member_serialize_v<serializable1>);
+static_assert(!traits::has_non_member_serialize_v<serializable1>);
+static_assert(traits::is_serializable_v<serializable1>);
 
 //! @brief Test type that is serializable via non-member serialize function.
-struct Serializable2
+struct serializable2
 {
 };
-void serialize(IArchive&, Serializable2&);
-static_assert(!traits::kHasMemberSerialize<Serializable2>);
-static_assert(traits::kHasFunctionSerialize<Serializable2>);
-static_assert(traits::kIsSerializable<Serializable2>);
+
+void serialize(archive&, serializable2&);
+
+static_assert(!traits::has_member_serialize_v<serializable2>);
+static_assert(traits::has_non_member_serialize_v<serializable2>);
+static_assert(traits::is_serializable_v<serializable2>);
 
 //! @brief Test type that is not serializable because it provides both member and non-member serialize functions (ambiguous).
-struct NonSerializable1
+struct non_serializable1
 {
-	void Serialize(IArchive&);
+	void serialize(archive&);
 };
-void serialize(IArchive&, NonSerializable1&);
-static_assert(traits::kHasMemberSerialize<NonSerializable1>);
-static_assert(traits::kHasFunctionSerialize<NonSerializable1>);
-static_assert(!traits::kIsSerializable<NonSerializable1>);
+
+void serialize(archive&, non_serializable1&);
+
+static_assert(traits::has_member_serialize_v<non_serializable1>);
+static_assert(traits::has_non_member_serialize_v<non_serializable1>);
+static_assert(!traits::is_serializable_v<non_serializable1>);
 
 //! @brief Test type that doesn't provide a serialize function with the correct signature.
-struct NonSerializable2
+struct non_serializable2
 {
-	bool Serialize(IArchive&);
-	void Serialize(IArchive const&);
-	void Serialize(IArchive&&);
-	void Serialize(IArchive const&&);
+	bool serialize(archive&);
+	void serialize(archive const&);
+	void serialize(archive&&);
+	void serialize(archive const&&);
 };
-bool serialize(IArchive&, NonSerializable2&);
-void serialize(IArchive const&, NonSerializable2&);
-void serialize(IArchive&, NonSerializable2 const&);
-void serialize(IArchive&&, NonSerializable2&);
-void serialize(IArchive&, NonSerializable2&&);
-void serialize(IArchive const&&, NonSerializable2&);
-void serialize(IArchive&, NonSerializable2 const&&);
-static_assert(!traits::kHasMemberSerialize<NonSerializable2>);
-static_assert(!traits::kHasFunctionSerialize<NonSerializable2>);
-static_assert(!traits::kIsSerializable<NonSerializable2>);
+
+bool serialize(archive&, non_serializable2&);
+void serialize(archive const&, non_serializable2&);
+void serialize(archive&, non_serializable2 const&);
+void serialize(archive&&, non_serializable2&);
+void serialize(archive&, non_serializable2&&);
+void serialize(archive const&&, non_serializable2&);
+void serialize(archive&, non_serializable2 const&&);
+
+static_assert(!traits::has_member_serialize_v<non_serializable2>);
+static_assert(!traits::has_non_member_serialize_v<non_serializable2>);
+static_assert(!traits::is_serializable_v<non_serializable2>);
 
 //! @brief Test type that doesn't provide a serialize function with the correct signature.
-struct NonSerializable3
+struct non_serializable3
 {
-	void Serialize(IArchive);
-	// MSVC requires the type to be non-copyable, otherwise it tries to pick the overload with NonSerializable3 by value.
-	NonSerializable3(NonSerializable3 const&) = delete;
+	void serialize(archive);
+
+	// MSVC requires the type to be non-copyable, otherwise it tries to pick the overload with non_serializable3 by value.
+	non_serializable3(non_serializable3 const&) = delete;
 };
-void serialize(IArchive, NonSerializable3&);
-void serialize(IArchive&, NonSerializable3);
-static_assert(!traits::kHasMemberSerialize<NonSerializable3>);
-static_assert(!traits::kHasFunctionSerialize<NonSerializable3>);
-static_assert(!traits::kIsSerializable<NonSerializable3>);
+
+void serialize(archive, non_serializable3&);
+void serialize(archive&, non_serializable3);
+
+static_assert(!traits::has_member_serialize_v<non_serializable3>);
+static_assert(!traits::has_non_member_serialize_v<non_serializable3>);
+static_assert(!traits::is_serializable_v<non_serializable3>);
+
 }

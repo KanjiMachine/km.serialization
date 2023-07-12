@@ -6,8 +6,8 @@
 
 #pragma once
 
-// KM.Common
-#include <KM/TypeId.h>
+// km.type_id
+#include <km/type_id.h>
 
 // C++
 #include <type_traits>
@@ -15,69 +15,71 @@
 namespace km::serialization
 {
 template<typename T>
-class ExclusiveContextAccess;
-struct IArchive;
+class exclusive_context_access;
+class archive;
 }
 
 namespace km::serialization
 {
+
 //! @brief RAII class that manages context objects attached to an archive.
 //! Contexts are organized into a linked list, with the beginning pointing to the most recent context object.
-//! When a Context is destroyed, the corresponding object is removed from the list.
-class Context
+//! When a context is destroyed, the corresponding object is removed from the list.
+class context
 {
 	template<typename T>
-	friend class ExclusiveContextAccess;
-	friend struct IArchive;
+	friend class exclusive_context_access;
+	friend class archive;
 
 public:
 	//! @brief Attach a context object onto the archive, at the beginning of the context list.
 	//! @param t_archive The archive where to attach the context object.
 	//! @param t_object The context object to attach; it cannot be a temporary object.
 	template<typename T, typename = std::enable_if_t<std::is_lvalue_reference_v<T>>>
-	Context(IArchive& t_archive, T&& t_object) noexcept;
+	context(archive& t_archive, T&& t_object) noexcept;
 
-	Context(Context const&) = delete;
-	Context(Context&&) noexcept;
-	~Context() noexcept;
+	context(context const&) = delete;
+	context(context&&) noexcept;
+	~context() noexcept;
 
-	Context& operator=(Context) noexcept;
-
-private:
-	void InitFrom(Context&& t_other) noexcept;
-	void Release() noexcept;
+	context& operator=(context) noexcept;
 
 private:
-	IArchive* m_pArchive;
-	Context* m_pPreviousContext;
-	Context* m_pNextContext;
-	CvrTypeId m_objectTypeId;
-	void* m_pObject;
+	void init_from(context&& t_other) noexcept;
+	void release() noexcept;
+
+private:
+	archive* m_archive;
+	context* m_previous_context;
+	context* m_next_context;
+	cvr_type_id m_object_type_id;
+	void* m_object;
 };
 
 //! @brief RAII class that allows exclusive access to a context object.
 //! The accessed context becomes inaccessible (hence "exclusive" access) calls until the acquiring object gets destroyed.
 //! @tparam T The type of the context object to acquire.
 template<typename T>
-class ExclusiveContextAccess
+class exclusive_context_access
 {
 	static_assert(!std::is_reference_v<T>, "T must be a non-reference type.");
 
 public:
-	ExclusiveContextAccess(IArchive& t_archive) noexcept;
+	exclusive_context_access(archive& t_archive) noexcept;
 
-	ExclusiveContextAccess(ExclusiveContextAccess const&) = delete;
-	ExclusiveContextAccess(ExclusiveContextAccess&&) noexcept;
-	~ExclusiveContextAccess() noexcept;
+	exclusive_context_access(exclusive_context_access const&) = delete;
+	exclusive_context_access(exclusive_context_access&&) noexcept;
+	~exclusive_context_access() noexcept;
 
-	T* GetContext() const noexcept;
+	T* get_context() const noexcept;
 
-	ExclusiveContextAccess& operator=(ExclusiveContextAccess) noexcept;
+	exclusive_context_access& operator=(exclusive_context_access) noexcept;
 
 private:
-	Context* m_pAcquiredContext;
-	CvrTypeId m_objectTypeId;
+	context* m_acquired_context;
+	cvr_type_id m_object_type_id;
 };
+
 }
 
 #include "context.inl"

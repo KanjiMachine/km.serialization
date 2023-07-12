@@ -6,14 +6,14 @@
 
 #pragma once
 
-#include "interfaces/versioned_data.h"
-
 // C++
 #include <cstddef>
 
+#include "interfaces/versioned_data.h"
+
 namespace km::serialization
 {
-struct IArchive;
+class archive;
 }
 
 //! @brief Declare the current class as a versioned class.
@@ -25,7 +25,7 @@ struct IArchive;
 	KM_SERIALIZATION_VERSIONED_CLASS_(T_VERSION_CURRENT, T_VERSION_OLDEST)
 
 //! @brief Define versioned members.
-//! The macro acts as a struct declaration. Versioned members for version X are defined in the following way:
+//! The macro acts as the beginning of a struct definition. Versioned members for version X are defined in the following way:
 //!   KM_SERIALIZATION_VERSIONED_MEMBERS(X)
 //!   {
 //!     // Members for version X here.
@@ -42,7 +42,7 @@ struct IArchive;
 	KM_SERIALIZATION_CURRENT_MEMBERS_TYPE_
 
 //! @brief Define the serialization logic for versioned class members of a specific version.
-//! The macro acts as a function declaration. Serialization logic for version X of class C is defined in the following way:
+//! The macro acts as the beginning of a function definition. Serialization logic for version X of class C is defined in the following way:
 //!   KM_SERIALIZATION_VERSIONED_MEMBERS_SERIALIZE((C), X, t_archive, t_members)
 //!   {
 //!     // t_members is the objects containing the members for version X.
@@ -51,13 +51,13 @@ struct IArchive;
 //! For versions older than the current version, the members object is default-initialized before the serialization logic is executed.
 //! @param T_VERSIONED_CLASS The name of the versioned class; it must be wrapped in an additional pair of parenthesis, which allows templated versioned classes to be used.
 //! @param T_VERSION The version number for which the serialization logic will be defined; it must be a constant of type std::size_t in range between the oldest supported version (included) and the current version (included).
-//! @param T_ARCHIVE_PARAM_NAME The name of the param of type km::serialization::IArchive& that the function will use.
+//! @param T_ARCHIVE_PARAM_NAME The name of the param of type km::serialization::archive& that the function will use.
 //! @param T_MEMBERS_PARAM_NAME The name of the versioned members instance that the function will use.
 #define KM_SERIALIZATION_VERSIONED_MEMBERS_SERIALIZE(T_VERSIONED_CLASS, T_VERSION, T_ARCHIVE_PARAM_NAME, T_MEMBERS_PARAM_NAME) \
 	KM_SERIALIZATION_VERSIONED_MEMBERS_SERIALIZE_(T_VERSIONED_CLASS, T_VERSION, T_ARCHIVE_PARAM_NAME, T_MEMBERS_PARAM_NAME)
 
 //! @brief Define the upgrade logic for versioned class members of a specific version to the next one.
-//! The macro acts as a function declaration. Upgrade logic from version X-1 to version X of class C is defined in the following way:
+//! The macro acts as the beginning of a function definition. Upgrade logic from version X-1 to version X of class C is defined in the following way:
 //!   KM_SERIALIZATION_VERSIONED_MEMBERS_UPGRADE((C), X, t_newMembers, t_oldMembers)
 //!   {
 //!     // t_oldMembers is the objects containing the members for version X-1.

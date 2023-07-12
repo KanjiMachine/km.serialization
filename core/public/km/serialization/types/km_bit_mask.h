@@ -1,26 +1,28 @@
 //!
 //! @file   km/serialization/types/km_bit_mask.h
 //! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for km::BitMask.
+//! @brief  Non-intrusive serialization function for km::bit_mask.
 //!
 
 #pragma once
 
-// KM.Common
-#include <KM/BitMask.h>
+// km.common
+#include <km/bit_mask.h>
 
 namespace km::serialization
 {
-struct IArchive;
+class archive;
 }
 
 namespace km::serialization
 {
-template<typename TEnum>
-void save(IArchive& t_archive, BitMask<TEnum> const& t_object);
 
-template<typename TEnum>
-void restore(IArchive& t_archive, BitMask<TEnum>& t_object);
+template<typename T>
+void save(archive& t_archive, bit_mask<T> const& t_object);
+
+template<typename T>
+void restore(archive& t_archive, bit_mask<T>& t_object);
+
 }
 
 #include "km_bit_mask.inl"

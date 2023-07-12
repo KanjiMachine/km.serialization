@@ -6,41 +6,43 @@
 
 #pragma once
 
-#include "../stream.h"
-
 // C++
 #include <cstddef>
 
+#include "../stream.h"
+
 namespace km::serialization
 {
+
 //! @brief Seekable output stream that computes the size of the serialized data, without storing it.
-class KM_SERIALIZATION_API SizeStream final : public IStream
+class KM_SERIALIZATION_API size_stream final : public stream
 {
 public:
 	//! @brief Construct a stream with a total size of 0.
-	explicit SizeStream() noexcept;
+	explicit size_stream() noexcept;
 
 	//! @brief Get the total size computed by this object.
 	//! @return The total size computed.
-	std::size_t GetTotalSize() const noexcept;
+	std::size_t get_total_size() const noexcept;
 
-	//! @brief Reset the stream's counters to 0.
-	void Reset() noexcept;
+	//! @brief reset the stream's counters to 0.
+	void reset() noexcept;
 
-	// ~IStream
-	virtual std::size_t Write(Span<std::byte const> t_buffer) noexcept override;
-	virtual std::size_t Tell() const noexcept override;
-	virtual std::size_t Seek(std::ptrdiff_t t_offset, ESeekMode t_mode) override;
-	// ~IStream
+	// ~stream
+	virtual std::size_t write(span<std::byte const> t_buffer) noexcept override;
+	virtual std::size_t tell() const noexcept override;
+	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) override;
+	// ~stream
 
 private:
 	//! @brief Set the new cursor position.
 	//! The total size is updated if necessary.
 	//! @param t_cursor The new cursor position.
-	void SetCursor(std::size_t t_cursor) noexcept;
+	void set_cursor(std::size_t t_cursor) noexcept;
 
 private:
 	std::size_t m_cursor;
-	std::size_t m_totalSize;
+	std::size_t m_total_size;
 };
+
 }

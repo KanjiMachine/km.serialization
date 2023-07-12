@@ -8,45 +8,47 @@
 
 namespace km::serialization
 {
-RuntimeError::RuntimeError(char const* t_szMessage) :
-	runtime_error{ t_szMessage }
+
+runtime_error::runtime_error(char const* t_message) :
+	std::runtime_error{ t_message }
 {
 }
 
-RuntimeError::RuntimeError(std::string const& t_message) :
-	runtime_error{ t_message }
+runtime_error::runtime_error(std::string const& t_message) :
+	std::runtime_error{ t_message }
 {
 }
 
-RuntimeError::RuntimeError(RuntimeError const& t_other) noexcept :
-	runtime_error{ static_cast<std::runtime_error const&>(t_other) }
+runtime_error::runtime_error(runtime_error const& t_other) noexcept :
+	std::runtime_error{ static_cast<std::runtime_error const&>(t_other) }
 {
 }
 
-RuntimeError& RuntimeError::operator=(RuntimeError const& t_other) noexcept
+runtime_error& runtime_error::operator=(runtime_error const& t_other) noexcept
 {
-	runtime_error::operator=(static_cast<std::runtime_error const&>(t_other));
+	std::runtime_error::operator=(static_cast<std::runtime_error const&>(t_other));
 	return *this;
 }
 
-LogicError::LogicError(char const* t_szMessage) :
-	logic_error{ t_szMessage }
+logic_error::logic_error(char const* t_message) :
+	std::logic_error{ t_message }
 {
 }
 
-LogicError::LogicError(std::string const& t_message) :
-	logic_error{ t_message }
+logic_error::logic_error(std::string const& t_message) :
+	std::logic_error{ t_message }
 {
 }
 
-LogicError::LogicError(LogicError const& t_other) noexcept :
-	logic_error{ static_cast<std::logic_error const&>(t_other) }
+logic_error::logic_error(logic_error const& t_other) noexcept :
+	std::logic_error{ static_cast<std::logic_error const&>(t_other) }
 {
 }
 
-LogicError& LogicError::operator=(LogicError const& t_other) noexcept
+logic_error& logic_error::operator=(logic_error const& t_other) noexcept
 {
-	logic_error::operator=(static_cast<std::logic_error const&>(t_other));
+	std::logic_error::operator=(static_cast<std::logic_error const&>(t_other));
 	return *this;
 }
+
 }

@@ -6,39 +6,41 @@
 
 #pragma once
 
-// KM.Serialization
-#include <km/serialization/archive.h>
-#include <km/serialization/stream.h>
-
 // C++
 #include <memory>
 
+// km.serialization
+#include <km/serialization/archive.h>
+#include <km/serialization/stream.h>
+
 namespace km::serialization
 {
+
 //! @brief Input archive implementation that serializes data as JSON.
 //! It's an RAII archive class, and as such, data is fully processed by the stream only on destruction.
-//! This class follows the design pattern of the KM.Serialization library (that is, it throws exceptions of appropriate type in case of errors).
+//! This class follows the design pattern of the km.serialization library (that is, it throws exceptions of appropriate type in case of errors).
 //! Since data is finalized during destruction, it's possible that the destructor throws.
-class KM_SERIALIZATION_JSON_API JsonInputArchive final : public IArchive
+class KM_SERIALIZATION_JSON_API json_input_archive final : public archive
 {
-	struct State;
+	struct state;
 
 public:
 	//! @brief Create an archive.
-	//! @param t_inputStream The stream from which JSON input will be read.
-	JsonInputArchive(IStream& t_inputStream);
-	JsonInputArchive(JsonInputArchive const&) = delete;
-	JsonInputArchive(JsonInputArchive&&) noexcept;
-	~JsonInputArchive();
+	//! @param t_input_stream The stream from which JSON input will be read.
+	json_input_archive(stream& t_input_stream);
+	json_input_archive(json_input_archive const&) = delete;
+	json_input_archive(json_input_archive&&) noexcept;
+	~json_input_archive();
 
 protected:
-	// IArchive
-	virtual bool Process(void* t_pObject, TypeId t_typeId) override;
-	virtual void EnterSection(char const* t_szName) override;
-	virtual void ExitSection() override;
-	// ~IArchive
+	// archive
+	virtual bool process(void* t_object, type_id t_type_id) override;
+	virtual void enter_section(char const* t_name) override;
+	virtual void exit_section() override;
+	// ~archive
 
 private:
-	std::unique_ptr<State> m_pState;
+	std::unique_ptr<state> m_state;
 };
+
 }

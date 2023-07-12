@@ -6,55 +6,59 @@
 
 #pragma once
 
-#include "block.h"
-#include "../traits.h"
-
-// KM.Common
-#include <KM/Platform.h>
-
 // C++
 #include <cstddef>
 #include <string>
 
+// km.common
+#include <km/platform.h>
+
+#include "block.h"
+#include "../traits.h"
+
 namespace km::serialization
 {
+
 //! @brief Base interface for serialization of string types.
-//! @tparam TChar The string's char type.
-template<typename TChar, typename TCharTraits = std::char_traits<TChar>>
-struct IBasicString : IBlock<TChar>
+//! @tparam T The string's char type.
+template<typename T, typename Traits = std::char_traits<T>>
+class basic_string : public block<T>
 {
-	using Char = TChar;
-	using CharTraits = TCharTraits;
+public:
+	using char_t = T;
+	using char_traits = Traits;
 
-	using EFeature = typename IBlock<TChar>::EFeature;
-	using Features = typename IBlock<TChar>::Features;
+	using feature = typename block<T>::feature;
+	using features = typename block<T>::features;
 
-	using IBlock<TChar>::IBlock;
+public:
+	using block<T>::block;
 
 	//! @brief Get the length of the string.
 	//! @return The length of the string.
-	std::size_t GetLength() const noexcept;
+	std::size_t get_length() const noexcept;
 };
 
 //! @brief Interface for string serialization.
-using IString = IBasicString<char>;
+using string = basic_string<char>;
 
 //! @brief Interface for wide string serialization.
-using IWString = IBasicString<wchar_t>;
+using wstring = basic_string<wchar_t>;
 
 #if KM_HAS_CHAR8
 //! @brief Interface for UTF-8 string serialization.
-using IU8String = IBasicString<char8_t>;
+using u8string = basic_string<char8_t>;
 #endif
 
 //! @brief Interface for UTF-16 string serialization.
-using IU16String = IBasicString<char16_t>;
+using u16string = basic_string<char16_t>;
 
 //! @brief Interface for UTF-32 string serialization.
-using IU32String = IBasicString<char32_t>;
+using u32string = basic_string<char32_t>;
+
 }
 
-template<typename TChar, typename TCharTraits>
-KM_SERIALIZATION_DISABLE_CONST_TEMPLATE((km::serialization::IBasicString<TChar, TCharTraits>))
+template<typename T, typename Traits>
+KM_SERIALIZATION_DISABLE_CONST_TEMPLATE((km::serialization::basic_string<T, Traits>))
 
 #include "string.inl"

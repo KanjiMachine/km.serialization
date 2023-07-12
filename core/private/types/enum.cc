@@ -12,24 +12,27 @@
 
 namespace km::serialization
 {
-namespace detail_serialization
+
+namespace detail_enum
 {
-struct EnumeratorProviderInfo
+
+struct _enumerator_provider_info
 {
-	std::unique_ptr<IEnumeratorProvider> pProvider;
+	std::unique_ptr<enumerator_provider> provider;
 	std::size_t priority;
 };
 
-static auto& GetEnumeratorProvidersMap()
+static auto& _get_enumerator_providers_map()
 {
-	static std::unordered_map<TypeId, EnumeratorProviderInfo> s_enumeratorProviders;
-	return s_enumeratorProviders;
-}
+	static std::unordered_map<type_id, _enumerator_provider_info> enumerator_providers_map;
+	return enumerator_providers_map;
 }
 
-bool EnumeratorInfo::IsValid() const
+}
+
+bool enumerator_info::is_valid() const
 {
-	if ((pValue == nullptr) || name.IsEmpty())
+	if ((value == nullptr) || name.is_empty())
 	{
 		return false;
 	}
@@ -40,7 +43,7 @@ bool EnumeratorInfo::IsValid() const
 		return false;
 	}
 
-	for (std::size_t i = 1, count = name.GetSize(); i < count; ++i)
+	for (std::size_t i = 1, count = name.get_size(); i < count; ++i)
 	{
 		c = name[i];
 		if (!std::isalnum(c) && (c != '_'))
@@ -52,50 +55,51 @@ bool EnumeratorInfo::IsValid() const
 	return true;
 }
 
-EnumeratorProviderRegistration::EnumeratorProviderRegistration(TypeId t_enumTypeId, std::unique_ptr<IEnumeratorProvider> t_pProvider, std::size_t t_priority) :
-	m_enumTypeId{},
+enumerator_provider_registration::enumerator_provider_registration(type_id t_enum_type_id, std::unique_ptr<enumerator_provider> t_provider, std::size_t t_priority) :
+	m_enum_type_id{},
 	m_priority{}
 {
-	if (t_enumTypeId.IsValid() && t_pProvider)
+	if (t_enum_type_id.is_valid() && t_provider)
 	{
-		auto it = detail_serialization::GetEnumeratorProvidersMap().find(t_enumTypeId);
-		bool const notFound = (it == detail_serialization::GetEnumeratorProvidersMap().end());
-		if (notFound || (it->second.priority < t_priority))
+		auto it = detail_enum::_get_enumerator_providers_map().find(t_enum_type_id);
+		bool const not_found = (it == detail_enum::_get_enumerator_providers_map().end());
+		if (not_found || (it->second.priority < t_priority))
 		{
 			// Register the provider.
-			if (notFound)
+			if (not_found)
 			{
-				it = detail_serialization::GetEnumeratorProvidersMap().emplace(t_enumTypeId, detail_serialization::EnumeratorProviderInfo{}).first;
+				it = detail_enum::_get_enumerator_providers_map().emplace(t_enum_type_id, detail_enum::_enumerator_provider_info{}).first;
 			}
-			it->second.pProvider = std::move(t_pProvider);
+			it->second.provider = std::move(t_provider);
 			it->second.priority = t_priority;
-			m_enumTypeId = t_enumTypeId;
+			m_enum_type_id = t_enum_type_id;
 			m_priority = t_priority;
 		}
 	}
 }
 
-EnumeratorProviderRegistration::~EnumeratorProviderRegistration()
+enumerator_provider_registration::~enumerator_provider_registration()
 {
-	if (m_enumTypeId.IsValid())
+	if (m_enum_type_id.is_valid())
 	{
-		auto const it = detail_serialization::GetEnumeratorProvidersMap().find(m_enumTypeId);
-		if ((it != detail_serialization::GetEnumeratorProvidersMap().end()) && (it->second.priority == m_priority))
+		auto const it = detail_enum::_get_enumerator_providers_map().find(m_enum_type_id);
+		if ((it != detail_enum::_get_enumerator_providers_map().end()) && (it->second.priority == m_priority))
 		{
 			// Unregister the provider.
-			detail_serialization::GetEnumeratorProvidersMap().erase(it);
+			detail_enum::_get_enumerator_providers_map().erase(it);
 		}
 	}
 }
 
-IEnumeratorProvider const* EnumeratorProviderProxyFeatures::QueryProvider(TypeId t_enumTypeId) noexcept
+enumerator_provider const* _enumerator_provider_proxy_features::query_provider(type_id t_enum_type_id) noexcept
 {
-	auto const it = detail_serialization::GetEnumeratorProvidersMap().find(t_enumTypeId);
-	if (it != detail_serialization::GetEnumeratorProvidersMap().end())
+	auto const it = detail_enum::_get_enumerator_providers_map().find(t_enum_type_id);
+	if (it != detail_enum::_get_enumerator_providers_map().end())
 	{
-		return it->second.pProvider.get();
+		return it->second.provider.get();
 	}
 
 	return nullptr;
 }
+
 }

@@ -8,54 +8,58 @@
 
 #include "common.h"
 
-// KM.Common
-#include <KM/Base64.h>
-#include <KM/FormatString.h>
-#include <KM/Platform.h>
-#include <KM/Span.h>
+// C++
+#include <codecvt>
+#include <functional>
+#include <locale>
+#include <vector>
 
-// KM.Serialization
+// RapidJSON
+#include <rapidjson/document.h>
+
+// km.common
+#include <km/base64.h>
+#include <km/format_string.h>
+#include <km/platform.h>
+#include <km/span.h>
+
+// km.serialization
 #include <km/serialization/error.h>
 #include <km/serialization/interfaces/blob.h>
 #include <km/serialization/interfaces/container.h>
 #include <km/serialization/interfaces/string.h>
 
-// RapidJSON
-#include <rapidjson/document.h>
-
-// C++
-#include <codecvt>
-#include <functional>
-#include <vector>
-
 namespace km::serialization
 {
-namespace detail_JsonInputArchive
+
+namespace detail_json_input_archive
 {
-//! @brief Custom RapidJSON stream class that reads from the km::serialization::IStream object via memory mapped I/O.
+
+//! @brief Custom RapidJSON stream class that reads from the km::serialization::stream object via memory mapped I/O (map_read_only()).
 //! Check the RapidJSON documentation for more details about the implemented member functions.
-class MapStream
+//! This class might follow a different naming convention for its members in order to meet the requirements for RapidJSON streams.
+class _rapidjson_map_stream
 {
 public:
 	using Ch = char;
 
-	MapStream(IStream& t_stream) :
+	_rapidjson_map_stream(stream& t_stream) :
 		m_stream{ t_stream },
 		m_cursor{},
 		m_data{}
 	{
-		Span<std::byte const> streamSpan = m_stream.MapReadOnly(0, std::numeric_limits<std::size_t>::max());
-		m_data = { reinterpret_cast<char const*>(streamSpan.GetData()), streamSpan.GetSize() };
+		span<std::byte const> stream_span = m_stream.map_read_only(0, std::numeric_limits<std::size_t>::max());
+		m_data = { reinterpret_cast<char const*>(stream_span.get_data()), stream_span.get_size() };
 	}
 
-	~MapStream()
+	~_rapidjson_map_stream()
 	{
-		m_stream.Unmap({ reinterpret_cast<std::byte const*>(m_data.GetData()), m_data.GetSize() });
+		m_stream.unmap({ reinterpret_cast<std::byte const*>(m_data.get_data()), m_data.get_size() });
 	}
 
 	Ch Peek() const
 	{
-		if (m_cursor < m_data.GetSize())
+		if (m_cursor < m_data.get_size())
 		{
 			return m_data[m_cursor];
 		}
@@ -66,7 +70,7 @@ public:
 
 	Ch Take()
 	{
-		if (m_cursor < m_data.GetSize())
+		if (m_cursor < m_data.get_size())
 		{
 			return m_data[m_cursor++];
 		}
@@ -103,53 +107,54 @@ public:
 	}
 
 private:
-	IStream& m_stream;
+	stream& m_stream;
 	std::size_t m_cursor;
-	Span<char const> m_data;
+	span<char const> m_data;
 };
 
-//! @brief Custom RapidJSON stream class that reads from the km::serialization::IStream object via Read().
+//! @brief Custom RapidJSON stream class that reads from the km::serialization::stream object via read().
 //! Check the RapidJSON documentation for more details about the implemented member functions.
-class Stream
+//! This class might follow a different naming convention for its members in order to meet the requirements for RapidJSON streams.
+class _rapidjson_read_stream
 {
 public:
 	using Ch = char;
 
-	Stream(IStream& t_stream) :
+	_rapidjson_read_stream(stream& t_stream) :
 		m_stream{ t_stream },
-		m_peekByte{},
-		m_hasPeekByte{ false }
+		m_peek_byte{},
+		m_has_peek_byte{ false }
 	{
 	}
 
 	Ch Peek() const
 	{
-		// IStream doesn't have peek functionality. Read a byte and cache it.
-		if (!m_hasPeekByte)
+		// stream doesn't have peek functionality. read a byte and cache it.
+		if (!m_has_peek_byte)
 		{
-			if (m_stream.Read({ reinterpret_cast<std::byte*>(&m_peekByte), 1 }) != 1)
+			if (m_stream.read({ reinterpret_cast<std::byte*>(&m_peek_byte), 1 }) != 1)
 			{
 				// End of stream.
 				return '\0';
 			}
 
-			m_hasPeekByte = true;
+			m_has_peek_byte = true;
 		}
 
-		return m_peekByte;
+		return m_peek_byte;
 	}
 
 	Ch Take()
 	{
-		if (m_hasPeekByte)
+		if (m_has_peek_byte)
 		{
 			// Return the byte we peeked previously.
-			m_hasPeekByte = false;
-			return m_peekByte;
+			m_has_peek_byte = false;
+			return m_peek_byte;
 		}
 
 		char data;
-		if (m_stream.Read({ reinterpret_cast<std::byte*>(&data), 1 }) != 1)
+		if (m_stream.read({ reinterpret_cast<std::byte*>(&data), 1 }) != 1)
 		{
 			// End of stream.
 			return '\0';
@@ -160,7 +165,7 @@ public:
 
 	std::size_t Tell() const
 	{
-		return m_stream.Tell();
+		return m_stream.tell();
 	}
 
 	Ch* PutBegin()
@@ -186,47 +191,48 @@ public:
 	}
 
 private:
-	IStream& m_stream;
-	mutable char m_peekByte;
-	mutable bool m_hasPeekByte;
+	stream& m_stream;
+	mutable char m_peek_byte;
+	mutable bool m_has_peek_byte;
 };
+
+//! @brief Parser stack entry.
+struct _stack_entry
+{
+	//! @brief Reference to the value that this stack entry refers to.
+	rapidjson::Value const& value;
+	//! @brief Iterator to the next Object member to be checked.
+	rapidjson::Value::ConstMemberIterator next_object_member;
+
+	_stack_entry(rapidjson::Value const& t_value) :
+		value{ t_value },
+		next_object_member{}
+	{
+		if (t_value.IsObject())
+		{
+			next_object_member = t_value.MemberBegin();
+		}
+	}
+};
+
 }
 
-struct JsonInputArchive::State
+struct json_input_archive::state
 {
-	//! @brief Parser stack entry.
-	struct StackEntry
-	{
-		//! @brief Reference to the value that this stack entry refers to.
-		rapidjson::Value const& value;
-		//! @brief Iterator to the next Object member to be checked.
-		rapidjson::Value::ConstMemberIterator nextObjectMember;
-
-		StackEntry(rapidjson::Value const& t_value) :
-			value{ t_value },
-			nextObjectMember{}
-		{
-			if (t_value.IsObject())
-			{
-				nextObjectMember = t_value.MemberBegin();
-			}
-		}
-	};
-
 	//! @brief The parsed JSON document.
 	rapidjson::Document document;
 
 	//! @brief The parser stack.
-	std::vector<StackEntry> stack;
+	std::vector<detail_json_input_archive::_stack_entry> stack;
 
 	//! @brief Parse the current value as a signed integer Number.
 	//! @return The parsed value, as signed integer.
-	std::int64_t ParseSignedIntegerNumber()
+	std::int64_t parse_signed_integer_number()
 	{
-		auto& scope = stack.back();
+		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsInt64())
 		{
-			throw LogicError{ "km::serialization::JsonInputArchive expected a Number, but it found something else." };
+			throw logic_error{ "km::serialization::json_input_archive expected a Number, but it found something else." };
 		}
 
 		return scope.value.GetInt64();
@@ -234,12 +240,12 @@ struct JsonInputArchive::State
 
 	//! @brief Parse the current value as a unsigned integer Number.
 	//! @return The parsed value, as unsigned integer.
-	std::uint64_t ParseUnsignedIntegerNumber()
+	std::uint64_t parse_unsigned_integer_number()
 	{
-		auto& scope = stack.back();
+		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsUint64())
 		{
-			throw LogicError{ "km::serialization::JsonInputArchive expected a Number, but it found something else." };
+			throw logic_error{ "km::serialization::json_input_archive expected a Number, but it found something else." };
 		}
 
 		return scope.value.GetUint64();
@@ -247,12 +253,12 @@ struct JsonInputArchive::State
 
 	//! @brief Parse the current value as a floating point Number.
 	//! @return The parsed value, as floating point number.
-	double ParseFloatingPointNumber()
+	double parse_floating_point_number()
 	{
-		auto& scope = stack.back();
+		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsDouble())
 		{
-			throw LogicError{ "km::serialization::JsonInputArchive expected a Number, but it found something else." };
+			throw logic_error{ "km::serialization::json_input_archive expected a Number, but it found something else." };
 		}
 
 		return scope.value.GetDouble();
@@ -260,30 +266,30 @@ struct JsonInputArchive::State
 
 	//! @brief Parse the current value as Boolean.
 	//! @return The parsed value, as boolean.
-	bool ParseBoolean()
+	bool parse_boolean()
 	{
-		auto& scope = stack.back();
+		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsBool())
 		{
-			throw LogicError{ "km::serialization::JsonInputArchive expected a Boolean, but it found something else." };
+			throw logic_error{ "km::serialization::json_input_archive expected a Boolean, but it found something else." };
 		}
 
 		return scope.value.GetBool();
 	}
 
 	//! @brief Parse the current value as UTF-8 string.
-	//! @tparam TChar The destination char type.
+	//! @tparam T The destination char type.
 	//! @return The parsed value, as string converted to the destination char type.
-	template<typename TChar>
-	std::basic_string<TChar> ParseString()
+	template<typename T>
+	std::basic_string<T> parse_string()
 	{
-		auto& scope = stack.back();
+		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsString())
 		{
-			throw LogicError{ "km::serialization::JsonInputArchive expected a String, but it found something else." };
+			throw logic_error{ "km::serialization::json_input_archive expected a String, but it found something else." };
 		}
 
-		if constexpr (std::is_same_v<TChar, char>)
+		if constexpr (std::is_same_v<T, char>)
 		{
 			// No conversion required.
 			return { scope.value.GetString(), scope.value.GetString() + scope.value.GetStringLength() };
@@ -293,69 +299,69 @@ struct JsonInputArchive::State
 			// Convert from UTF-8.
 			try
 			{
-				std::wstring_convert<std::codecvt_utf8<TChar>, TChar> converter;
+				std::wstring_convert<std::codecvt_utf8<T>, T> converter;
 				return converter.from_bytes(scope.value.GetString(), scope.value.GetString() + scope.value.GetStringLength());
 			}
 			catch (std::range_error const&)
 			{
-				throw RuntimeError{ "km::serialization::JsonInputArchive failed conversion of string from UTF-8." };
+				throw runtime_error{ "km::serialization::json_input_archive failed conversion of string from UTF-8." };
 			}
 		}
 	}
 
 	//! @brief Parse the current value as an Array, and return its size.
 	//! @return The number of elements in the parsed Array.
-	std::size_t ParseArraySize()
+	std::size_t parse_array_size()
 	{
-		auto& scope = stack.back();
+		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsArray())
 		{
-			throw LogicError{ "km::serialization::JsonInputArchive expected an Array, but it found something else." };
+			throw logic_error{ "km::serialization::json_input_archive expected an Array, but it found something else." };
 		}
 
 		return scope.value.Size();
 	}
 
 	//! @brief Find an object member and push it on the parser stack.
-	//! @param t_szKey The key of the object member to find.
-	void OpenObjectMemberValue(char const* t_szKey)
+	//! @param t_key The key of the object member to find.
+	void open_object_member_value(char const* t_key)
 	{
-		auto& scope = stack.back();
+		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsObject())
 		{
-			throw LogicError{ formatString("km::serialization::JsonInputArchive couldn't find member '%s' in the current scope because it's not an object.", t_szKey) };
+			throw logic_error{ format_string("km::serialization::json_input_archive couldn't find member '%s' in the current scope because it's not an object.", t_key) };
 		}
 
 		// If data is parsed in the same order as how it's stored in the JSON, then member iteration can be achieved in O(n) instead of O(n^2).
-		if ((scope.nextObjectMember == scope.value.MemberEnd()) || (scope.nextObjectMember->name != t_szKey))
+		if ((scope.next_object_member == scope.value.MemberEnd()) || (scope.next_object_member->name != t_key))
 		{
-			scope.nextObjectMember = scope.value.FindMember(t_szKey);
-			if (scope.nextObjectMember == scope.value.MemberEnd())
+			scope.next_object_member = scope.value.FindMember(t_key);
+			if (scope.next_object_member == scope.value.MemberEnd())
 			{
-				throw LogicError{ formatString("km::serialization::JsonInputArchive couldn't find member '%s' in current scope because it doesn't contain such key.", t_szKey) };
+				throw logic_error{ format_string("km::serialization::json_input_archive couldn't find member '%s' in current scope because it doesn't contain such key.", t_key) };
 			}
 		}
 
 		// Push the value as the current scope.
-		stack.push_back(scope.nextObjectMember->value);
+		stack.push_back(scope.next_object_member->value);
 
 		// Prepare the iterator for the next element.
-		++scope.nextObjectMember;
+		++scope.next_object_member;
 	}
 
 	//! @brief Push an array element on the parser stack.
 	//! @param t_index The index of the array element.
-	void OpenArrayElementValue(std::size_t t_index)
+	void open_array_element_value(std::size_t t_index)
 	{
-		auto& scope = stack.back();
+		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsArray())
 		{
-			throw LogicError{ "km::serialization::JsonInputArchive cannot access element of Array because the current value is not an Array." };
+			throw logic_error{ "km::serialization::json_input_archive cannot access element of Array because the current value is not an Array." };
 		}
 
 		if (scope.value.Size() <= t_index)
 		{
-			throw LogicError{ "km::serialization::JsonInputArchive cannot access element of Array because the index is out of bounds." };
+			throw logic_error{ "km::serialization::json_input_archive cannot access element of Array because the index is out of bounds." };
 		}
 
 		stack.push_back(scope.value.Begin()[t_index]);
@@ -363,261 +369,261 @@ struct JsonInputArchive::State
 
 	//! @brief Remove the current value from the parser stack.
 	//! The value's parent will become the new current value.
-	void CloseValue()
+	void close_value()
 	{
 		stack.pop_back();
 	}
 };
 
-JsonInputArchive::JsonInputArchive(IStream& t_inputStream) :
-	IArchive{ ECapability::Input },
-	m_pState{}
+json_input_archive::json_input_archive(stream& t_input_stream) :
+	archive{ capability::input },
+	m_state{}
 {
-	std::unique_ptr<State> pState{ new State{} };
+	std::unique_ptr<struct state> state{ new (struct state){} };
 
 	// The stream must be an input stream.
-	if (!t_inputStream.IsInput())
+	if (!t_input_stream.is_input())
 	{
-		throw LogicError{ "km::serialization::JsonInputArchive requires an input stream." };
+		throw logic_error{ "km::serialization::json_input_archive requires an input stream." };
 	}
 
 	// We need to feed the entire JSON string to the parser.
-	if (t_inputStream.IsMappable())
+	if (t_input_stream.is_mappable())
 	{
 		// Map the entire stream into memory and read it.
-		detail_JsonInputArchive::MapStream stream{ t_inputStream };
-		pState->document.ParseStream(stream);
+		detail_json_input_archive::_rapidjson_map_stream stream{ t_input_stream };
+		state->document.ParseStream(stream);
 	}
 	else
 	{
-		detail_JsonInputArchive::Stream stream{ t_inputStream };
-		pState->document.ParseStream(stream);
+		detail_json_input_archive::_rapidjson_read_stream stream{ t_input_stream };
+		state->document.ParseStream(stream);
 	}
 
 	// The document value is the root scope.
-	pState->stack.push_back(pState->document);
-	m_pState = std::move(pState);
+	state->stack.push_back(state->document);
+	m_state = std::move(state);
 }
 
-JsonInputArchive::JsonInputArchive(JsonInputArchive&&) noexcept = default;
+json_input_archive::json_input_archive(json_input_archive&&) noexcept = default;
 
-JsonInputArchive::~JsonInputArchive() = default;
+json_input_archive::~json_input_archive() = default;
 
-bool JsonInputArchive::Process(void* t_pObject, TypeId t_typeId)
+bool json_input_archive::process(void* t_object, type_id t_type_id)
 {
-	if ((m_pState == nullptr) || m_pState->stack.empty())
+	if ((m_state == nullptr) || m_state->stack.empty())
 	{
-		throw LogicError{ "km::serialization::JsonInputArchive internal state is corrupted." };
+		throw logic_error{ "km::serialization::json_input_archive internal state is corrupted." };
 	}
 
-	if (t_typeId == TypeId::Of<signed int>())
+	if (t_type_id == type_id::of<signed int>())
 	{
-		*reinterpret_cast<signed int*>(t_pObject) = static_cast<signed int>(m_pState->ParseSignedIntegerNumber());
+		*reinterpret_cast<signed int*>(t_object) = static_cast<signed int>(m_state->parse_signed_integer_number());
 	}
-	else if (t_typeId == TypeId::Of<signed char>())
+	else if (t_type_id == type_id::of<signed char>())
 	{
-		*reinterpret_cast<signed char*>(t_pObject) = static_cast<signed char>(m_pState->ParseSignedIntegerNumber());
+		*reinterpret_cast<signed char*>(t_object) = static_cast<signed char>(m_state->parse_signed_integer_number());
 	}
-	else if (t_typeId == TypeId::Of<signed short int>())
+	else if (t_type_id == type_id::of<signed short int>())
 	{
-		*reinterpret_cast<signed short int*>(t_pObject) = static_cast<signed short int>(m_pState->ParseSignedIntegerNumber());
+		*reinterpret_cast<signed short int*>(t_object) = static_cast<signed short int>(m_state->parse_signed_integer_number());
 	}
-	else if (t_typeId == TypeId::Of<signed long int>())
+	else if (t_type_id == type_id::of<signed long int>())
 	{
-		*reinterpret_cast<signed long int*>(t_pObject) = static_cast<signed long int>(m_pState->ParseSignedIntegerNumber());
+		*reinterpret_cast<signed long int*>(t_object) = static_cast<signed long int>(m_state->parse_signed_integer_number());
 	}
-	else if (t_typeId == TypeId::Of<signed long long int>())
+	else if (t_type_id == type_id::of<signed long long int>())
 	{
-		*reinterpret_cast<signed long long int*>(t_pObject) = static_cast<signed long long int>(m_pState->ParseSignedIntegerNumber());
+		*reinterpret_cast<signed long long int*>(t_object) = static_cast<signed long long int>(m_state->parse_signed_integer_number());
 	}
-	else if (t_typeId == TypeId::Of<unsigned int>())
+	else if (t_type_id == type_id::of<unsigned int>())
 	{
-		*reinterpret_cast<unsigned int*>(t_pObject) = static_cast<unsigned int>(m_pState->ParseUnsignedIntegerNumber());
+		*reinterpret_cast<unsigned int*>(t_object) = static_cast<unsigned int>(m_state->parse_unsigned_integer_number());
 	}
-	else if (t_typeId == TypeId::Of<unsigned char>())
+	else if (t_type_id == type_id::of<unsigned char>())
 	{
-		*reinterpret_cast<unsigned char*>(t_pObject) = static_cast<unsigned char>(m_pState->ParseUnsignedIntegerNumber());
+		*reinterpret_cast<unsigned char*>(t_object) = static_cast<unsigned char>(m_state->parse_unsigned_integer_number());
 	}
-	else if (t_typeId == TypeId::Of<unsigned short int>())
+	else if (t_type_id == type_id::of<unsigned short int>())
 	{
-		*reinterpret_cast<unsigned short int*>(t_pObject) = static_cast<unsigned short int>(m_pState->ParseUnsignedIntegerNumber());
+		*reinterpret_cast<unsigned short int*>(t_object) = static_cast<unsigned short int>(m_state->parse_unsigned_integer_number());
 	}
-	else if (t_typeId == TypeId::Of<unsigned long int>())
+	else if (t_type_id == type_id::of<unsigned long int>())
 	{
-		*reinterpret_cast<unsigned long int*>(t_pObject) = static_cast<unsigned long int>(m_pState->ParseUnsignedIntegerNumber());
+		*reinterpret_cast<unsigned long int*>(t_object) = static_cast<unsigned long int>(m_state->parse_unsigned_integer_number());
 	}
-	else if (t_typeId == TypeId::Of<unsigned long long int>())
+	else if (t_type_id == type_id::of<unsigned long long int>())
 	{
-		*reinterpret_cast<unsigned long long int*>(t_pObject) = static_cast<unsigned long long int>(m_pState->ParseUnsignedIntegerNumber());
+		*reinterpret_cast<unsigned long long int*>(t_object) = static_cast<unsigned long long int>(m_state->parse_unsigned_integer_number());
 	}
-	else if (t_typeId == TypeId::Of<float>())
+	else if (t_type_id == type_id::of<float>())
 	{
-		*reinterpret_cast<float*>(t_pObject) = static_cast<float>(m_pState->ParseFloatingPointNumber());
+		*reinterpret_cast<float*>(t_object) = static_cast<float>(m_state->parse_floating_point_number());
 	}
-	else if (t_typeId == TypeId::Of<double>())
+	else if (t_type_id == type_id::of<double>())
 	{
-		*reinterpret_cast<double*>(t_pObject) = m_pState->ParseFloatingPointNumber();
+		*reinterpret_cast<double*>(t_object) = m_state->parse_floating_point_number();
 	}
-	else if (t_typeId == TypeId::Of<long double>())
+	else if (t_type_id == type_id::of<long double>())
 	{
-		*reinterpret_cast<long double*>(t_pObject) = static_cast<long double>(m_pState->ParseFloatingPointNumber());
+		*reinterpret_cast<long double*>(t_object) = static_cast<long double>(m_state->parse_floating_point_number());
 	}
-	else if (t_typeId == TypeId::Of<bool>())
+	else if (t_type_id == type_id::of<bool>())
 	{
-		*reinterpret_cast<bool*>(t_pObject) = m_pState->ParseBoolean();
+		*reinterpret_cast<bool*>(t_object) = m_state->parse_boolean();
 	}
-	else if (t_typeId == TypeId::Of<char>())
+	else if (t_type_id == type_id::of<char>())
 	{
-		std::string const string = m_pState->ParseString<char>();
-		if (string.size() != 1)
+		std::string const string_value = m_state->parse_string<char>();
+		if (string_value.size() != 1)
 		{
-			throw RuntimeError{ "km::serialization::JsonInputArchive failed to parse value because the found String doesn't contain a single char." };
+			throw runtime_error{ "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
 		}
 
-		*reinterpret_cast<char*>(t_pObject) = string[0];
+		*reinterpret_cast<char*>(t_object) = string_value[0];
 	}
-	else if (t_typeId == TypeId::Of<wchar_t>())
+	else if (t_type_id == type_id::of<wchar_t>())
 	{
-		std::wstring const string = m_pState->ParseString<wchar_t>();
-		if (string.size() != 1)
+		std::wstring const string_value = m_state->parse_string<wchar_t>();
+		if (string_value.size() != 1)
 		{
-			throw RuntimeError{ "km::serialization::JsonInputArchive failed to parse value because the found String doesn't contain a single char." };
+			throw runtime_error{ "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
 		}
 
-		*reinterpret_cast<wchar_t*>(t_pObject) = string[0];
+		*reinterpret_cast<wchar_t*>(t_object) = string_value[0];
 	}
 #if KM_HAS_CHAR8
-	else if (t_typeId == TypeId::Of<char8_t>())
+	else if (t_type_id == type_id::of<char8_t>())
 	{
-		std::u8string const string = m_pState->ParseString<char8_t>();
-		if (string.size() != 1)
+		std::u8string const string_value = m_state->parse_string<char8_t>();
+		if (string_value.size() != 1)
 		{
-			throw RuntimeError{ "km::serialization::JsonInputArchive failed to parse value because the found String doesn't contain a single char." };
+			throw runtime_error{ "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
 		}
 
-		*reinterpret_cast<char8_t*>(t_pObject) = string[0];
+		*reinterpret_cast<char8_t*>(t_object) = string_value[0];
 	}
 #endif
-	else if (t_typeId == TypeId::Of<char16_t>())
+	else if (t_type_id == type_id::of<char16_t>())
 	{
-		std::u16string const string = m_pState->ParseString<char16_t>();
-		if (string.size() != 1)
+		std::u16string const string_value = m_state->parse_string<char16_t>();
+		if (string_value.size() != 1)
 		{
-			throw RuntimeError{ "km::serialization::JsonInputArchive failed to parse value because the found String doesn't contain a single char." };
+			throw runtime_error{ "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
 		}
 
-		*reinterpret_cast<char16_t*>(t_pObject) = string[0];
+		*reinterpret_cast<char16_t*>(t_object) = string_value[0];
 	}
-	else if (t_typeId == TypeId::Of<char32_t>())
+	else if (t_type_id == type_id::of<char32_t>())
 	{
-		std::u32string const string = m_pState->ParseString<char32_t>();
-		if (string.size() != 1)
+		std::u32string const string_value = m_state->parse_string<char32_t>();
+		if (string_value.size() != 1)
 		{
-			throw RuntimeError{ "km::serialization::JsonInputArchive failed to parse value because the found String doesn't contain a single char." };
+			throw runtime_error{ "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
 		}
 
-		*reinterpret_cast<char32_t*>(t_pObject) = string[0];
+		*reinterpret_cast<char32_t*>(t_object) = string_value[0];
 	}
-	else if (t_typeId == TypeId::Of<std::byte>())
+	else if (t_type_id == type_id::of<std::byte>())
 	{
-		*reinterpret_cast<std::byte*>(t_pObject) = static_cast<std::byte>(m_pState->ParseUnsignedIntegerNumber());
+		*reinterpret_cast<std::byte*>(t_object) = static_cast<std::byte>(m_state->parse_unsigned_integer_number());
 	}
-	else if (t_typeId == TypeId::Of<IString>())
+	else if (t_type_id == type_id::of<string>())
 	{
-		auto& string = *reinterpret_cast<IString*>(t_pObject);
-		std::basic_string<IString::Char> const inputString = m_pState->ParseString<IString::Char>();
-		if (string.IncludeSize())
+		auto& string_interface = *reinterpret_cast<string*>(t_object);
+		std::basic_string<string::char_t> const string_value = m_state->parse_string<string::char_t>();
+		if (string_interface.include_size())
 		{
-			string.Resize(inputString.size());
+			string_interface.resize(string_value.size());
 		}
-		::memcpy(string.GetData(), inputString.data(), std::min(string.GetSize(), inputString.size()));
+		::memcpy(string_interface.get_data(), string_value.data(), std::min(string_interface.get_size(), string_value.size()));
 	}
-	else if (t_typeId == TypeId::Of<IWString>())
+	else if (t_type_id == type_id::of<wstring>())
 	{
-		auto& string = *reinterpret_cast<IWString*>(t_pObject);
-		std::basic_string<IWString::Char> const inputString = m_pState->ParseString<IWString::Char>();
-		if (string.IncludeSize())
+		auto& string_interface = *reinterpret_cast<wstring*>(t_object);
+		std::basic_string<wstring::char_t> const string_value = m_state->parse_string<wstring::char_t>();
+		if (string_interface.include_size())
 		{
-			string.Resize(inputString.size());
+			string_interface.resize(string_value.size());
 		}
-		::memcpy(string.GetData(), inputString.data(), std::min(string.GetSize(), inputString.size()));
+		::memcpy(string_interface.get_data(), string_value.data(), std::min(string_interface.get_size(), string_value.size()));
 	}
 #if KM_HAS_CHAR8
-	else if (t_typeId == TypeId::Of<IU8String>())
+	else if (t_type_id == type_id::of<u8string>())
 	{
-		auto& string = *reinterpret_cast<IU8String*>(t_pObject);
-		std::basic_string<IU8String::Char> const inputString = m_pState->ParseString<IU8String::Char>();
-		if (string.IncludeSize())
+		auto& string_interface = *reinterpret_cast<u8string*>(t_object);
+		std::basic_string<u8string::char_t> const string_value = m_state->parse_string<u8string::char_t>();
+		if (string_interface.include_size())
 		{
-			string.Resize(inputString.size());
+			string_interface.resize(string_value.size());
 		}
-		::memcpy(string.GetData(), inputString.data(), std::min(string.GetSize(), inputString.size()));
+		::memcpy(string_interface.get_data(), string_value.data(), std::min(string_interface.get_size(), string_value.size()));
 	}
 #endif
-	else if (t_typeId == TypeId::Of<IU16String>())
+	else if (t_type_id == type_id::of<u16string>())
 	{
-		auto& string = *reinterpret_cast<IU16String*>(t_pObject);
-		std::basic_string<IU16String::Char> const inputString = m_pState->ParseString<IU16String::Char>();
-		if (string.IncludeSize())
+		auto& string_interface = *reinterpret_cast<u16string*>(t_object);
+		std::basic_string<u16string::char_t> const string_value = m_state->parse_string<u16string::char_t>();
+		if (string_interface.include_size())
 		{
-			string.Resize(inputString.size());
+			string_interface.resize(string_value.size());
 		}
-		::memcpy(string.GetData(), inputString.data(), std::min(string.GetSize(), inputString.size()));
+		::memcpy(string_interface.get_data(), string_value.data(), std::min(string_interface.get_size(), string_value.size()));
 	}
-	else if (t_typeId == TypeId::Of<IU32String>())
+	else if (t_type_id == type_id::of<u32string>())
 	{
-		auto& string = *reinterpret_cast<IU32String*>(t_pObject);
-		std::basic_string<IU32String::Char> const inputString = m_pState->ParseString<IU32String::Char>();
-		if (string.IncludeSize())
+		auto& string_interface = *reinterpret_cast<u32string*>(t_object);
+		std::basic_string<u32string::char_t> const string_value = m_state->parse_string<u32string::char_t>();
+		if (string_interface.include_size())
 		{
-			string.Resize(inputString.size());
+			string_interface.resize(string_value.size());
 		}
-		::memcpy(string.GetData(), inputString.data(), std::min(string.GetSize(), inputString.size()));
+		::memcpy(string_interface.get_data(), string_value.data(), std::min(string_interface.get_size(), string_value.size()));
 	}
-	else if (t_typeId == TypeId::Of<IContainer>())
+	else if (t_type_id == type_id::of<container>())
 	{
-		auto& container = *reinterpret_cast<IContainer*>(t_pObject);
-		if (container.IncludeSize())
+		auto& container_interface = *reinterpret_cast<container*>(t_object);
+		if (container_interface.include_size())
 		{
-			container.Resize(m_pState->ParseArraySize());
+			container_interface.resize(m_state->parse_array_size());
 		}
 
-		std::size_t const size = container.GetSize();
+		std::size_t const size = container_interface.get_size();
 		for (std::size_t i = 0; i < size; ++i)
 		{
-			m_pState->OpenArrayElementValue(i);
-			container.SerializeNextElement(*this);
-			m_pState->CloseValue();
+			m_state->open_array_element_value(i);
+			container_interface.serialize_next_element(*this);
+			m_state->close_value();
 		}
 	}
-	else if (t_typeId == TypeId::Of<IBlob>())
+	else if (t_type_id == type_id::of<blob>())
 	{
-		auto& blob = *reinterpret_cast<IBlob*>(t_pObject);
+		auto& blob_interface = *reinterpret_cast<blob*>(t_object);
 
 		// Get the data as Base64-encoded string.
-		std::string const base64Data = m_pState->ParseString<char>();
-		ConstStringView base64DataView = toConstStringView(base64Data);
-		if (!base64DataView.StartsWith(json_archive_constants::kBase64BlobPrefix))
+		std::string const base64_data = m_state->parse_string<char>();
+		const_string_view base64_data_view = to_const_string_view(base64_data);
+		if (!base64_data_view.starts_with(json_archive_constants::base64_blob_prefix))
 		{
-			throw RuntimeError{ "km::serialization::JsonInputArchive failed to decode blob data; unknown format." };
+			throw runtime_error{ "km::serialization::json_input_archive failed to decode blob data; unknown format." };
 		}
-		base64DataView = base64DataView.SubString(json_archive_constants::kBase64BlobPrefix.GetLength());
+		base64_data_view = base64_data_view.substring(json_archive_constants::base64_blob_prefix.get_length());
 
 		// Compute the decoded size.
-		std::size_t const decodedDataLength = base64DecodedLength(base64DataView);
-		if (decodedDataLength == std::numeric_limits<std::size_t>::max())
+		std::size_t const decoded_length = base64_decoded_length(base64_data_view);
+		if (decoded_length == std::numeric_limits<std::size_t>::max())
 		{
-			throw RuntimeError{ "km::serialization::JsonInputArchive failed to decode blob data; invalid Base64 data." };
+			throw runtime_error{ "km::serialization::json_input_archive failed to decode blob data; invalid base64 data." };
 		}
-		if (blob.IncludeSize())
+		if (blob_interface.include_size())
 		{
-			blob.Resize(decodedDataLength);
+			blob_interface.resize(decoded_length);
 		}
 
 		// Decode the data.
-		if (!fromBase64(base64DataView, { blob.GetData(), blob.GetSize() }))
+		if (!from_base64(base64_data_view, { blob_interface.get_data(), blob_interface.get_size() }))
 		{
-			throw RuntimeError{ "km::serialization::JsonInputArchive failed to decode blob data; invalid Base64 data." };
+			throw runtime_error{ "km::serialization::json_input_archive failed to decode blob data; invalid base64 data." };
 		}
 	}
 	else
@@ -630,23 +636,24 @@ bool JsonInputArchive::Process(void* t_pObject, TypeId t_typeId)
 	return true;
 }
 
-void JsonInputArchive::EnterSection(char const* t_szName)
+void json_input_archive::enter_section(char const* t_name)
 {
-	if ((m_pState == nullptr) || m_pState->stack.empty())
+	if ((m_state == nullptr) || m_state->stack.empty())
 	{
-		throw LogicError{ "km::serialization::JsonInputArchive internal state is corrupted." };
+		throw logic_error{ "km::serialization::json_input_archive internal state is corrupted." };
 	}
 
-	m_pState->OpenObjectMemberValue(t_szName);
+	m_state->open_object_member_value(t_name);
 }
 
-void JsonInputArchive::ExitSection()
+void json_input_archive::exit_section()
 {
-	if ((m_pState == nullptr) || m_pState->stack.empty())
+	if ((m_state == nullptr) || m_state->stack.empty())
 	{
-		throw LogicError{ "km::serialization::JsonInputArchive internal state is corrupted." };
+		throw logic_error{ "km::serialization::json_input_archive internal state is corrupted." };
 	}
 
-	m_pState->CloseValue();
+	m_state->close_value();
 }
+
 }

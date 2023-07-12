@@ -6,195 +6,197 @@
 
 #include "streams/buffer_view_stream.h"
 
+// km.common
+#include <km/format_string.h>
+#include <km/math_utils.h>
+#include <km/span_utils.h>
+
 #include "error.h"
 #include "streams/common.h"
 
-// KM.Common
-#include <KM/FormatString.h>
-#include <KM/MathUtils.h>
-#include <KM/SpanUtils.h>
-
 namespace km::serialization
 {
-BufferViewStream::BufferViewStream(Span<std::byte> t_buffer) noexcept :
-	IStream{ ECapability::Input | ECapability::Output | ECapability::Seek | ECapability::Map },
+
+buffer_view_stream::buffer_view_stream(span<std::byte> t_buffer) noexcept :
+	stream{ capability::input | capability::output | capability::seek | capability::map },
 	m_buffer{ t_buffer },
 	m_cursor{}
 {
 }
 
-Span<std::byte> BufferViewStream::GetBuffer() const noexcept
+span<std::byte> buffer_view_stream::get_buffer() const noexcept
 {
 	return m_buffer;
 }
 
-void BufferViewStream::SetBuffer(Span<std::byte> t_buffer) noexcept
+void buffer_view_stream::set_buffer(span<std::byte> t_buffer) noexcept
 {
 	m_buffer = t_buffer;
-	m_cursor = std::min(m_cursor, m_buffer.GetSize());
+	m_cursor = std::min(m_cursor, m_buffer.get_size());
 }
 
-std::size_t BufferViewStream::Read(Span<std::byte> t_buffer) noexcept
+std::size_t buffer_view_stream::read(span<std::byte> t_buffer) noexcept
 {
-	std::size_t const dataRead = std::min(m_buffer.GetSize() - m_cursor, t_buffer.GetSize());
-	if (dataRead == 0)
+	std::size_t const data_read = std::min(m_buffer.get_size() - m_cursor, t_buffer.get_size());
+	if (data_read == 0)
 	{
 		return 0;
 	}
 
-	::memcpy(t_buffer.GetData(), m_buffer.GetData() + m_cursor, dataRead);
+	::memcpy(t_buffer.get_data(), m_buffer.get_data() + m_cursor, data_read);
 	// There's no risk of overflow here.
-	m_cursor += dataRead;
-	return dataRead;
+	m_cursor += data_read;
+	return data_read;
 }
 
-std::size_t BufferViewStream::Write(Span<std::byte const> t_buffer) noexcept
+std::size_t buffer_view_stream::write(span<std::byte const> t_buffer) noexcept
 {
 	// Don't write past the end of the buffer.
-	std::size_t const newCursor = std::min(sumNoOverflow(m_cursor, t_buffer.GetSize()), m_buffer.GetSize());
-	std::size_t const dataWritten = newCursor - m_cursor;
-	if (dataWritten == 0)
+	std::size_t const new_cursor = std::min(sum_no_overflow(m_cursor, t_buffer.get_size()), m_buffer.get_size());
+	std::size_t const data_written = new_cursor - m_cursor;
+	if (data_written == 0)
 	{
 		return 0;
 	}
 
-	::memcpy(m_buffer.GetData() + m_cursor, t_buffer.GetData(), dataWritten);
-	m_cursor += dataWritten;
-	return dataWritten;
+	::memcpy(m_buffer.get_data() + m_cursor, t_buffer.get_data(), data_written);
+	m_cursor += data_written;
+	return data_written;
 }
 
-std::size_t BufferViewStream::Tell() const noexcept
+std::size_t buffer_view_stream::tell() const noexcept
 {
 	return m_cursor;
 }
 
-std::size_t BufferViewStream::Seek(std::ptrdiff_t t_offset, ESeekMode t_mode)
+std::size_t buffer_view_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
 {
 	switch (t_mode)
 	{
-	case ESeekMode::Offset:
+	case seek_mode::offset:
 		m_cursor = streams_utils::sum(m_cursor, t_offset);
 		break;
 
-	case ESeekMode::Start:
+	case seek_mode::start:
 		m_cursor = streams_utils::sum(0, t_offset);
 		break;
 
-	case ESeekMode::End:
-		m_cursor = streams_utils::sum(m_buffer.GetSize(), t_offset);
+	case seek_mode::end:
+		m_cursor = streams_utils::sum(m_buffer.get_size(), t_offset);
 		break;
 
 	default:
-		throw LogicError{ formatString("km::serialization::BufferViewStream received invalid ESeekMode value (%d).", static_cast<int>(t_mode)) };
+		throw logic_error{ format_string("km::serialization::buffer_view_stream received invalid seek_mode value (%d).", static_cast<int>(t_mode)) };
 	}
 
 	// Don't move the cursor past the end of the buffer.
-	m_cursor = std::min(m_cursor, m_buffer.GetSize());
+	m_cursor = std::min(m_cursor, m_buffer.get_size());
 	return m_cursor;
 }
 
-Span<std::byte> BufferViewStream::Map(std::size_t t_offset, std::size_t t_length) noexcept
+span<std::byte> buffer_view_stream::map(std::size_t t_offset, std::size_t t_length) noexcept
 {
 	// Don't map data past the end of the buffer.
-	std::size_t const mapEndOffset = std::min(sumNoOverflow(t_offset, t_length), m_buffer.GetSize());
-	t_length = mapEndOffset - t_offset;
+	std::size_t const map_end_offset = std::min(sum_no_overflow(t_offset, t_length), m_buffer.get_size());
+	t_length = map_end_offset - t_offset;
 	if (t_length == 0)
 	{
 		return {};
 	}
 
-	return { m_buffer.GetData() + t_offset, t_length };
+	return { m_buffer.get_data() + t_offset, t_length };
 }
 
-Span<std::byte const> BufferViewStream::MapReadOnly(std::size_t t_offset, std::size_t t_length) noexcept
+span<std::byte const> buffer_view_stream::map_read_only(std::size_t t_offset, std::size_t t_length) noexcept
 {
-	return Map(t_offset, t_length);
+	return map(t_offset, t_length);
 }
 
-bool BufferViewStream::Unmap(Span<std::byte const> /*t_buffer*/) noexcept
+bool buffer_view_stream::unmap(span<std::byte const> /*t_buffer*/) noexcept
 {
 	// Nothing to do.
 	return true;
 }
 
-ConstBufferViewStream::ConstBufferViewStream(Span<std::byte const> t_buffer) noexcept :
-	IStream{ ECapability::Input | ECapability::Seek | ECapability::Map },
+const_buffer_view_stream::const_buffer_view_stream(span<std::byte const> t_buffer) noexcept :
+	stream{ capability::input | capability::seek | capability::map },
 	m_buffer{ t_buffer },
 	m_cursor{}
 {
 }
 
-Span<std::byte const> ConstBufferViewStream::GetBuffer() const noexcept
+span<std::byte const> const_buffer_view_stream::get_buffer() const noexcept
 {
 	return m_buffer;
 }
 
-void ConstBufferViewStream::SetBuffer(Span<std::byte const> t_buffer) noexcept
+void const_buffer_view_stream::set_buffer(span<std::byte const> t_buffer) noexcept
 {
 	m_buffer = t_buffer;
-	m_cursor = std::min(m_cursor, m_buffer.GetSize());
+	m_cursor = std::min(m_cursor, m_buffer.get_size());
 }
 
-std::size_t ConstBufferViewStream::Read(Span<std::byte> t_buffer) noexcept
+std::size_t const_buffer_view_stream::read(span<std::byte> t_buffer) noexcept
 {
-	std::size_t const dataRead = std::min(m_buffer.GetSize() - m_cursor, t_buffer.GetSize());
-	if (dataRead == 0)
+	std::size_t const data_read = std::min(m_buffer.get_size() - m_cursor, t_buffer.get_size());
+	if (data_read == 0)
 	{
 		return 0;
 	}
 
-	::memcpy(t_buffer.GetData(), m_buffer.GetData() + m_cursor, dataRead);
+	::memcpy(t_buffer.get_data(), m_buffer.get_data() + m_cursor, data_read);
 	// There's no risk of overflow here.
-	m_cursor += dataRead;
-	return dataRead;
+	m_cursor += data_read;
+	return data_read;
 }
 
-std::size_t ConstBufferViewStream::Tell() const noexcept
+std::size_t const_buffer_view_stream::tell() const noexcept
 {
 	return m_cursor;
 }
 
-std::size_t ConstBufferViewStream::Seek(std::ptrdiff_t t_offset, ESeekMode t_mode)
+std::size_t const_buffer_view_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
 {
 	switch (t_mode)
 	{
-	case ESeekMode::Offset:
+	case seek_mode::offset:
 		m_cursor = streams_utils::sum(m_cursor, t_offset);
 		break;
 
-	case ESeekMode::Start:
+	case seek_mode::start:
 		m_cursor = streams_utils::sum(0, t_offset);
 		break;
 
-	case ESeekMode::End:
-		m_cursor = streams_utils::sum(m_buffer.GetSize(), t_offset);
+	case seek_mode::end:
+		m_cursor = streams_utils::sum(m_buffer.get_size(), t_offset);
 		break;
 
 	default:
-		throw LogicError{ formatString("km::serialization::ConstBufferViewStream received invalid ESeekMode value (%d).", static_cast<int>(t_mode)) };
+		throw logic_error{ format_string("km::serialization::const_buffer_view_stream received invalid seek_mode value (%d).", static_cast<int>(t_mode)) };
 	}
 
 	// Don't move the cursor past the end of the buffer.
-	m_cursor = std::min(m_cursor, m_buffer.GetSize());
+	m_cursor = std::min(m_cursor, m_buffer.get_size());
 	return m_cursor;
 }
 
-Span<std::byte const> ConstBufferViewStream::MapReadOnly(std::size_t t_offset, std::size_t t_length) noexcept
+span<std::byte const> const_buffer_view_stream::map_read_only(std::size_t t_offset, std::size_t t_length) noexcept
 {
 	// Don't map data past the end of the buffer.
-	std::size_t const mapEndOffset = std::min(sumNoOverflow(t_offset, t_length), m_buffer.GetSize());
-	t_length = mapEndOffset - t_offset;
+	std::size_t const map_end_offset = std::min(sum_no_overflow(t_offset, t_length), m_buffer.get_size());
+	t_length = map_end_offset - t_offset;
 	if (t_length == 0)
 	{
 		return {};
 	}
 
-	return { m_buffer.GetData() + t_offset, t_length };
+	return { m_buffer.get_data() + t_offset, t_length };
 }
 
-bool ConstBufferViewStream::Unmap(Span<std::byte const> /*t_buffer*/) noexcept
+bool const_buffer_view_stream::unmap(span<std::byte const> /*t_buffer*/) noexcept
 {
 	// Nothing to do.
 	return true;
 }
+
 }

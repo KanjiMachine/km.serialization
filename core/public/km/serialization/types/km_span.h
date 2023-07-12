@@ -1,45 +1,47 @@
 //!
 //! @file   km/serialization/types/km_span.h
 //! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for km::Span.
+//! @brief  Non-intrusive serialization function for km::span.
 //!
 
 #pragma once
 
-// KM.Common
-#include <KM/Span.h>
+// km.common
+#include <km/span.h>
 
 namespace km::serialization
 {
-struct IArchive;
+class archive;
 }
 
 namespace km::serialization
 {
-template<typename TElement>
-void serialize(IArchive& t_archive, Span<TElement>& t_object);
 
-//! @brief Create a decorator object that serializes a km::Span omitting size information.
+template<typename T>
+void serialize(archive& t_archive, span<T>& t_object);
+
+//! @brief Create a decorator object that serializes a km::span omitting size information.
 //! This is useful in case the size of the container is stored in a different way or not stored at all, making this information redundant.
 //! @param t_object The span to serialize without size information.
-//! @return An implementation-defined decorator object that must be passed to IArchive::operator().
-template<typename TElement>
-auto omitSize(Span<TElement>& t_object) noexcept;
+//! @return An implementation-defined decorator object that must be passed to archive::operator().
+template<typename T>
+auto without_size(span<T>& t_object) noexcept;
 
-//! @brief Create a decorator object that serializes a const km::Span omitting size information.
+//! @brief Create a decorator object that serializes a const km::span omitting size information.
 //! This is useful in case the size of the container is stored in a different way or not stored at all, making this information redundant.
 //! @param t_object The span to serialize without size information.
-//! @return An implementation-defined decorator object that must be passed to IArchive::operator().
-template<typename TElement>
-auto omitSize(Span<TElement> const& t_object) noexcept;
+//! @return An implementation-defined decorator object that must be passed to archive::operator().
+template<typename T>
+auto without_size(span<T> const& t_object) noexcept;
 
-//! @brief Create a decorator object that serializes a temporary km::Span omitting size information.
+//! @brief Create a decorator object that serializes a temporary km::span omitting size information.
 //! This is useful in case the size of the container is stored in a different way or not stored at all, making this information redundant.
 //! The returned decorator refers to the temporary object passed as argument, so don't store it in a local variable.
 //! @param t_object The span to serialize without size information.
-//! @return An implementation-defined decorator object that must be passed immediately to IArchive::operator().
-template<typename TElement>
-auto omitSize(Span<TElement>&& t_object) noexcept;
+//! @return An implementation-defined decorator object that must be passed immediately to archive::operator().
+template<typename T>
+auto without_size(span<T>&& t_object) noexcept;
+
 }
 
 #include "km_span.inl"

@@ -8,23 +8,23 @@
 
 #include "error.h"
 
-// KM.Common
-#include <KM/Platform.h>
-
 // C++
 #include <cstddef>
 
+// km.common
+#include <km/platform.h>
+
 namespace km::serialization
 {
-struct IArchive;
+class archive;
 }
 
 //! @brief Define an existing type as primitive serializable.
 //! Primitive serializable types don't provide a custom serialization function and are expected to be handled directly by archives.
-//! This macro defines the type as serializable for the purpose of IArchive, and it must be used only in the global namespace.
+//! This macro must be used only in the global namespace.
 //! @param T_TYPE The type to define as primitive serializable; incomplete types are allowed.
 #define KM_SERIALIZATION_PRIMITIVE_TYPE(T_TYPE) \
-	namespace km::serialization { inline void serialize(IArchive&, T_TYPE&) { throw LogicError{ "Primitive type '" #T_TYPE "' is not handled by the archive." }; } }
+	namespace km::serialization { inline void serialize(archive&, T_TYPE&) { throw logic_error{ "Primitive type '" #T_TYPE "' is not handled by the archive." }; } }
 
 KM_SERIALIZATION_PRIMITIVE_TYPE(signed int)
 KM_SERIALIZATION_PRIMITIVE_TYPE(signed char)

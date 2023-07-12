@@ -8,124 +8,128 @@
 
 #include "block.h"
 
+// C++
+#include <type_traits>
+
+// km.common
+#include <km/format_string.h>
+#include <km/string_view.h>
+
+// km.type_id
+#include <km/type_id.h>
+
 #include "container.h"
 #include "../archive.h"
 #include "../error_helpers.h"
 
-// KM.Common
-#include <KM/FormatString.h>
-#include <KM/StringView.h>
-
-// KM.TypeId
-#include <KM/TypeId.h>
-
-// C++
-#include <type_traits>
-
 namespace km::serialization
 {
-namespace detail_serialization
+
+namespace detail_block
 {
-template<typename TElement, bool KIsConst>
-class BlockAsContainer : public IContainer
+
+template<typename T, bool IsConst>
+class _container_impl : public container
 {
 public:
-	using Type = IBlock<TElement>;
-	using Element = std::conditional_t<KIsConst, TElement const, TElement>;
-
-private:
-	static Element* GetData(Type& t_block) noexcept
-	{
-		if constexpr (KIsConst)
-		{
-			return t_block.GetConstData();
-		}
-		else
-		{
-			return t_block.GetData();
-		}
-	}
+	using type = block<T>;
+	using element = std::conditional_t<IsConst, T const, T>;
 
 public:
-	explicit BlockAsContainer(Type& t_block, std::bool_constant<KIsConst>) noexcept :
-		IContainer{ EFeature::IncludeSize * t_block.IncludeSize() },
+	explicit _container_impl(type& t_block, std::bool_constant<IsConst>) noexcept :
+		container{ feature::include_size * t_block.include_size() },
 		m_block{ t_block },
-		m_pData{ GetData(t_block) },
-		m_size{ t_block.GetSize() },
+		m_data{ get_data(t_block) },
+		m_size{ t_block.get_size() },
 		m_index{ 0 }
 	{
 	}
 
-	// IContainer
-	virtual std::size_t GetSize() const noexcept override
+	// container
+	virtual std::size_t get_size() const noexcept override
 	{
 		return m_size;
 	}
 
-	virtual void Resize(std::size_t t_newSize) override
+	virtual void resize(std::size_t t_new_size) override
 	{
-		m_block.Resize(t_newSize);
+		m_block.resize(t_new_size);
 		// The data block might have been reallocated; refresh the cached pointer.
-		m_pData = GetData(m_block);
-		m_size = t_newSize;
+		m_data = get_data(m_block);
+		m_size = t_new_size;
 	}
 
-	virtual void SerializeNextElement(IArchive& t_archive) override
+	virtual void serialize_next_element(archive& t_archive) override
 	{
 		if (m_index >= m_size)
 		{
-			throw error_helpers::tooManyElements<Type>(m_size);
+			throw error_helpers::too_many_elements<type>(m_size);
 		}
 
-		t_archive(m_pData[m_index++]);
+		t_archive(m_data[m_index++]);
 	}
-	// ~IContainer
+	// ~container
 
 private:
-	Type& m_block;
-	Element* m_pData;
+	static element* get_data(type& t_block) noexcept
+	{
+		if constexpr (IsConst)
+		{
+			return t_block.get_const_data();
+		}
+		else
+		{
+			return t_block.get_data();
+		}
+	}
+
+private:
+	type& m_block;
+	element* m_data;
 	std::size_t m_size;
 	std::size_t m_index;
 };
+
 }
 
-template<typename TElement>
-IBlock<TElement>::IBlock(Features t_features) noexcept :
+template<typename T>
+block<T>::block(features t_features) noexcept :
 	m_features{ t_features }
 {
 }
 
-template<typename TElement>
-IBlock<TElement>::~IBlock() noexcept
+template<typename T>
+block<T>::~block() noexcept
 {
 }
 
-template<typename TElement>
-bool IBlock<TElement>::IncludeSize() const noexcept
+template<typename T>
+bool block<T>::include_size() const noexcept
 {
-	return m_features & EFeature::IncludeSize;
+	return m_features & feature::include_size;
 }
 
-template<typename TElement>
-TElement const* IBlock<TElement>::GetData() const noexcept
+template<typename T>
+T const* block<T>::get_data() const noexcept
 {
-	return GetConstData();
+	return get_const_data();
 }
 
-template<typename TElement>
-void serialize(IArchive& t_archive, IBlock<TElement>& t_block)
+template<typename T>
+void serialize(archive& t_archive, block<T>& t_block)
 {
-	if (t_block.GetData())
+	if (t_block.get_data())
 	{
-		t_archive(detail_serialization::BlockAsContainer{ t_block, std::false_type{} });
+		t_archive(detail_block::_container_impl{ t_block, std::false_type{} });
 	}
 	else
 	{
 		// This data block is read-only.
-		t_archive(detail_serialization::BlockAsContainer{ t_block, std::true_type{} });
+		t_archive(detail_block::_container_impl{ t_block, std::true_type{} });
 	}
 }
+
 }
 
-template<typename TElement, bool KIsConst>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::BlockAsContainer<TElement, KIsConst>), (km::serialization::IContainer))
+template<typename T, bool IsConst>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_block::_container_impl<T, IsConst>), (km::serialization::container))

@@ -10,27 +10,29 @@
 
 namespace km::serialization
 {
-inline IContainer::IContainer(Features t_features) noexcept :
+
+inline container::container(features t_features) noexcept :
 	m_features{ t_features }
 {
 }
 
-inline IContainer::~IContainer() noexcept
+inline container::~container() noexcept
 {
 }
 
-inline bool IContainer::IncludeSize() const noexcept
+inline bool container::include_size() const noexcept
 {
-	return m_features & EFeature::IncludeSize;
+	return m_features & feature::include_size;
 }
 
-inline bool IContainer::IsHeterogeneous() const noexcept
+inline bool container::is_heterogeneous() const noexcept
 {
-	return m_features & EFeature::Heterogeneous;
+	return m_features & feature::heterogeneous;
 }
 
-inline bool IContainer::IsKeyBased() const noexcept
+inline bool container::is_key_based() const noexcept
 {
-	return m_features & EFeature::KeyBased;
+	return m_features & feature::key_based;
 }
+
 }

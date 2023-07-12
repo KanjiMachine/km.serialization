@@ -8,48 +8,50 @@
 
 #include "section.h"
 
-#include "archive.h"
+// km.common
+#include <km/constexpr_utils.h>
 
-// KM.Common
-#include <KM/ConstexprUtils.h>
+#include "archive.h"
 
 namespace km::serialization
 {
-inline Section::Section(IArchive& t_archive, char const* t_szKey) :
-	m_pArchive{},
-	m_exceptionsCount{}
+
+inline section::section(archive& t_archive, char const* t_key) :
+	m_archive{},
+	m_exceptions_count{}
 {
 	// No section calls for raw archives.
-	if (!t_archive.IsRaw() && t_szKey && t_szKey[0])
+	if (!t_archive.is_raw() && t_key && t_key[0])
 	{
-		t_archive.EnterSection(t_szKey);
+		t_archive.enter_section(t_key);
 		// Remember that we created a section.
-		m_pArchive = &t_archive;
+		m_archive = &t_archive;
 		// Remember the current uncaught exceptions count, to detect if an exception has been thrown by the serialization code.
-		m_exceptionsCount = std::uncaught_exceptions();
+		m_exceptions_count = std::uncaught_exceptions();
 	}
 }
 
-inline Section::Section(Section&& t_other) noexcept :
-	m_pArchive{ km::exchange(t_other.m_pArchive, nullptr) },
-	m_exceptionsCount{ km::exchange(t_other.m_exceptionsCount, 0) }
+inline section::section(section&& t_other) noexcept :
+	m_archive{ km::exchange(t_other.m_archive, nullptr) },
+	m_exceptions_count{ km::exchange(t_other.m_exceptions_count, 0) }
 {
 }
 
-inline Section::~Section() noexcept(false)
+inline section::~section() noexcept(false)
 {
-	// ExitSection() might throw; if the enclosed logic threw an exception, then don't call it to avoid a potential unpleasant program termination.
+	// exit_section() might throw; if the enclosed logic threw an exception, then don't call it to avoid a potential unpleasant program termination.
 	// The serialization logic is unrecoverable at this point.
-	if (m_pArchive && (m_exceptionsCount == std::uncaught_exceptions()))
+	if (m_archive && (m_exceptions_count == std::uncaught_exceptions()))
 	{
 		// Close the section we created previously.
-		m_pArchive->ExitSection();
+		m_archive->exit_section();
 	}
 }
 
-inline Section& Section::operator=(Section t_other) noexcept
+inline section& section::operator=(section t_other) noexcept
 {
-	m_pArchive = km::exchange(t_other.m_pArchive, nullptr);
+	m_archive = km::exchange(t_other.m_archive, nullptr);
 	return *this;
 }
+
 }

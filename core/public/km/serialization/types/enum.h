@@ -6,12 +6,6 @@
 
 #pragma once
 
-// KM.Common
-#include <KM/StringView.h>
-
-// KM.TypeId
-#include <KM/TypeId.h>
-
 // C++
 #include <cstddef>
 #include <memory>
@@ -20,14 +14,20 @@
 #include <unordered_set>
 #include <vector>
 
+// km.common
+#include <km/string_view.h>
+
+// km.type_id
+#include <km/type_id.h>
+
 namespace km::serialization
 {
-struct IArchive;
+class archive;
 }
 
 //! @brief Begin an enumerator declaration block for a specific enum type.
 //! The block can contain any number of KM_SERIALIZATION_ENUMERATOR() calls, and MUST be closed by KM_SERIALIZATION_ENUMERATION_END()
-//! The enumerator declaration block registers an enumerator provider for the enum type with a priority of km::serialization::kDefaultEnumProviderPriority.
+//! The enumerator declaration block registers an enumerator provider for the enum type with a priority of km::serialization::default_enum_provider_priority.
 //! @param T_ENUM_TYPE The enum type.
 //! @see KM_SERIALIZATION_ENUMERATOR()
 //! @see KM_SERIALIZATION_ENUMERATION_END()
@@ -48,115 +48,119 @@ struct IArchive;
 
 namespace km::serialization
 {
+
 //! @brief The priority used by enum providers registered with KM_SERIALIZATION_ENUMERATION_BEGIN().
-static constexpr std::size_t kDefaultEnumProviderPriority = 1;
+static constexpr std::size_t default_enum_provider_priority = 1;
 
 //! @brief Struct describing an enumerator.
-struct EnumeratorInfo
+struct enumerator_info
 {
 	//! @brief The value of the enumerator; it points to a value of the enumerator's type.
-	void const* pValue = nullptr;
+	void const* value = nullptr;
+
 	//! @brief The name of the enumerator; it must be a valid C identifier.
-	ConstStringView name;
+	const_string_view name;
 
 	//! @brief Check if this object contains valid information.
 	//! In order to be valid, the pointer must be valid and the name must be a valid C identifier.
 	//! @return true if it's valid; false otherwise.
-	KM_SERIALIZATION_API bool IsValid() const;
+	KM_SERIALIZATION_API bool is_valid() const;
 };
 
 //! @brief Interface for enumerator providers.
 //! It provides information about registered enumerators for a specific enum type.
-struct IEnumeratorProvider
+class enumerator_provider
 {
-	virtual ~IEnumeratorProvider() noexcept;
+public:
+	virtual ~enumerator_provider() noexcept {}
 
 	//! @brief Get the number of registered enumerators.
 	//! @return The number of registered enumerators.
-	virtual std::size_t GetEnumeratorsCount() const noexcept = 0;
+	virtual std::size_t get_enumerators_count() const noexcept = 0;
 
 	//! @brief Get information about a specific registered enumerator.
 	//! @param t_index The index of the enumerator info to get.
 	//! @return A valid enumerator info on success; an invalid info otherwise.
-	virtual EnumeratorInfo GetEnumeratorInfo(std::size_t t_index) const noexcept = 0;
+	virtual enumerator_info get_enumerator_info(std::size_t t_index) const noexcept = 0;
 };
 
-//! @brief Base non-templated class used by EnumeratorProviderProxy.
+//! @brief Base non-templated class used by enumerator_provider_proxy.
 //! It provides shared functionality.
-class EnumeratorProviderProxyFeatures
+class _enumerator_provider_proxy_features
 {
 protected:
-	EnumeratorProviderProxyFeatures() noexcept;
+	_enumerator_provider_proxy_features() noexcept {}
 
 	//! @brief Get the enumerator provider for the given enumeration type.
-	//! @param t_enumTypeId The type ID of the enumeration type.
+	//! @param t_enum_type_id The type ID of the enumeration type.
 	//! @return A pointer to the corresponding enumerator provider on success; nullptr otherwise.
-	KM_SERIALIZATION_API IEnumeratorProvider const* QueryProvider(TypeId t_enumTypeId) noexcept;
+	KM_SERIALIZATION_API enumerator_provider const* query_provider(type_id t_enum_type_id) noexcept;
 };
 
 //! @brief Proxy class that provides a safe typed API to interact with enumerator providers.
 //! @tparam T The enum type.
 template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
-class EnumeratorProviderProxy : protected EnumeratorProviderProxyFeatures
+class enumerator_provider_proxy : protected _enumerator_provider_proxy_features
 {
 public:
-	EnumeratorProviderProxy() noexcept;
+	enumerator_provider_proxy() noexcept;
 
 	//! @brief Get the enumerator name from its value.
 	//! @param t_value The enumerator value to map.
 	//! @return The corresponding name if t_value is a registered enumerator; an empty string otherwise.
-	ConstStringView ValueToName(T t_value) const noexcept;
+	const_string_view value_to_name(T t_value) const noexcept;
 
 	//! @brief Get the enumerator value from its name.
 	//! @param t_name The enumerator name to map.
 	//! @return An optional containing the corresponding value if t_name is a registered enumerator; an empty optional otherwise.
-	std::optional<T> NameToValue(ConstStringView t_name) const noexcept;
+	std::optional<T> name_to_value(const_string_view t_name) const noexcept;
 
 	//! @brief Split a bitmask enum value into its enumerators.
 	//! @param t_value The bitmask enum value to parse; the processed bits will be unset.
 	//! @return A vector containing the recognized enumerators, starting from the last registered one to the first.
-	std::vector<ConstStringView> ValueToNames(T& t_value) const;
+	std::vector<const_string_view> value_to_names(T& t_value) const;
 
 	//! @brief Parse a list of enumerator names corresponding to bit flags and convert them to the corresponding enum value.
 	//! @param t_names The list of enumerator names to parse, as an unordered set (for fast lookup); recognized enumerators will be removed from the set.
 	//! @return The combination of the parsed enumerators as a value of the enum type.
-	T NamesToValue(std::unordered_set<ConstStringView>& t_names) const;
+	T names_to_value(std::unordered_set<const_string_view>& t_names) const;
 
 private:
-	IEnumeratorProvider const* m_pProvider;
+	enumerator_provider const* m_provider;
 };
 
 //! @brief Class that encapsulates the registration of an enumerator provider for a specific enum type.
-class EnumeratorProviderRegistration
+class enumerator_provider_registration
 {
 public:
 	//! @brief Register a provider for an enum type.
 	//! @tparam T The type for which the provider will be registered.
-	//! @param t_pProvider The provider instance to register.
+	//! @param t_provider The provider instance to register.
 	//! @param t_priority The priority associated with the registration; if an existing registration with same or higher priority exists, then the registration will fail.
 	template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
-	EnumeratorProviderRegistration(traits::type_identity<T>, std::unique_ptr<IEnumeratorProvider> t_pProvider, std::size_t t_priority);
+	enumerator_provider_registration(traits::type_identity<T>, std::unique_ptr<enumerator_provider> t_provider, std::size_t t_priority);
 
 	//! @brief Unregister the provider if previously registered.
-	KM_SERIALIZATION_API ~EnumeratorProviderRegistration();
+	KM_SERIALIZATION_API ~enumerator_provider_registration();
 
 private:
 	//! @brief Register a provider for an enum type.
-	//! @param t_enumTypeId The ID of the enum type.
-	//! @param t_pProvider The provider instance to register.
+	//! @param t_enum_type_id The ID of the enum type.
+	//! @param t_provider The provider instance to register.
 	//! @param t_priority The priority associated with the registration; if an existing registration with same or higher priority exists, then the registration will fail.
-	KM_SERIALIZATION_API EnumeratorProviderRegistration(TypeId t_enumTypeId, std::unique_ptr<IEnumeratorProvider> t_pServer, std::size_t t_priority);
+	KM_SERIALIZATION_API enumerator_provider_registration(type_id t_enum_type_id, std::unique_ptr<enumerator_provider> t_provider, std::size_t t_priority);
 
 private:
-	TypeId m_enumTypeId;
+	type_id m_enum_type_id;
 	std::size_t m_priority;
 };
 
 template<typename T, typename = std::enable_if_t<std::conjunction_v<std::is_enum<T>, std::negation<std::is_same<T, std::byte>>>>>
-void save(IArchive& t_archive, T const& t_enumObject);
+void save(archive& t_archive, T const& t_enum_object);
 
 template<typename T, typename = std::enable_if_t<std::conjunction_v<std::is_enum<T>, std::negation<std::is_same<T, std::byte>>>>>
-void restore(IArchive& t_archive, T& t_enumObject);
+void restore(archive& t_archive, T& t_enum_object);
+
 }
 
 #include "enum.inl"

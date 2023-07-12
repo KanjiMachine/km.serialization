@@ -12,18 +12,20 @@
 
 namespace km::serialization
 {
-void serialize(IArchive& t_archive, IVersionedData& t_object)
+
+void serialize(archive& t_archive, versioned_data& t_object)
 {
 	// Serialize version information.
 	{
-		Section const versionSection{ t_archive, "Version" };
-		t_object.SerializeVersion(t_archive);
+		section const version_section{ t_archive, "version" };
+		t_object.serialize_version(t_archive);
 	}
 
 	// Serialize the actual data.
 	{
-		Section const dataSection{ t_archive, "Data" };
-		t_object.SerializeData(t_archive);
+		section const data_section{ t_archive, "data" };
+		t_object.serialize_data(t_archive);
 	}
 }
+
 }

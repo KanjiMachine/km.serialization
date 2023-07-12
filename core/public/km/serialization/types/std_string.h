@@ -11,13 +11,13 @@
 
 namespace km::serialization
 {
-struct IArchive;
+class archive;
 }
 
 namespace km::serialization
 {
-template<typename TChar, typename TCharTraits, typename TAllocator>
-void serialize(IArchive& t_archive, std::basic_string<TChar, TCharTraits, TAllocator>& t_object);
+template<typename T, typename Traits, typename Allocator>
+void serialize(archive& t_archive, std::basic_string<T, Traits, Allocator>& t_object);
 }
 
 #include "std_string.inl"

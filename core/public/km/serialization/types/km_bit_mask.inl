@@ -8,182 +8,184 @@
 
 #include "km_bit_mask.h"
 
-#include "enum.h"
-#include "std_string.h"
-#include "../archive.h"
-#include "../error.h"
-
-// KM.Common
-#include <KM/FormatString.h>
-#include <KM/NumberToString.h>
-#include <KM/StringViewUtils.h>
-
-// KM.TypeId
-#include <KM/TypeId.h>
-
 // C++
 #include <charconv>
 #include <numeric>
 #include <string>
 
+// km.common
+#include <km/format_string.h>
+#include <km/number_to_string.h>
+#include <km/string_view_utils.h>
+
+// km.type_id
+#include <km/type_id.h>
+
+#include "enum.h"
+#include "std_string.h"
+#include "../archive.h"
+#include "../error.h"
+
 namespace km::serialization
 {
-namespace detail_serialization
+
+namespace detail_km_bit_mask
 {
-static constexpr ConstStringView kBitMaskEnumeratorSeparatorOutput = " | "_sv;
-static constexpr ConstStringView kBitMaskEnumeratorSeparatorInput = trim(kBitMaskEnumeratorSeparatorOutput);
+constexpr const_string_view _bit_mask_enumerator_separator_output = " | "_sv;
+constexpr const_string_view _bit_mask_enumerator_separator_input = _bit_mask_enumerator_separator_output.trim();
 }
 
-template<typename TEnum>
-void save(IArchive& t_archive, BitMask<TEnum> const& t_object)
+template<typename T>
+void save(archive& t_archive, bit_mask<T> const& t_object)
 {
-	if (t_archive.IsRaw())
+	if (t_archive.is_raw())
 	{
 		// For raw archives, serialize the underlying value.
-		t_archive(static_cast<std::underlying_type_t<TEnum>>(t_object));
+		t_archive(static_cast<std::underlying_type_t<T>>(t_object));
 	}
 	else
 	{
-		using UnderlyingType = detail_serialization::CorrectedUnderlyingType<TEnum>;
+		using underlying_type = detail_enum::corrected_underlying_type_t<T>;
 
 		// Convert the bitmask to a string obtained by concatenating all the enumerators that make the bitmask's value.
-		auto value = static_cast<TEnum>(t_object);
+		auto value = static_cast<T>(t_object);
 
-		EnumeratorProviderProxy<TEnum> const provider;
-		std::vector<ConstStringView> const enumerators = provider.ValueToNames(value);
-		std::size_t totalLength = std::accumulate(
+		enumerator_provider_proxy<T> const provider;
+		std::vector<const_string_view> const enumerators = provider.value_to_names(value);
+		std::size_t total_length = std::accumulate(
 			enumerators.cbegin(),
 			enumerators.cend(),
 			std::size_t{},
-			[](std::size_t t_acc, ConstStringView const& t_enumerator)
+			[](std::size_t t_acc, const_string_view const& t_enumerator)
 			{
-				return t_acc + t_enumerator.GetLength() + detail_serialization::kBitMaskEnumeratorSeparatorOutput.GetLength();
+				return t_acc + t_enumerator.get_length() + detail_km_bit_mask::_bit_mask_enumerator_separator_output.get_length();
 			});
 
 		// If there are unprocessed bits, we will write them as a single numeric value at the end.
-		bool const processUnparsedBits = enumerators.empty() || (value != TEnum{});
+		bool const process_unparsed_bits = enumerators.empty() || (value != T{});
 		// The unprocessed bits will be written out as a single hexadecimal number (+2 for the '0x' prefix).
-		constexpr std::size_t kUnprocessedBitsStringLength = 2 + (euclideanDiv(sizeof(UnderlyingType) * CHAR_BIT, std::size_t(4)) + (euclideanMod(sizeof(UnderlyingType) * CHAR_BIT, std::size_t(4)) > 0 ? 1 : 0));
-		if (processUnparsedBits)
+		constexpr std::size_t unprocessed_bits_string_length = 2 + (euclidean_div(sizeof(underlying_type) * CHAR_BIT, std::size_t(4)) + (euclidean_mod(sizeof(underlying_type) * CHAR_BIT, std::size_t(4)) > 0 ? 1 : 0));
+		if (process_unparsed_bits)
 		{
-			totalLength += detail_serialization::kBitMaskEnumeratorSeparatorOutput.GetLength() + kUnprocessedBitsStringLength;
+			total_length += detail_km_bit_mask::_bit_mask_enumerator_separator_output.get_length() + unprocessed_bits_string_length;
 		}
 
-		if (totalLength > 0)
+		if (total_length > 0)
 		{
 			// Remove the extra separator we added.
-			totalLength -= detail_serialization::kBitMaskEnumeratorSeparatorOutput.GetLength();
+			total_length -= detail_km_bit_mask::_bit_mask_enumerator_separator_output.get_length();
 		}
 
-		std::string stringValue;
-		stringValue.reserve(totalLength);
+		std::string string_value;
+		string_value.reserve(total_length);
 		if (!enumerators.empty())
 		{
 			std::size_t i = enumerators.size() - 1;
-			ConstStringView const& enumerator = enumerators[i];
-			stringValue.append(enumerator.GetData(), enumerator.GetLength());
+			const_string_view const& enumerator = enumerators[i];
+			string_value.append(enumerator.get_data(), enumerator.get_length());
 			for (; i > 0;)
 			{
 				--i;
-				ConstStringView const& current = enumerators[i];
-				stringValue.append(detail_serialization::kBitMaskEnumeratorSeparatorOutput.GetData(), detail_serialization::kBitMaskEnumeratorSeparatorOutput.GetLength());
-				stringValue.append(current.GetData(), current.GetLength());
+				const_string_view const& current = enumerators[i];
+				string_value.append(detail_km_bit_mask::_bit_mask_enumerator_separator_output.get_data(), detail_km_bit_mask::_bit_mask_enumerator_separator_output.get_length());
+				string_value.append(current.get_data(), current.get_length());
 			}
 		}
 
-		if (processUnparsedBits)
+		if (process_unparsed_bits)
 		{
-			if (!stringValue.empty())
+			if (!string_value.empty())
 			{
-				stringValue.append(detail_serialization::kBitMaskEnumeratorSeparatorOutput.GetData(), detail_serialization::kBitMaskEnumeratorSeparatorOutput.GetLength());
+				string_value.append(detail_km_bit_mask::_bit_mask_enumerator_separator_output.get_data(), detail_km_bit_mask::_bit_mask_enumerator_separator_output.get_length());
 			}
 
-			std::size_t const offset = stringValue.size();
-			stringValue.resize(totalLength);
+			std::size_t const offset = string_value.size();
+			string_value.resize(total_length);
 
-			StringView stringView{ stringValue.data() + offset, kUnprocessedBitsStringLength };
-			if (!numberToString<ENumberToStringFormat::Hex>(stringView, detail_serialization::toCorrectedUnderlyingValue(value)))
+			string_view string_value_view{ string_value.data() + offset, unprocessed_bits_string_length };
+			if (!number_to_string<number_to_string_format::hex>(string_value_view, detail_enum::to_corrected_underlying_value(value)))
 			{
 				// Conversion failed.
-				ConstStringView const typeName = TypeId::Of<BitMask<TEnum>>().ToString();
-				throw RuntimeError{
-					formatString(
-						"Failed to convert value of bitmask type '" KM_FMT_STRINGVIEW "' to string; the underlying value '%lld' could not be converted to string.",
-						KM_FMTARG_STRINGVIEW(typeName),
+				const_string_view const bit_mask_type_name = type_id::of<bit_mask<T>>().to_string();
+				throw runtime_error{
+					format_string(
+						"Failed to convert value of bitmask type '" KM_FMT_STRING_VIEW "' to string; the underlying value '%lld' could not be converted to string.",
+						KM_FMTARG_STRING_VIEW(bit_mask_type_name),
 						static_cast<long long>(value)
 					)
 				};
 			}
 
 			// Make the string match the size of the actual data.
-			stringValue.resize(offset + stringView.GetLength());
+			string_value.resize(offset + string_value_view.get_length());
 		}
 
-		t_archive(stringValue);
+		t_archive(string_value);
 	}
 }
 
-template<typename TEnum>
-void restore(IArchive& t_archive, BitMask<TEnum>& t_object)
+template<typename T>
+void restore(archive& t_archive, bit_mask<T>& t_object)
 {
-	if (t_archive.IsRaw())
+	if (t_archive.is_raw())
 	{
 		// For raw archives, serialize the underlying value.
-		auto value = static_cast<std::underlying_type_t<TEnum>>(t_object);
+		auto value = static_cast<std::underlying_type_t<T>>(t_object);
 		t_archive(value);
-		t_object = static_cast<TEnum>(value);
+		t_object = static_cast<T>(value);
 	}
 	else
 	{
-		using UnderlyingType = detail_serialization::CorrectedUnderlyingType<TEnum>;
+		using underlying_type = detail_enum::corrected_underlying_type_t<T>;
 
 		// Parse the bitmask string and convert it to the corresponding value.
-		std::string stringValue;
-		t_archive(stringValue);
+		std::string string_value;
+		t_archive(string_value);
 
 		// Tokenize the string using the bitmask enumerator separator.
-		std::unordered_set<ConstStringView> enumerators;
-		std::size_t currentOffset = 0;
-		std::size_t const stringLength = stringValue.length();
-		while (currentOffset < stringLength)
+		std::unordered_set<const_string_view> enumerators;
+		std::size_t current_offset = 0;
+		std::size_t const string_length = string_value.length();
+		while (current_offset < string_length)
 		{
-			std::size_t nextOffset = stringValue.find(detail_serialization::kBitMaskEnumeratorSeparatorInput.GetData(), currentOffset, detail_serialization::kBitMaskEnumeratorSeparatorInput.GetLength());
-			if (nextOffset == std::string::npos)
+			std::size_t next_offset = string_value.find(detail_km_bit_mask::_bit_mask_enumerator_separator_input.get_data(), current_offset, detail_km_bit_mask::_bit_mask_enumerator_separator_input.get_length());
+			if (next_offset == std::string::npos)
 			{
-				nextOffset = stringLength;
+				next_offset = string_length;
 			}
-			enumerators.emplace(trim(ConstStringView{ stringValue.data() + currentOffset, nextOffset - currentOffset }));
-			currentOffset = nextOffset + detail_serialization::kBitMaskEnumeratorSeparatorInput.GetSize();
+			enumerators.emplace(trim(const_string_view{ string_value.data() + current_offset, next_offset - current_offset }));
+			current_offset = next_offset + detail_km_bit_mask::_bit_mask_enumerator_separator_input.get_size();
 		}
 
-		EnumeratorProviderProxy<TEnum> const provider;
-		TEnum value = provider.NamesToValue(enumerators);
+		enumerator_provider_proxy<T> const provider;
+		T value = provider.names_to_value(enumerators);
 
 		// If there are enumerators that haven't been processed, then try to parse them as numbers.
-		for (ConstStringView unprocessedEnumerator : enumerators)
+		for (const_string_view unprocessed_enumerator : enumerators)
 		{
 			// The string is not an enumerator name; treat it as the underlying value.
-			UnderlyingType parsedValue{};
-			if (!stringToNumber(unprocessedEnumerator, parsedValue))
+			underlying_type parsed_value{};
+			if (!string_to_number(unprocessed_enumerator, parsed_value))
 			{
 				// Parsing failed.
-				ConstStringView const trimmedValue = trim(stringValue);
-				ConstStringView const typeName = TypeId::Of<BitMask<TEnum>>().ToString();
-				throw RuntimeError{
-					formatString(
-						"Failed to parse flag string '" KM_FMT_STRINGVIEW "' for bitmask type '" KM_FMT_STRINGVIEW "'; the enumerator '" KM_FMT_STRINGVIEW "' is not recognized.",
-						KM_FMTARG_STRINGVIEW(trimmedValue),
-						KM_FMTARG_STRINGVIEW(typeName),
-						KM_FMTARG_STRINGVIEW(unprocessedEnumerator)
+				const_string_view const trimmed_value = trim(string_value);
+				const_string_view const bit_mask_type_name = type_id::of<bit_mask<T>>().to_string();
+				throw runtime_error{
+					format_string(
+						"Failed to parse flag string '" KM_FMT_STRING_VIEW "' for bitmask type '" KM_FMT_STRING_VIEW "'; the enumerator '" KM_FMT_STRING_VIEW "' is not recognized.",
+						KM_FMTARG_STRING_VIEW(trimmed_value),
+						KM_FMTARG_STRING_VIEW(bit_mask_type_name),
+						KM_FMTARG_STRING_VIEW(unprocessed_enumerator)
 					)
 				};
 			}
 
 			// Combine it with the previous results.
-			value = static_cast<TEnum>(detail_serialization::toCorrectedUnderlyingValue(value) | parsedValue);
+			value = static_cast<T>(detail_enum::to_corrected_underlying_value(value) | parsed_value);
 		}
 
 		t_object = value;
 	}
 }
+
 }

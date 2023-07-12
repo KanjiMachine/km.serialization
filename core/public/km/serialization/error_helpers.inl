@@ -8,198 +8,197 @@
 
 #include "error_helpers.h"
 
-// KM.Common
-#include <KM/FormatString.h>
+// km.common
+#include <km/format_string.h>
 
-// KM.TypeId
-#include <KM/TypeId.h>
+// km.type_id
+#include <km/type_id.h>
 
 namespace km::serialization::error_helpers
 {
-template<typename TContainer>
-RuntimeError tooManyElements(std::size_t t_availableSize)
-{
-	ConstStringView const containerTypeName = TypeId::Of<TContainer>().ToString();
-	return RuntimeError{
-		formatString(
-			"Attempting to serialize more elements than available (%zu) in the container of type '" KM_FMT_STRINGVIEW "'.",
-			t_availableSize,
-			KM_FMTARG_STRINGVIEW(containerTypeName)
-		)
-	};
-}
 
-template<typename TContainer>
-RuntimeError duplicateElement()
+template<typename T>
+runtime_error too_many_elements(std::size_t t_available_size)
 {
-	// Insertion failed.
-	ConstStringView const containerTypeName = TypeId::Of<TContainer>().ToString();
-	return RuntimeError{
-		formatString(
-			"Cannot insert duplicate element in a container of type '" KM_FMT_STRINGVIEW "'.",
-			KM_FMTARG_STRINGVIEW(containerTypeName)
-		)
-	};
-}
-
-template<typename TContainer>
-RuntimeError duplicateKey()
-{
-	// Insertion failed.
-	ConstStringView const containerTypeName = TypeId::Of<TContainer>().ToString();
-	return RuntimeError{
-		formatString(
-			"Cannot insert duplicate key in a container of type '" KM_FMT_STRINGVIEW "'.",
-			KM_FMTARG_STRINGVIEW(containerTypeName)
+	const_string_view const type_name = type_id::of<T>().to_string();
+	return runtime_error{
+		format_string(
+			"Attempting to serialize more elements than available (%zu) in the container of type '" KM_FMT_STRING_VIEW "'.",
+			t_available_size,
+			KM_FMTARG_STRING_VIEW(type_name)
 		)
 	};
 }
 
 template<typename T>
-LogicError cannotRestoreConstObject(char const* t_szKey)
+runtime_error duplicate_element()
 {
-	ConstStringView const typeName = TypeId::Of<T>().ToString();
-	if (t_szKey && t_szKey[0])
+	const_string_view const type_name = type_id::of<T>().to_string();
+	return runtime_error{
+		format_string(
+			"Cannot insert duplicate element in a container of type '" KM_FMT_STRING_VIEW "'.",
+			KM_FMTARG_STRING_VIEW(type_name)
+		)
+	};
+}
+
+template<typename T>
+runtime_error duplicate_key()
+{
+	const_string_view const type_name = type_id::of<T>().to_string();
+	return runtime_error{
+		format_string(
+			"Cannot insert duplicate key in a container of type '" KM_FMT_STRING_VIEW "'.",
+			KM_FMTARG_STRING_VIEW(type_name)
+		)
+	};
+}
+
+template<typename T>
+logic_error cannot_restore_const_object(char const* t_key)
+{
+	const_string_view const type_name = type_id::of<T>().to_string();
+	if (t_key && t_key[0])
 	{
-		return LogicError{
-			formatString(
-				"Object '%s' of type '" KM_FMT_STRINGVIEW "' cannot be restored because it's const.",
-				t_szKey,
-				KM_FMTARG_STRINGVIEW(typeName)
+		return logic_error{
+			format_string(
+				"Object '%s' of type '" KM_FMT_STRING_VIEW "' cannot be restored because it's const.",
+				t_key,
+				KM_FMTARG_STRING_VIEW(type_name)
 			)
 		};
 	}
 	else
 	{
-		return LogicError{
-			formatString(
-				"Object of type '" KM_FMT_STRINGVIEW "' cannot be restored because it's const.",
-				KM_FMTARG_STRINGVIEW(typeName)
+		return logic_error{
+			format_string(
+				"Object of type '" KM_FMT_STRING_VIEW "' cannot be restored because it's const.",
+				KM_FMTARG_STRING_VIEW(type_name)
 			)
 		};
 	}
 }
 
-template<typename TResizeable>
-LogicError cannotResize()
-
+template<typename T>
+logic_error cannot_resize()
 {
-	ConstStringView const resizeableTypeName = TypeId::Of<TResizeable>().ToString();
-	return LogicError{
-		formatString(
-			"Object of type '" KM_FMT_STRINGVIEW "' cannot be resized.",
-			KM_FMTARG_STRINGVIEW(resizeableTypeName)
+	const_string_view const type_name = type_id::of<T>().to_string();
+	return logic_error{
+		format_string(
+			"Object of type '" KM_FMT_STRING_VIEW "' cannot be resized.",
+			KM_FMTARG_STRING_VIEW(type_name)
 		)
 	};
 }
 
-template<typename TResizeable>
-LogicError instanceCannotBeResized()
+template<typename T>
+logic_error instance_cannot_be_resized()
 {
-	ConstStringView const resizeableTypeName = TypeId::Of<TResizeable>().ToString();
-	return LogicError{
-		formatString(
-			"This instance of type '" KM_FMT_STRINGVIEW "' cannot be resized.",
-			KM_FMTARG_STRINGVIEW(resizeableTypeName)
+	const_string_view const type_name = type_id::of<T>().to_string();
+	return logic_error{
+		format_string(
+			"This instance of type '" KM_FMT_STRING_VIEW "' cannot be resized.",
+			KM_FMTARG_STRING_VIEW(type_name)
 		)
 	};
 }
 
-template<typename TContainer, typename TElement>
-LogicError missingContainerElementFactoryContext()
+template<typename Container, typename Element>
+logic_error missing_container_element_factory_context()
 {
-	ConstStringView const containerTypeName = TypeId::Of<TContainer>().ToString();
-	ConstStringView const elementTypeName = TypeId::Of<TElement>().ToString();
-	return LogicError{
-		formatString(
-			"Cannot restore a container of type '" KM_FMT_STRINGVIEW "' without a factory context for element type '" KM_FMT_STRINGVIEW "'.",
-			KM_FMTARG_STRINGVIEW(containerTypeName),
-			KM_FMTARG_STRINGVIEW(elementTypeName)
+	const_string_view const container_type_name = type_id::of<Container>().to_string();
+	const_string_view const element_type_name = type_id::of<Element>().to_string();
+	return logic_error{
+		format_string(
+			"Cannot restore a container of type '" KM_FMT_STRING_VIEW "' without a factory context for element type '" KM_FMT_STRING_VIEW "'.",
+			KM_FMTARG_STRING_VIEW(container_type_name),
+			KM_FMTARG_STRING_VIEW(element_type_name)
 		)
 	};
 }
 
-template<typename TContainer, typename TElement>
-LogicError invalidContainerElementFactoryContext()
+template<typename Container, typename Element>
+logic_error invalid_container_element_factory_context()
 {
-	ConstStringView const containerTypeName = TypeId::Of<TContainer>().ToString();
-	ConstStringView const elementTypeName = TypeId::Of<TElement>().ToString();
-	return LogicError{
-		formatString(
-			"A container of type '" KM_FMT_STRINGVIEW "' requires a valid factory context for element type '" KM_FMT_STRINGVIEW "', but the provided one is invalid.",
-			KM_FMTARG_STRINGVIEW(containerTypeName),
-			KM_FMTARG_STRINGVIEW(elementTypeName)
+	const_string_view const container_type_name = type_id::of<Container>().to_string();
+	const_string_view const element_type_name = type_id::of<Element>().to_string();
+	return logic_error{
+		format_string(
+			"A container of type '" KM_FMT_STRING_VIEW "' requires a valid factory context for element type '" KM_FMT_STRING_VIEW "', but the provided one is invalid.",
+			KM_FMTARG_STRING_VIEW(container_type_name),
+			KM_FMTARG_STRING_VIEW(element_type_name)
 		)
 	};
 }
 
-template<typename TContainer, typename TKey>
-LogicError missingContainerKeyFactoryContext()
+template<typename Container, typename Key>
+logic_error missing_container_key_factory_context()
 {
-	ConstStringView const containerTypeName = TypeId::Of<TContainer>().ToString();
-	ConstStringView const keyTypeName = TypeId::Of<TKey>().ToString();
-	return LogicError{
-		formatString(
-			"Cannot restore a container of type '" KM_FMT_STRINGVIEW "' without a factory context for key type '" KM_FMT_STRINGVIEW "'.",
-			KM_FMTARG_STRINGVIEW(containerTypeName),
-			KM_FMTARG_STRINGVIEW(keyTypeName)
+	const_string_view const container_type_name = type_id::of<Container>().to_string();
+	const_string_view const key_type_name = type_id::of<Key>().to_string();
+	return logic_error{
+		format_string(
+			"Cannot restore a container of type '" KM_FMT_STRING_VIEW "' without a factory context for key type '" KM_FMT_STRING_VIEW "'.",
+			KM_FMTARG_STRING_VIEW(container_type_name),
+			KM_FMTARG_STRING_VIEW(key_type_name)
 		)
 	};
 }
 
-template<typename TContainer, typename TKey>
-LogicError invalidContainerKeyFactoryContext()
+template<typename Container, typename Key>
+logic_error invalid_container_key_factory_context()
 {
-	ConstStringView const containerTypeName = TypeId::Of<TContainer>().ToString();
-	ConstStringView const keyTypeName = TypeId::Of<TKey>().ToString();
-	return LogicError{
-		formatString(
-			"A container of type '" KM_FMT_STRINGVIEW "' requires a valid factory context for key type '" KM_FMT_STRINGVIEW "', but the provided one is invalid.",
-			KM_FMTARG_STRINGVIEW(containerTypeName),
-			KM_FMTARG_STRINGVIEW(keyTypeName)
+	const_string_view const container_type_name = type_id::of<Container>().to_string();
+	const_string_view const key_type_name = type_id::of<Key>().to_string();
+	return logic_error{
+		format_string(
+			"A container of type '" KM_FMT_STRING_VIEW "' requires a valid factory context for key type '" KM_FMT_STRING_VIEW "', but the provided one is invalid.",
+			KM_FMTARG_STRING_VIEW(container_type_name),
+			KM_FMTARG_STRING_VIEW(key_type_name)
 		)
 	};
 }
 
-template<typename TContainer, typename TValue>
-LogicError missingContainerValueFactoryContext()
+template<typename Container, typename Value>
+logic_error missing_container_value_factory_context()
 {
-	ConstStringView const containerTypeName = TypeId::Of<TContainer>().ToString();
-	ConstStringView const valueTypeName = TypeId::Of<TValue>().ToString();
-	return LogicError{
-		formatString(
-			"Cannot restore a container of type '" KM_FMT_STRINGVIEW "' without a factory context for value type '" KM_FMT_STRINGVIEW "'.",
-			KM_FMTARG_STRINGVIEW(containerTypeName),
-			KM_FMTARG_STRINGVIEW(valueTypeName)
+	const_string_view const container_type_name = type_id::of<Container>().to_string();
+	const_string_view const value_type_name = type_id::of<Value>().to_string();
+	return logic_error{
+		format_string(
+			"Cannot restore a container of type '" KM_FMT_STRING_VIEW "' without a factory context for value type '" KM_FMT_STRING_VIEW "'.",
+			KM_FMTARG_STRING_VIEW(container_type_name),
+			KM_FMTARG_STRING_VIEW(value_type_name)
 		)
 	};
 }
 
-template<typename TContainer, typename TValue>
-LogicError invalidContainerValueFactoryContext()
+template<typename Container, typename Value>
+logic_error invalid_container_value_factory_context()
 {
-	ConstStringView const containerTypeName = TypeId::Of<TContainer>().ToString();
-	ConstStringView const valueTypeName = TypeId::Of<TValue>().ToString();
-	return LogicError{
-		formatString(
-			"A container of type '" KM_FMT_STRINGVIEW "' requires a valid factory context for value type '" KM_FMT_STRINGVIEW "', but the provided one is invalid.",
-			KM_FMTARG_STRINGVIEW(containerTypeName),
-			KM_FMTARG_STRINGVIEW(valueTypeName)
+	const_string_view const container_type_name = type_id::of<Container>().to_string();
+	const_string_view const value_type_name = type_id::of<Value>().to_string();
+	return logic_error{
+		format_string(
+			"A container of type '" KM_FMT_STRING_VIEW "' requires a valid factory context for value type '" KM_FMT_STRING_VIEW "', but the provided one is invalid.",
+			KM_FMTARG_STRING_VIEW(container_type_name),
+			KM_FMTARG_STRING_VIEW(value_type_name)
 		)
 	};
 }
 
-template<typename TContainer>
-LogicError wrongSizeOnSave(std::size_t t_actualSize, std::size_t t_expectedSize)
+template<typename T>
+logic_error wrong_size_on_save(std::size_t t_actual_size, std::size_t t_expected_size)
 {
-	ConstStringView const containerTypeName = TypeId::Of<TContainer>().ToString();
-	return LogicError{
-		formatString(
-			"The actual size (%zu) of container of type '" KM_FMT_STRINGVIEW "' doesn't match the expected size (%zu) on save.",
-			t_actualSize,
-			KM_FMTARG_STRINGVIEW(containerTypeName),
-			t_expectedSize
+	const_string_view const type_name = type_id::of<T>().to_string();
+	return logic_error{
+		format_string(
+			"The actual size (%zu) of container of type '" KM_FMT_STRING_VIEW "' doesn't match the expected size (%zu) on save.",
+			t_actual_size,
+			KM_FMTARG_STRING_VIEW(type_name),
+			t_expected_size
 		)
 	};
 }
+
 }

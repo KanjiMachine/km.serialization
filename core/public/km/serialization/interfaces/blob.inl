@@ -8,50 +8,52 @@
 
 #include "blob.h"
 
-#include "../error_helpers.h"
-#include "../primitive_types.h"
-
 // C++
 #include <type_traits>
 
+#include "../error_helpers.h"
+#include "../primitive_types.h"
+
 namespace km::serialization
 {
-namespace detail_serialization
+
+namespace detail_blob
 {
-template<typename TAllocator, bool KIsConst>
-class Blob : public IBlob
+
+template<typename Allocator, bool IsConst>
+class _vector_impl : public blob
 {
 public:
-	using Type = std::conditional_t<KIsConst, std::vector<std::byte, TAllocator> const, std::vector<std::byte, TAllocator>>;
+	using type = std::conditional_t<IsConst, std::vector<std::byte, Allocator> const, std::vector<std::byte, Allocator>>;
 
 public:
-	Blob(Type& t_vector) noexcept :
-		IBlob{ EFeature::IncludeSize },
+	_vector_impl(type& t_vector) noexcept :
+		blob{ feature::include_size },
 		m_vector{ t_vector }
 	{
 	}
 
-	// IBlob
-	virtual std::size_t GetSize() const noexcept override
+	// blob
+	virtual std::size_t get_size() const noexcept override
 	{
 		return m_vector.size();
 	}
 
-	virtual void Resize(std::size_t t_newSize) override
+	virtual void resize(std::size_t t_new_size) override
 	{
-		if constexpr (KIsConst)
+		if constexpr (IsConst)
 		{
-			throw error_helpers::instanceCannotBeResized<Type>();
+			throw error_helpers::instance_cannot_be_resized<type>();
 		}
 		else
 		{
-			m_vector.resize(t_newSize);
+			m_vector.resize(t_new_size);
 		}
 	}
 
-	virtual std::byte* GetData() noexcept override
+	virtual std::byte* get_data() noexcept override
 	{
-		if constexpr (KIsConst)
+		if constexpr (IsConst)
 		{
 			return nullptr;
 		}
@@ -61,94 +63,96 @@ public:
 		}
 	}
 
-	virtual std::byte const* GetConstData() const noexcept override
+	virtual std::byte const* get_const_data() const noexcept override
 	{
 		return m_vector.data();
 	}
-	// ~IBlob
+	// ~blob
 
 private:
-	Type& m_vector;
+	type& m_vector;
 };
 
-template<bool KIsConst>
-class FixedSizeBlob : public IBlob
+template<bool IsConst>
+class _span_impl : public blob
 {
 public:
-	using Type = std::conditional_t<KIsConst, Span<std::byte const>, Span<std::byte>>;
+	using type = std::conditional_t<IsConst, span<std::byte const>, span<std::byte>>;
 
 public:
-	FixedSizeBlob(Type t_span) noexcept :
-		IBlob{ EFeature::None },
+	_span_impl(type t_span) noexcept :
+		blob{ feature::none },
 		m_span{ t_span }
 	{
 	}
 
-	// IBlob
-	virtual std::size_t GetSize() const noexcept override
+	// blob
+	virtual std::size_t get_size() const noexcept override
 	{
-		return m_span.GetSize();
+		return m_span.get_size();
 	}
 
-	virtual void Resize(std::size_t t_newSize) override
+	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannotResize<Type>();
+		throw error_helpers::cannot_resize<type>();
 	}
 
-	virtual std::byte* GetData() noexcept override
+	virtual std::byte* get_data() noexcept override
 	{
-		if constexpr (KIsConst)
+		if constexpr (IsConst)
 		{
 			return nullptr;
 		}
 		else
 		{
-			return m_span.GetData();
+			return m_span.get_data();
 		}
 	}
 
-	virtual std::byte const* GetConstData() const noexcept override
+	virtual std::byte const* get_const_data() const noexcept override
 	{
-		return m_span.GetData();
+		return m_span.get_data();
 	}
-	// ~IBlob
+	// ~blob
 
 private:
-	Type m_span;
+	type m_span;
 };
+
 }
 
-template<typename TAllocator>
-auto blob(std::vector<std::byte, TAllocator>& t_blob) noexcept
+template<typename Allocator>
+auto as_blob(std::vector<std::byte, Allocator>& t_blob) noexcept
 {
-	return detail_serialization::Blob<TAllocator, false>{ t_blob };
+	return detail_blob::_vector_impl<Allocator, false>{ t_blob };
 }
 
-template<typename TAllocator>
-auto blob(std::vector<std::byte, TAllocator>&& t_blob) noexcept
+template<typename Allocator>
+auto as_blob(std::vector<std::byte, Allocator>&& t_blob) noexcept
 {
-	return blob(t_blob);
+	return as_blob(t_blob);
 }
 
-template<typename TAllocator>
-auto constBlob(std::vector<std::byte, TAllocator> const& t_blob) noexcept
+template<typename Allocator>
+auto as_const_blob(std::vector<std::byte, Allocator> const& t_blob) noexcept
 {
-	return detail_serialization::Blob<TAllocator, true>{ t_blob };
+	return detail_blob::_vector_impl<Allocator, true>{ t_blob };
 }
 
-inline auto fixedSizeBlob(Span<std::byte> t_blob) noexcept
+inline auto as_fixed_size_blob(span<std::byte> t_blob) noexcept
 {
-	return detail_serialization::FixedSizeBlob<false>{ t_blob };
+	return detail_blob::_span_impl<false>{ t_blob };
 }
 
-inline auto fixedSizeConstBlob(Span<std::byte const> t_blob) noexcept
+inline auto as_fixed_size_const_blob(span<std::byte const> t_blob) noexcept
 {
-	return detail_serialization::FixedSizeBlob<true>{ t_blob };
-}
+	return detail_blob::_span_impl<true>{ t_blob };
 }
 
-template<typename TAllocator, bool KIsConst>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::Blob<TAllocator, KIsConst>), (km::serialization::IBlob))
+}
 
-template<bool KIsConst>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::FixedSizeBlob<KIsConst>), (km::serialization::IBlob))
+template<typename Allocator, bool IsConst>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_blob::_vector_impl<Allocator, IsConst>), (km::serialization::blob))
+
+template<bool IsConst>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_blob::_span_impl<IsConst>), (km::serialization::blob))

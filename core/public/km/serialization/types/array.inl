@@ -14,93 +14,97 @@
 
 namespace km::serialization
 {
-namespace detail_serialization
+
+namespace detail_array
 {
-template<typename TElement, std::size_t KSize>
-class Array : public IContainer
+
+template<typename T, std::size_t Size>
+class _impl : public container
 {
 public:
-	explicit Array(TElement (&t_container)[KSize], bool t_includeSize) noexcept :
-		IContainer{ EFeature::IncludeSize * t_includeSize },
-		m_pData{ t_container },
-		m_pEnd{ t_container + KSize }
+	explicit _impl(T (&t_container)[Size], bool t_include_size) noexcept :
+		container{ feature::include_size * t_include_size },
+		m_data{ t_container },
+		m_end{ t_container + Size }
 	{
 	}
 
-	explicit Array(TElement* t_pContainer, std::integral_constant<std::size_t, KSize>, bool t_includeSize) noexcept :
-		IContainer{ EFeature::IncludeSize * t_includeSize },
-		m_pData{ t_pContainer },
-		m_pEnd{ t_pContainer + KSize }
+	explicit _impl(T* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size) noexcept :
+		container{ feature::include_size * t_include_size },
+		m_data{ t_container },
+		m_end{ t_container + Size }
 	{
 	}
 
-	// IContainer
-	virtual std::size_t GetSize() const noexcept override
+	// container
+	virtual std::size_t get_size() const noexcept override
 	{
-		return KSize;
+		return Size;
 	}
 
-	virtual void Resize(std::size_t /*t_newSize*/) override
+	virtual void resize(std::size_t /*t_new_size*/) override
 	{
-		throw error_helpers::cannotResize<TElement[KSize]>();
+		throw error_helpers::cannot_resize<T[Size]>();
 	}
 
-	virtual void SerializeNextElement(IArchive& t_archive) override
+	virtual void serialize_next_element(archive& t_archive) override
 	{
-		if (m_pData == m_pEnd)
+		if (m_data == m_end)
 		{
-			throw error_helpers::tooManyElements<TElement[KSize]>(KSize);
+			throw error_helpers::too_many_elements<T[Size]>(Size);
 		}
 
-		t_archive(*(m_pData++));
+		t_archive(*(m_data++));
 	}
-	// ~IContainer
+	// ~container
 
 private:
-	TElement* m_pData;
-	TElement* m_pEnd;
+	T* m_data;
+	T* m_end;
 };
 
-template<typename TElement, std::size_t KSize>
-class ArrayNoSize
+template<typename T, std::size_t Size>
+class _no_size_impl
 {
 public:
-	explicit ArrayNoSize(TElement (&t_container)[KSize]) noexcept :
-		m_pData{ t_container }
+	explicit _no_size_impl(T (&t_container)[Size]) noexcept :
+		m_data{ t_container }
 	{
 	}
 
-	void Serialize(IArchive& t_archive)
+	void serialize(archive& t_archive)
 	{
-		if constexpr (std::is_const_v<TElement>)
+		if constexpr (std::is_const_v<T>)
 		{
 			// Prevent input serialization of const array.
-			if (t_archive.IsInput())
+			if (t_archive.is_input())
 			{
-				throw error_helpers::cannotRestoreConstObject<TElement[KSize]>();
+				throw error_helpers::cannot_restore_const_object<T[Size]>();
 			}
 		}
 
-		t_archive(Array{ const_cast<std::remove_const_t<TElement>*>(m_pData), std::integral_constant<std::size_t, KSize>{}, false });
+		t_archive(_impl{ const_cast<std::remove_const_t<T>*>(m_data), std::integral_constant<std::size_t, Size>{}, false });
 	}
 
 private:
-	TElement* m_pData;
+	T* m_data;
 };
+
 }
 
-template<typename TElement, std::size_t KSize>
-void serialize(IArchive& t_archive, TElement(&t_object)[KSize])
+template<typename T, std::size_t Size>
+void serialize(archive& t_archive, T (&t_object)[Size])
 {
-	t_archive(detail_serialization::Array{ t_object, true });
+	t_archive(detail_array::_impl{ t_object, true });
 }
 
-template<typename TElement, std::size_t KSize>
-auto omitSize(TElement(&t_object)[KSize]) noexcept
+template<typename T, std::size_t Size>
+auto without_size(T (&t_object)[Size]) noexcept
 {
-	return detail_serialization::ArrayNoSize{ t_object };
-}
+	return detail_array::_no_size_impl{ t_object };
 }
 
-template<typename TElement, std::size_t KSize>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::Array<TElement, KSize>), (km::serialization::IContainer))
+}
+
+template<typename T, std::size_t Size>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_array::_impl<T, Size>), (km::serialization::container))

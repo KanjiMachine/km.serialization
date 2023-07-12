@@ -1,7 +1,7 @@
 //!
 //! @file   km/serialization/types/km_span.inl
 //! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for km::Span.
+//! @brief  Non-intrusive serialization function for km::span.
 //!
 
 #pragma once
@@ -14,107 +14,111 @@
 
 namespace km::serialization
 {
-namespace detail_serialization
+
+namespace detail_km_span
 {
-template<typename TElement>
-class Span : public IContainer
+
+template<typename T>
+class _impl : public container
 {
 public:
-	using Type = km::Span<TElement>;
-	using Iterator = typename Type::iterator;
+	using type = span<T>;
+	using iterator = typename type::iterator;
 
 public:
-	explicit Span(Type& t_container, bool t_includeSize) noexcept :
-		IContainer{ EFeature::IncludeSize * t_includeSize },
+	explicit _impl(type& t_container, bool t_include_size) noexcept :
+		container{ feature::include_size * t_include_size },
 		m_container{ t_container },
-		m_it{ t_container.GetBeginIterator() }
+		m_it{ t_container.begin() }
 	{
 	}
 
-	// IContainer
-	virtual std::size_t GetSize() const noexcept override
+	// container
+	virtual std::size_t get_size() const noexcept override
 	{
-		return m_container.GetSize();
+		return m_container.get_size();
 	}
 
-	virtual void Resize(std::size_t /*t_newSize*/) override
+	virtual void resize(std::size_t /*t_new_size*/) override
 	{
-		throw error_helpers::cannotResize<Type>();
+		throw error_helpers::cannot_resize<type>();
 	}
 
-	virtual void SerializeNextElement(IArchive& t_archive) override
+	virtual void serialize_next_element(archive& t_archive) override
 	{
-		if (m_it == m_container.GetEndIterator())
+		if (m_it == m_container.end())
 		{
-			throw error_helpers::tooManyElements<Type>(m_container.GetSize());
+			throw error_helpers::too_many_elements<type>(m_container.get_size());
 		}
 
 		t_archive(*(m_it++));
 	}
-	// ~IContainer
+	// ~container
 
 private:
-	Type& m_container;
-	Iterator m_it;
+	type& m_container;
+	iterator m_it;
 };
 
-template<typename TElement, bool KIsConst>
-class SpanNoSize
+template<typename T, bool IsConst>
+class _no_size_impl
 {
-	using ContainerType = km::Span<TElement>;
+	using _type = span<T>;
 
 public:
-	using Type = std::conditional_t<KIsConst, ContainerType const, ContainerType>;
+	using type = std::conditional_t<IsConst, _type const, _type>;
 
 public:
-	explicit SpanNoSize(Type& t_container) noexcept :
+	explicit _no_size_impl(type& t_container) noexcept :
 		m_container{ t_container }
 	{
 	}
 
-	void Serialize(IArchive& t_archive)
+	void serialize(archive& t_archive)
 	{
-		if constexpr (KIsConst)
+		if constexpr (IsConst)
 		{
 			// Prevent input serialization of const span.
-			if (t_archive.IsInput())
+			if (t_archive.is_input())
 			{
-				throw error_helpers::cannotRestoreConstObject<Type>();
+				throw error_helpers::cannot_restore_const_object<type>();
 			}
 		}
 
-		t_archive(Span{ const_cast<ContainerType&>(m_container), false });
+		t_archive(_impl{ const_cast<_type&>(m_container), false });
 	}
 
 private:
-	Type& m_container;
+	type& m_container;
 };
+
 }
 
-template<typename TElement>
-void serialize(IArchive& t_archive, Span<TElement>& t_object)
+template<typename T>
+void serialize(archive& t_archive, span<T>& t_object)
 {
-	t_archive(detail_serialization::Span{ t_object, true });
+	t_archive(detail_km_span::_impl{ t_object, true });
 }
 
-template<typename TElement>
-auto omitSize(Span<TElement>& t_object) noexcept
+template<typename T>
+auto without_size(span<T>& t_object) noexcept
 {
-	return detail_serialization::SpanNoSize<TElement, false>{ t_object };
+	return detail_km_span::_no_size_impl<T, false>{ t_object };
 }
 
-template<typename TElement>
-auto omitSize(Span<TElement> const& t_object) noexcept
+template<typename T>
+auto without_size(span<T> const& t_object) noexcept
 {
-	return detail_serialization::SpanNoSize<TElement, true>{ t_object };
+	return detail_km_span::_no_size_impl<T, true>{ t_object };
 }
 
-template<typename TElement>
-auto omitSize(Span<TElement>&& t_object) noexcept
+template<typename T>
+auto without_size(span<T>&& t_object) noexcept
 {
-	return omitSize(t_object);
-}
+	return without_size(t_object);
 }
 
-template<typename TElement>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::Span<TElement>), (km::serialization::IContainer))
+}
+
+template<typename T>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_km_span::_impl<T>), (km::serialization::container))

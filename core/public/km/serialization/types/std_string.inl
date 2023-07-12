@@ -14,64 +14,68 @@
 
 namespace km::serialization
 {
-namespace detail_serialization
+
+namespace detail_std_string
 {
-template<typename TChar, typename TCharTraits, typename TAllocator>
-class StdString : public IBasicString<TChar, TCharTraits>
+
+template<typename T, typename Traits, typename Allocator>
+class _impl : public basic_string<T, Traits>
 {
-	using Base = IBasicString<TChar, TCharTraits>;
+	using base = basic_string<T, Traits>;
 
 public:
-	using Type = std::basic_string<TChar, TCharTraits, TAllocator>;
-	using Char = typename Base::Char;
+	using type = std::basic_string<T, Traits, Allocator>;
+	using char_t = typename base::char_t;
 
 public:
-	explicit StdString(Type& t_object, IArchive& t_archive, bool t_includeSize) noexcept :
-		Base{ Base::EFeature::IncludeSize * t_includeSize },
+	explicit _impl(type& t_object, archive& t_archive, bool t_include_size) noexcept :
+		base{ base::feature::include_size * t_include_size },
 		m_object{ t_object },
-		m_canResize{ t_includeSize && t_archive.IsInput() }
+		m_can_resize{ t_include_size && t_archive.is_input() }
 	{
 	}
 
-	// IBasicString
-	virtual std::size_t GetSize() const noexcept override
+	// basic_string
+	virtual std::size_t get_size() const noexcept override
 	{
 		return m_object.length();
 	}
 
-	virtual void Resize(std::size_t t_newSize) override
+	virtual void resize(std::size_t t_new_size) override
 	{
-		if (!m_canResize)
+		if (!m_can_resize)
 		{
-			throw error_helpers::instanceCannotBeResized<Type>();
+			throw error_helpers::instance_cannot_be_resized<type>();
 		}
 
-		m_object.resize(t_newSize);
+		m_object.resize(t_new_size);
 	}
 
-	virtual Char* GetData() noexcept override
+	virtual char_t* get_data() noexcept override
 	{
 		return m_object.data();
 	}
 
-	virtual Char const* GetConstData() const noexcept override
+	virtual char_t const* get_const_data() const noexcept override
 	{
 		return m_object.data();
 	}
-	// ~IBasicString
+	// ~basic_string
 
 private:
-	Type& m_object;
-	bool m_canResize;
+	type& m_object;
+	bool m_can_resize;
 };
+
 }
 
-template<typename TChar, typename TCharTraits, typename TAllocator>
-void serialize(IArchive& t_archive, std::basic_string<TChar, TCharTraits, TAllocator>& t_object)
+template<typename T, typename Traits, typename Allocator>
+void serialize(archive& t_archive, std::basic_string<T, Traits, Allocator>& t_object)
 {
-	t_archive(detail_serialization::StdString{ t_object, t_archive, true });
-}
+	t_archive(detail_std_string::_impl{ t_object, t_archive, true });
 }
 
-template<typename TChar, typename TCharTraits, typename TAllocator>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_serialization::StdString<TChar, TCharTraits, TAllocator>), (km::serialization::IBasicString<TChar, TCharTraits>))
+}
+
+template<typename T, typename Traits, typename Allocator>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_string::_impl<T, Traits, Allocator>), (km::serialization::basic_string<T, Traits>))

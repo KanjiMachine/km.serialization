@@ -8,124 +8,125 @@
 
 #include "archive.h"
 
+// km.common
+#include <km/traits.h>
+
 #include "context.h"
 #include "error.h"
 #include "error_helpers.h"
 #include "section.h"
 
-// KM.Common
-#include <KM/Traits.h>
-
 namespace km::serialization
 {
-inline IArchive::IArchive(Capabilities t_capabilities) noexcept :
+
+inline archive::archive(capabilities t_capabilities) noexcept :
 	m_capabilities{ t_capabilities },
-	m_pFirstContext{}
+	m_context_list_head{}
 {
 }
 
-inline IArchive::~IArchive() noexcept(false)
+inline archive::~archive() noexcept(false)
 {
 }
 
-inline bool IArchive::IsOutput() const noexcept
+inline bool archive::is_output() const noexcept
 {
-	return !IsInput();
+	return !is_input();
 }
 
-inline bool IArchive::IsInput() const noexcept
+inline bool archive::is_input() const noexcept
 {
-	return m_capabilities & ECapability::Input;
+	return m_capabilities & capability::input;
 }
 
-inline bool IArchive::IsStream() const noexcept
+inline bool archive::is_stream() const noexcept
 {
 	// Raw archives are implicitly stream archives.
-	return m_capabilities.HasAny(ECapability::Stream | ECapability::Raw);
+	return m_capabilities.has_any(capability::stream | capability::raw);
 }
 
-inline bool IArchive::IsRaw() const noexcept
+inline bool archive::is_raw() const noexcept
 {
-	return m_capabilities & ECapability::Raw;
+	return m_capabilities & capability::raw;
 }
 
 template<typename T, typename>
-void IArchive::operator()(T&& t_object, char const* t_szKey)
+void archive::operator()(T&& t_object, char const* t_key)
 {
-	using ObjectType = std::remove_reference_t<T>;
-	if constexpr (std::is_const_v<ObjectType>)
+	using object_type = std::remove_reference_t<T>;
+	if constexpr (std::is_const_v<object_type>)
 	{
-		if (IsInput())
+		if (is_input())
 		{
-			throw error_helpers::cannotRestoreConstObject<T>(t_szKey);
+			throw error_helpers::cannot_restore_const_object<T>(t_key);
 		}
 	}
 
-	Section const section{ *this, t_szKey };
-	ProcessObject(const_cast<std::remove_const_t<ObjectType>&>(t_object));
+	section const current_section{ *this, t_key };
+	process_object(const_cast<std::remove_const_t<object_type>&>(t_object));
 }
 
 template<typename T, typename>
-T* IArchive::GetContext() const noexcept
+T* archive::find_context() const noexcept
 {
-	Context* const pContext = FindContext(CvrTypeId::Of<T>());
-	if (pContext)
+	context* const found_context = find_context(cvr_type_id::of<T>());
+	if (found_context)
 	{
-		return static_cast<T*>(pContext->m_pObject);
+		return static_cast<T*>(found_context->m_object);
 	}
 
 	// No compatible context found.
 	return nullptr;
 }
 
-inline void IArchive::EnterSection(char const* /*t_szName*/)
+inline void archive::enter_section(char const* /*t_name*/)
 {
-	throw LogicError{ "EnterSection() not implemented by the archive." };
+	throw logic_error{ "enter_section() not implemented by the archive." };
 }
 
-inline void IArchive::ExitSection()
+inline void archive::exit_section()
 {
-	throw LogicError{ "ExitSection() not implemented by the archive." };
+	throw logic_error{ "exit_section() not implemented by the archive." };
 }
 
 template<typename T>
-void IArchive::ProcessObject(T& t_object)
+void archive::process_object(T& t_object)
 {
-	static_assert(!std::is_const_v<T> && !std::is_reference_v<T>, "IArchive::operator() must strip reference and constness from the type.");
+	static_assert(!std::is_const_v<T> && !std::is_reference_v<T>, "archive::operator() must strip reference and constness from the type.");
 
-	using ProcessType = traits::ArchiveProcessType<std::remove_volatile_t<T>>;
-	if (!Process(&static_cast<ProcessType&>(t_object), TypeId::Of<ProcessType>()))
+	using object_process_type = traits::archive_process_type_t<std::remove_volatile_t<T>>;
+	if (!process(&static_cast<object_process_type&>(t_object), type_id::of<object_process_type>()))
 	{
 		// The archive didn't process the object. Invoke its serialize function.
-		if constexpr (traits::kHasMemberSerialize<T>)
+		if constexpr (traits::has_member_serialize_v<T>)
 		{
-			t_object.Serialize(*this);
+			t_object.serialize(*this);
 		}
-		else if constexpr (traits::kHasFunctionSerialize<T>)
+		else if constexpr (traits::has_non_member_serialize_v<T>)
 		{
 			serialize(*this, t_object);
 		}
 		else
 		{
 			// Use save/restore functions pair.
-			if (IsInput())
+			if (is_input())
 			{
-				if constexpr (traits::kHasMemberRestore<T>)
+				if constexpr (traits::has_member_restore_v<T>)
 				{
-					t_object.Restore(*this);
+					t_object.restore(*this);
 				}
-				else if constexpr (traits::kHasFunctionRestore<T>)
+				else if constexpr (traits::has_non_member_restore_v<T>)
 				{
 					restore(*this, t_object);
 				}
 			}
 			else
 			{
-				if constexpr (traits::kHasMemberSave<T>)
+				if constexpr (traits::has_member_save_v<T>)
 				{
-					static_cast<T const&>(t_object).Save(*this);
+					static_cast<T const&>(t_object).save(*this);
 				}
-				else if constexpr (traits::kHasFunctionSave<T>)
+				else if constexpr (traits::has_non_member_save_v<T>)
 				{
 					save(*this, static_cast<T const&>(t_object));
 				}
@@ -134,17 +135,18 @@ void IArchive::ProcessObject(T& t_object)
 	}
 }
 
-inline Context* IArchive::FindContext(CvrTypeId t_typeId) const noexcept
+inline context* archive::find_context(cvr_type_id t_typeId) const noexcept
 {
-	for (Context* pContext = m_pFirstContext; pContext != nullptr; pContext = pContext->m_pNextContext)
+	for (context* current_context = m_context_list_head; current_context != nullptr; current_context = current_context->m_next_context)
 	{
-		if (pContext->m_objectTypeId.IsCvConvertibleTo(t_typeId))
+		if (current_context->m_object_type_id.is_cv_convertible_to(t_typeId))
 		{
-			return pContext;
+			return current_context;
 		}
 	}
 
 	// No compatible context found.
 	return nullptr;
 }
+
 }

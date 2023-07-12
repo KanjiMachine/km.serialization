@@ -10,9 +10,11 @@
 
 namespace km::serialization
 {
-template<typename TChar, typename TCharTraits>
-std::size_t IBasicString<TChar, TCharTraits>::GetLength() const noexcept
+
+template<typename T, typename Traits>
+std::size_t basic_string<T, Traits>::get_length() const noexcept
 {
-	return this->GetSize();
+	return this->get_size();
 }
+
 }

@@ -1,11 +1,11 @@
-find_package(KM.Common REQUIRED)
-find_package(KM.TypeId REQUIRED)
+find_package(km.common REQUIRED)
+find_package(km.type_id REQUIRED)
 find_package(RapidJSON REQUIRED)
 
 set(LIBRARY_MODE "")
-if(OPTION_SERIALIZATION_JSON STREQUAL "STATIC")
+if(OPTION_KM_SERIALIZATION_JSON STREQUAL "STATIC")
     set(LIBRARY_MODE "STATIC")
-elseif(OPTION_SERIALIZATION_JSON STREQUAL "SHARED")
+elseif(OPTION_KM_SERIALIZATION_JSON STREQUAL "SHARED")
     set(LIBRARY_MODE "SHARED")
 endif()
 
@@ -15,10 +15,10 @@ km_define_api_macro(km_serialization_json KM_SERIALIZATION_JSON_API)
 
 set_target_properties(
     km_serialization_json PROPERTIES
-    PROJECT_LABEL "JSON"
-    FOLDER "KM/Serialization"
-    OUTPUT_NAME "KM.Serialization.JSON"
-    EXPORT_NAME "JSON"
+    PROJECT_LABEL "json"
+    FOLDER "km/serialization"
+    OUTPUT_NAME "km.serialization.json"
+    EXPORT_NAME "json"
 )
 
 set(PUBLIC_PREFIX "public/km/serialization")
@@ -44,8 +44,8 @@ target_link_libraries(
     km_serialization_json
     PUBLIC
         km_serialization
-        KM::Common
-        KM::TypeId
+        km::common
+        km::type_id
 )
 
 # Public sources.
