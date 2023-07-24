@@ -10,7 +10,6 @@ set_target_properties(
 	PROJECT_LABEL "serialization"
 	FOLDER "km"
 	OUTPUT_NAME "km.serialization"
-	EXPORT_NAME "core"
 )
 
 set(PUBLIC_PREFIX "public/km/serialization")
@@ -19,7 +18,7 @@ target_include_directories(
 	km_serialization
 	INTERFACE
 		"$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/public>"
-		"$<INSTALL_INTERFACE:public>"
+		"$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
 	PRIVATE
 		"${PUBLIC_PREFIX}"
 		"${PRIVATE_PREFIX}"
@@ -146,9 +145,12 @@ source_group(
 	FILES ${PRIVATE_SOURCES}
 )
 
-km_install_target(km_serialization)
-
 add_dependencies(
 	km_serialization
 	km_cmake
+)
+
+km_install_target(
+	km_serialization
+	EXPORT_NAME km::serialization::core
 )

@@ -15,19 +15,20 @@ project(
 	LANGUAGES CXX
 )
 
-include(km-cmake OPTIONAL RESULT_VARIABLE KM_CMAKE_INCLUDED)
-if(NOT KM_CMAKE_INCLUDED)
+include(km-cmake OPTIONAL)
+if(NOT COMMAND km_cmake_check_version)
 	message(FATAL_ERROR "Failed to include the km-cmake module. Make sure that it has been installed correctly or that KM_CMAKE_PATH points to the directory containing the km.cmake modules.")
 endif()
+km_cmake_check_version(1)
 
 # User-configurable settings.
 
 # OPTION_SERIALIZATION_JSON
-set(OPTION_KM_SERIALIZATION_JSON "SKIP" CACHE STRING "Enable building the JSON archive implementation based on RapidJSON (km.serialization.json).")
+set(OPTION_KM_SERIALIZATION_JSON "IGNORE" CACHE STRING "Enable building the JSON archive implementation based on RapidJSON.")
 set_property(
 	CACHE OPTION_KM_SERIALIZATION_JSON
 	PROPERTY STRINGS
-		"SKIP" # Don't build it.
+		"IGNORE" # Don't build it.
 		"AUTO" # Build it according to the default settings for libraries (BUILD_SHARED_LIBS).
 		"SHARED" # Build it as shared library.
 		"STATIC" # Build it as static library.
@@ -36,19 +37,6 @@ set_property(
 # General C++ settings.
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
-
-# Place all the target outputs in a common directory.
-# This makes things easier when debugging the projects from the IDE because all
-# the built dependencies are in a common place (no need to set PATH for them).
-set(KM_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/output/$<CONFIG>")
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
-set(CMAKE_PDB_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
-# All the exported targets will be prefixed with this namespace.
-set(KM_EXPORT_NAMESPACE "km::serialization::")
-# The CMake files will be installed under this prefix.
-set(KM_CMAKE_INSTALL_PREFIX "lib/cmake/${PROJECT_NAME}")
 
 add_subdirectory("core")
 
@@ -66,5 +54,4 @@ if(OPTION_KM_SERIALIZATION_JSON IN_LIST OPTION_KM_SERIALIZATION_JSON_VALUES)
 endif()
 unset(OPTION_KM_SERIALIZATION_JSON_VALUES)
 
-# Configure the package config file.
 km_generate_package_config()
