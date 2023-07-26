@@ -23,6 +23,8 @@
 #define KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE_(T_IMPLEMENTATION_TYPE, T_INTERFACE_TYPE) \
 	struct km::serialization::_traits::archive_process_type<KM_UNPACK T_IMPLEMENTATION_TYPE> : km::traits::type_identity<KM_UNPACK T_INTERFACE_TYPE> {};
 
+#if !KM_SERIALIZATION_DISABLE_COMPILE_TIME_TESTS
+
 //! @brief Compile-time tests for serialization traits.
 namespace km::serialization::detail_serialization::static_tests
 {
@@ -98,3 +100,5 @@ static_assert(!traits::has_non_member_serialize_v<non_serializable3>);
 static_assert(!traits::is_serializable_v<non_serializable3>);
 
 }
+
+#endif

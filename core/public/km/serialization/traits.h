@@ -80,13 +80,18 @@ public:
 	template<typename T>
 	struct archive_process_type : traits::type_identity<T> {};
 
+	//! @brief Typedef for the archive process type for a given type.
+	//! @tparam T The type to check.
+	template<typename T>
+	using archive_process_type_t = typename archive_process_type<T>::type;
+
 	//! @brief Boolean trait that checks whether the archive process type is valid or not.
 	//! DO NOT provide custom specializations for this trait.
 	//! @tparam T The type to check.
 	template<typename T>
 	static constexpr bool is_archive_process_type_valid_v =
-		std::is_same_v<typename archive_process_type<std::remove_cv_t<std::remove_reference_t<T>>>::type, std::remove_cv_t<std::remove_reference_t<T>>> ||
-		std::is_base_of_v<typename archive_process_type<std::remove_cv_t<std::remove_reference_t<T>>>::type, std::remove_cv_t<std::remove_reference_t<T>>>;
+		std::is_same_v<archive_process_type_t<std::remove_cv_t<std::remove_reference_t<T>>>, std::remove_cv_t<std::remove_reference_t<T>>> ||
+		std::is_base_of_v<archive_process_type_t<std::remove_cv_t<std::remove_reference_t<T>>>, std::remove_cv_t<std::remove_reference_t<T>>>;
 
 	//! @brief Trait class that tells whether a type provides a visible member serialize function or not.
 	//! DO NOT provide additional custom specializations for this trait.
@@ -240,60 +245,115 @@ namespace traits
 
 using namespace km::traits;
 
-//! @brief Type trait that provides the type to use when the archive needs to process an object of a given type.
+//! @brief Trait class that provides the type to use when the archive needs to process an object of a given type.
 //! Objects of a given type are casted to its archive process type before being fed to archive::process().
 //! The archive process type is either the type itself or one of its base classes.
 //! @tparam T The type to check.
 template<typename T>
-using archive_process_type_t = typename _traits::archive_process_type<T>::type;
+using archive_process_type = _traits::archive_process_type<T>;
 
-//! @brief Boolean trait that tells whether a type provides a visible member serialize function or not.
+//! @brief Typedef that provides the type to use when the archive needs to process an object of a given type.
+//! Objects of a given type are casted to its archive process type before being fed to archive::process().
+//! The archive process type is either the type itself or one of its base classes.
+//! @tparam T The type to check.
+template<typename T>
+using archive_process_type_t = typename archive_process_type<T>::type;
+
+//! @brief Trait class that tells if the type provides a visible member serialize function or not.
 //! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
-constexpr bool has_member_serialize_v = _traits::has_member_serialize<T>::value;
+using has_member_serialize = _traits::has_member_serialize<T>;
 
-//! @brief Boolean trait that tells whether a type has a non-member serialize function or not.
+//! @brief Compile-time constant equal to true if the type provides a visible member serialize function or not.
 //! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
-constexpr bool has_non_member_serialize_v = _traits::has_non_member_serialize<T>::value;
+constexpr bool has_member_serialize_v = has_member_serialize<T>::value;
 
-//! @brief Boolean trait that tells whether a type provides a visible member save function or not.
+//! @brief Trait class that tells if the type has a non-member serialize function or not.
 //! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
-constexpr bool has_member_save_v = _traits::has_member_save<T>::value;
+using has_non_member_serialize = _traits::has_non_member_serialize<T>;
 
-//! @brief Boolean trait that tells whether a type has a non-member save function or not.
+//! @brief Compile-time constant equal to true if the type has a non-member serialize function or not.
 //! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
-constexpr bool has_non_member_save_v = _traits::has_non_member_save<T>::value;
+constexpr bool has_non_member_serialize_v = has_non_member_serialize<T>::value;
 
-//! @brief Boolean trait that tells whether a type provides a visible member restore function or not.
+//! @brief Trait class that tells if the type provides a visible member save function or not.
 //! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
-constexpr bool has_member_restore_v = _traits::has_member_restore<T>::value;
+using has_member_save = _traits::has_member_save<T>;
 
-//! @brief Boolean trait that tells whether a type has a non-member restore function or not.
+//! @brief Compile-time constant equal to true if the type provides a visible member save function or not.
 //! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
-constexpr bool has_non_member_restore_v = _traits::has_non_member_restore<T>::value;
+constexpr bool has_member_save_v = has_member_save<T>::value;
 
-//! @brief Boolean trait that tells whether serialization of objects of a certain type is allowed if the object is const.
+//! @brief Trait class that tells if the type has a non-member save function or not.
 //! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
-constexpr bool can_serialize_const_v = _traits::can_serialize_const<T>::value;
+using has_non_member_save = _traits::has_non_member_save<T>;
 
-//! @brief Boolean trait that tells whether a type is serializable or not.
+//! @brief Compile-time constant equal to true if the type has a non-member save function or not.
 //! DO NOT provide additional custom specializations for this trait.
 //! @tparam T The type to check.
 template<typename T>
-constexpr bool is_serializable_v = _traits::is_serializable<T>::value;
+constexpr bool has_non_member_save_v = has_non_member_save<T>::value;
+
+//! @brief Trait class that tells if the type provides a visible member restore function or not.
+//! DO NOT provide additional custom specializations for this trait.
+//! @tparam T The type to check.
+template<typename T>
+using has_member_restore = _traits::has_member_restore<T>;
+
+//! @brief Compile-time constant equal to true if the type provides a visible member restore function or not.
+//! DO NOT provide additional custom specializations for this trait.
+//! @tparam T The type to check.
+template<typename T>
+constexpr bool has_member_restore_v = has_member_restore<T>::value;
+
+//! @brief Trait class that tells if the type has a non-member restore function or not.
+//! DO NOT provide additional custom specializations for this trait.
+//! @tparam T The type to check.
+template<typename T>
+using has_non_member_restore = _traits::has_non_member_restore<T>;
+
+//! @brief Compile-time constant equal to true if the type has a non-member restore function or not.
+//! DO NOT provide additional custom specializations for this trait.
+//! @tparam T The type to check.
+template<typename T>
+constexpr bool has_non_member_restore_v = has_non_member_restore<T>::value;
+
+//! @brief Trait class that tells if the serialization of objects of a certain type is allowed if the object is const.
+//! DO NOT provide additional custom specializations for this trait.
+//! @tparam T The type to check.
+template<typename T>
+using can_serialize_const = _traits::can_serialize_const<T>;
+
+//! @brief Compile-time constant equal to true if the serialization of objects of a certain type is allowed if the object is const.
+//! DO NOT provide additional custom specializations for this trait.
+//! @tparam T The type to check.
+template<typename T>
+constexpr bool can_serialize_const_v = can_serialize_const<T>::value;
+
+//! @brief Trait class that tells if the type is serializable or not.
+//! DO NOT provide additional custom specializations for this trait.
+//! @tparam T The type to check.
+template<typename T>
+using is_serializable = _traits::is_serializable<T>;
+
+//! @brief Compile-time constant equal to true if the type is serializable or not.
+//! DO NOT provide additional custom specializations for this trait.
+//! @tparam T The type to check.
+template<typename T>
+constexpr bool is_serializable_v = is_serializable<T>::value;
 
 }
 
