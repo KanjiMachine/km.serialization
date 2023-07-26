@@ -28,6 +28,17 @@ static auto& _get_enumerator_providers_map()
 	return enumerator_providers_map;
 }
 
+enumerator_provider const* _query_provider(type_id t_enum_type_id) noexcept
+{
+	auto const it = _get_enumerator_providers_map().find(t_enum_type_id);
+	if (it != _get_enumerator_providers_map().end())
+	{
+		return it->second.provider.get();
+	}
+
+	return nullptr;
+}
+
 }
 
 bool enumerator_info::is_valid() const
@@ -89,17 +100,6 @@ enumerator_provider_registration::~enumerator_provider_registration()
 			detail_enum::_get_enumerator_providers_map().erase(it);
 		}
 	}
-}
-
-enumerator_provider const* _enumerator_provider_proxy_features::query_provider(type_id t_enum_type_id) noexcept
-{
-	auto const it = detail_enum::_get_enumerator_providers_map().find(t_enum_type_id);
-	if (it != detail_enum::_get_enumerator_providers_map().end())
-	{
-		return it->second.provider.get();
-	}
-
-	return nullptr;
 }
 
 }

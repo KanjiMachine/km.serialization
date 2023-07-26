@@ -120,11 +120,13 @@ auto to_corrected_underlying_value(T t_value)
 template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
 using corrected_underlying_type_t = decltype(to_corrected_underlying_value(std::declval<T>()));
 
+KM_SERIALIZATION_API enumerator_provider const* _query_provider(type_id t_enum_type_id) noexcept;
+
 }
 
 template<typename T, typename E>
 enumerator_provider_proxy<T, E>::enumerator_provider_proxy() noexcept :
-	m_provider{ query_provider(type_id::of<T>()) }
+	m_provider{ detail_enum::_query_provider(type_id::of<T>()) }
 {
 }
 

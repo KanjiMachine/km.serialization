@@ -50,7 +50,7 @@ namespace km::serialization
 {
 
 //! @brief The priority used by enum providers registered with KM_SERIALIZATION_ENUMERATION_BEGIN().
-static constexpr std::size_t default_enum_provider_priority = 1;
+static constexpr std::size_t default_enum_provider_priority = 1000;
 
 //! @brief Struct describing an enumerator.
 struct enumerator_info
@@ -84,23 +84,10 @@ public:
 	virtual enumerator_info get_enumerator_info(std::size_t t_index) const noexcept = 0;
 };
 
-//! @brief Base non-templated class used by enumerator_provider_proxy.
-//! It provides shared functionality.
-class _enumerator_provider_proxy_features
-{
-protected:
-	_enumerator_provider_proxy_features() noexcept {}
-
-	//! @brief Get the enumerator provider for the given enumeration type.
-	//! @param t_enum_type_id The type ID of the enumeration type.
-	//! @return A pointer to the corresponding enumerator provider on success; nullptr otherwise.
-	KM_SERIALIZATION_API enumerator_provider const* query_provider(type_id t_enum_type_id) noexcept;
-};
-
 //! @brief Proxy class that provides a safe typed API to interact with enumerator providers.
 //! @tparam T The enum type.
 template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
-class enumerator_provider_proxy : protected _enumerator_provider_proxy_features
+class enumerator_provider_proxy
 {
 public:
 	enumerator_provider_proxy() noexcept;
