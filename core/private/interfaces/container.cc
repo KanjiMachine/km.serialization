@@ -50,17 +50,29 @@ void serialize(archive& t_archive, container& t_container)
 
 	if (size > 0)
 	{
-		// The element's name is built by concatenating a fixed prefix with the item's number, starting from 1.
-		constexpr std::size_t prefix_length = strlen(detail_container::item_name_prefix);
-		char element_name_buffer[prefix_length + std::numeric_limits<std::size_t>::digits10 + 2];
-		constexpr std::size_t suffix_length = array_size(element_name_buffer) - prefix_length;
-		std::strncpy(element_name_buffer, detail_container::item_name_prefix, prefix_length);
-		for (std::size_t i = 0; i < size;)
+		if (t_archive.is_raw())
 		{
-			// Enclose each element inside a section, each with a different name.
-			std::snprintf(element_name_buffer + prefix_length, suffix_length, "%zu", ++i);
-			section const element_section{ t_archive, element_name_buffer };
-			t_container.serialize_next_element(t_archive);
+			// We don't need named sections.
+			for (std::size_t i = 0; i < size;)
+			{
+				t_container.serialize_next_element(t_archive);
+			}
+		}
+		else
+		{
+			// Generate unique section names.
+			// The element's name is built by concatenating a fixed prefix with the item's number, starting from 1.
+			constexpr std::size_t prefix_length = strlen(detail_container::item_name_prefix);
+			char element_name_buffer[prefix_length + std::numeric_limits<std::size_t>::digits10 + 2];
+			constexpr std::size_t suffix_length = array_size(element_name_buffer) - prefix_length;
+			std::strncpy(element_name_buffer, detail_container::item_name_prefix, prefix_length);
+			for (std::size_t i = 0; i < size;)
+			{
+				// Enclose each element inside a section, each with a different name.
+				std::snprintf(element_name_buffer + prefix_length, suffix_length, "%zu", ++i);
+				section const element_section{ t_archive, element_name_buffer };
+				t_container.serialize_next_element(t_archive);
+			}
 		}
 	}
 }
