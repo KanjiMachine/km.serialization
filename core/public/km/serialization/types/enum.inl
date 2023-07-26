@@ -258,7 +258,7 @@ void save(archive& t_archive, T const& t_enum_object)
 			// No matching enumerator; convert the underlying value to string.
 			// The value will be written as a decimal number; accomodate for 1 more digit and the minus sign.
 			string_value.resize(std::numeric_limits<T>::digits10 + 2);
-			string_view const string_value_view = to_string_view(string_value);
+			string_view string_value_view = to_string_view(string_value);
 			if (!number_to_string<number_to_string_format::decimal>(string_value_view, detail_enum::to_corrected_underlying_value(t_enum_object)))
 			{
 				// Conversion failed.
