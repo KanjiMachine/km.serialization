@@ -51,6 +51,21 @@ inline bool archive::is_raw() const noexcept
 }
 
 template<typename T, typename>
+void archive::operator()(T&& t_object)
+{
+	using object_type = std::remove_reference_t<T>;
+	if constexpr (std::is_const_v<object_type>)
+	{
+		if (is_input())
+		{
+			throw error_helpers::cannot_restore_const_object<T>();
+		}
+	}
+
+	process_object(const_cast<std::remove_const_t<object_type>&>(t_object));
+}
+
+template<typename T, typename>
 void archive::operator()(T&& t_object, char const* t_key)
 {
 	using object_type = std::remove_reference_t<T>;
@@ -62,7 +77,7 @@ void archive::operator()(T&& t_object, char const* t_key)
 		}
 	}
 
-	section const current_section{ *this, t_key };
+	section const named_section{ *this, t_key };
 	process_object(const_cast<std::remove_const_t<object_type>&>(t_object));
 }
 

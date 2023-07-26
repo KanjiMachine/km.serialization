@@ -88,15 +88,21 @@ public:
 	//! @return true if this archive is a raw archive; false otherwise.
 	bool is_raw() const noexcept;
 
-	//! @brief Serialize an object through this archive.
+	//! @brief Serialize an object through this archive, inside the current section.
 	//! Objects of const type can be serialized only by output archives; with input archives it will fail with an exception of type km::serialization::logic_error.
 	//! Any exception thrown by process() or the serialize function of the type will pass through this method; if an exception is thrown (regardless of the type),
 	//! then the logic cannot be recovered and the current serialization flow must be aborted; for this reason, serialization functions MUST NEVER catch exceptions
 	//! thrown by this method.
 	//! @param t_object The object to serialize.
-	//! @param t_key The key that identifies the scope of the serialized object; if nullptr, then the object is serialized in the current scope.
 	template<typename T, typename = std::enable_if_t<traits::is_serializable_v<T>>>
-	void operator()(T&& t_object, char const* t_key = nullptr);
+	void operator()(T&& t_object);
+
+	//! @brief Serialize an object through this archive, inside a named section.
+	//! This method is equivalent to creating a named section followed by operator() with a single argument.
+	//! @param t_object The object to serialize.
+	//! @param t_key The name of the named section where the object will be serialized; if nullptr, then the object is serialized in the current scope (same as operator() with a single argument).
+	template<typename T, typename = std::enable_if_t<traits::is_serializable_v<T>>>
+	void operator()(T&& t_object, char const* t_key);
 
 	//! @brief Find a context object of a specific type.
 	//! @tparam T The type of the context object to get; it cannot be a reference type.
