@@ -285,7 +285,7 @@ struct json_output_archive::state
 };
 
 json_output_archive::json_output_archive(stream& t_output_stream, int t_indent, bool t_indent_with_tabs) :
-	archive{ capability::output },
+	archive{ archive_capability::output },
 	m_state{}
 {
 	std::unique_ptr<struct state> state{ new (struct state){ t_output_stream } };

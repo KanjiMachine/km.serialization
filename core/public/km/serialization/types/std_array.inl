@@ -27,7 +27,7 @@ public:
 
 public:
 	explicit _impl(type& t_container, bool t_include_size) noexcept :
-		container{ feature::include_size * t_include_size },
+		container{ container_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_it{ t_container.begin() }
 	{

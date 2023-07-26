@@ -22,26 +22,25 @@ class archive;
 namespace km::serialization
 {
 
+//! @brief Available features for container serialization.
+enum class container_feature
+{
+	//! @brief No additional features.
+	none = 0,
+	//! @brief The container requests the archive to serialize size information.
+	include_size = bit(0),
+	//! @brief The container elements might have different types (C-style arrays and all the STL containers are homogeneous).
+	heterogeneous = bit(1),
+	//! @brief The container is key-based instead of index-based; serialize_next_element() will serialize a single value of type km::serialization::key_value_pair.
+	key_based = bit(2)
+};
+KM_DEFINE_BIT_MASK_TYPE(container_features, container_feature)
+
 //! @brief Interface for container serialization.
 //! Archives MAY implement native support for this interface in order to customize and/or optimize the serialization of containers.
 //! This interface must always be serialized as non-const object, because serialize_next_element() might change the internal state of the object (e.g. internal iterators).
 class container
 {
-protected:
-	//! @brief Enum describing available features for container serialization.
-	enum class feature
-	{
-		//! @brief No additional features.
-		none = 0,
-		//! @brief The container requests the archive to serialize size information.
-		include_size = bit(0),
-		//! @brief The container elements might have different types (C-style arrays and all the STL containers are homogeneous).
-		heterogeneous = bit(1),
-		//! @brief The container is key-based instead of index-based; serialize_next_element() will serialize a single value of type km::serialization::key_value_pair.
-		key_based = bit(2)
-	};
-	KM_DEFINE_CLASS_BIT_MASK_TYPE(features, feature)
-
 public:
 	virtual ~container() noexcept;
 
@@ -78,10 +77,10 @@ public:
 protected:
 	//! @brief Initialize the container interface with the given features.
 	//! @param t_features The container's features.
-	explicit container(features t_features) noexcept;
+	explicit container(container_features t_features) noexcept;
 
 private:
-	features m_features;
+	container_features m_features;
 };
 
 //! @brief Fallback serialization function used if the archive doesn't handle the container interface.

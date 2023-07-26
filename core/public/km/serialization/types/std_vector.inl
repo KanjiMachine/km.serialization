@@ -32,7 +32,7 @@ public:
 
 public:
 	explicit _impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size) :
-		container{ feature::include_size * t_include_size },
+		container{ container_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_can_resize{ t_include_size && t_archive.is_input() },
 		m_it{ t_container.begin() },

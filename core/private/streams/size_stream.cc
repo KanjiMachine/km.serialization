@@ -18,7 +18,7 @@ namespace km::serialization
 {
 
 size_stream::size_stream() noexcept :
-	stream{ capability::output | capability::seek },
+	stream{ stream_capability::output | stream_capability::seek },
 	m_cursor{},
 	m_total_size{}
 {

@@ -37,7 +37,7 @@ public:
 
 public:
 	explicit _container_impl(type& t_block, std::bool_constant<IsConst>) noexcept :
-		container{ feature::include_size * t_block.include_size() },
+		container{ container_feature::include_size * t_block.include_size() },
 		m_block{ t_block },
 		m_data{ get_data(t_block) },
 		m_size{ t_block.get_size() },
@@ -93,7 +93,7 @@ private:
 }
 
 template<typename T>
-block<T>::block(features t_features) noexcept :
+block<T>::block(block_features t_features) noexcept :
 	m_features{ t_features }
 {
 }
@@ -106,7 +106,7 @@ block<T>::~block() noexcept
 template<typename T>
 bool block<T>::include_size() const noexcept
 {
-	return m_features & feature::include_size;
+	return m_features.has(block_feature::include_size);
 }
 
 template<typename T>

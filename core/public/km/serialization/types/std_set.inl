@@ -36,7 +36,7 @@ public:
 
 public:
 	explicit _save_impl(type const& t_container, bool t_include_size) noexcept :
-		container{ feature::include_size * t_include_size },
+		container{ container_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_it{ t_container.cbegin() }
 	{
@@ -78,7 +78,7 @@ public:
 
 public:
 	explicit _restore_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size) :
-		container{ feature::include_size * t_include_size },
+		container{ container_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_size{},
 		m_current_index{},

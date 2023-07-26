@@ -19,7 +19,7 @@ namespace km::serialization
 {
 
 buffer_stream::buffer_stream(std::size_t t_initial_size) :
-	stream{ capability::input | capability::output | capability::seek | capability::map },
+	stream{ stream_capability::input | stream_capability::output | stream_capability::seek | stream_capability::map },
 	m_buffer{ t_initial_size },
 	m_cursor{}
 {

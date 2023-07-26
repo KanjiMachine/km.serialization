@@ -28,6 +28,21 @@ class section;
 namespace km::serialization
 {
 
+//! @brief Archive capabilities.
+enum class archive_capability
+{
+	//! @brief The archive is an output archive.
+	output = 0,
+	//! @brief The archive is an input archive.
+	input = bit(0),
+	//! @brief The archive is a stream archive.
+	stream = bit(1),
+	//! @brief The archive is a raw archive.
+	//! enter_section() and exit_section() are never called for such archives.
+	raw = bit(2)
+};
+KM_DEFINE_BIT_MASK_TYPE(archive_capabilities, archive_capability)
+
 //! @brief Interface for serialization archives.
 //! An archive object is responsible for HOW the data is stored (the format).
 //! Archives can be either output archives (they receive data from objects) or input archives (they feed data to objects).
@@ -43,22 +58,6 @@ class archive
 	template<typename T>
 	friend class exclusive_context_access;
 	friend class section;
-
-protected:
-	//! @brief Archive capabilities.
-	enum class capability
-	{
-		//! @brief The archive is an output archive.
-		output = 0,
-		//! @brief The archive is an input archive.
-		input = bit(0),
-		//! @brief The archive is a stream archive.
-		stream = bit(1),
-		//! @brief The archive is a raw archive.
-		//! enter_section() and exit_section() are never called for such archives.
-		raw = bit(2)
-	};
-	KM_DEFINE_CLASS_BIT_MASK_TYPE(capabilities, capability)
 
 public:
 	virtual ~archive() noexcept(false);
@@ -114,7 +113,7 @@ protected:
 	//! @brief Constructor that sets the archive's capabilities.
 	//! The capabilities cannot be changed after construction.
 	//! @param t_capabilities The archive's capabilities.
-	explicit archive(capabilities t_capabilities) noexcept;
+	explicit archive(archive_capabilities t_capabilities) noexcept;
 
 	//! @brief process an object.
 	//! This method lets the archive handle directly the object being serialized.
@@ -152,7 +151,7 @@ private:
 	context* find_context(cvr_type_id t_type_id) const noexcept;
 
 private:
-	capabilities m_capabilities;
+	archive_capabilities m_capabilities;
 	context* m_context_list_head;
 };
 

@@ -22,25 +22,20 @@ class archive;
 namespace km::serialization
 {
 
-//! @brief Non-templated base class for block that provides shared functionality.
-class _block_features
+//! @brief Available features for data block serialization.
+enum class block_feature
 {
-protected:
-	//! @brief Enum describing available features for data block serialization.
-	enum class feature
-	{
-		//! @brief No additional features.
-		none = 0,
-		//! @brief The data block requires the archive to serialize size information.
-		include_size = bit(0)
-	};
-	KM_DEFINE_CLASS_BIT_MASK_TYPE(features, feature)
+	//! @brief No additional features.
+	none = 0,
+	//! @brief The data block requires the archive to serialize size information.
+	include_size = bit(0)
 };
+KM_DEFINE_BIT_MASK_TYPE(block_features, block_feature)
 
 //! @brief Interface for serializing contiguous blocks of data.
 //! @tparam T The element type.
 template<typename T>
-class block : protected _block_features
+class block
 {
 public:
 	virtual ~block() noexcept;
@@ -77,10 +72,10 @@ public:
 protected:
 	//! @brief Initialize the data block interface with the given features.
 	//! @param t_features The data block's features.
-	explicit block(features t_features) noexcept;
+	explicit block(block_features t_features) noexcept;
 
 private:
-	features m_features;
+	block_features m_features;
 };
 
 //! @brief Fallback serialization function used if the archive doesn't handle the block interface.

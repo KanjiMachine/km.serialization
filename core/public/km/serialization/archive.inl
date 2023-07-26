@@ -19,7 +19,7 @@
 namespace km::serialization
 {
 
-inline archive::archive(capabilities t_capabilities) noexcept :
+inline archive::archive(archive_capabilities t_capabilities) noexcept :
 	m_capabilities{ t_capabilities },
 	m_context_list_head{}
 {
@@ -36,18 +36,18 @@ inline bool archive::is_output() const noexcept
 
 inline bool archive::is_input() const noexcept
 {
-	return m_capabilities & capability::input;
+	return m_capabilities.has(archive_capability::input);
 }
 
 inline bool archive::is_stream() const noexcept
 {
 	// Raw archives are implicitly stream archives.
-	return m_capabilities.has_any(capability::stream | capability::raw);
+	return m_capabilities.has_any(archive_capability::stream | archive_capability::raw);
 }
 
 inline bool archive::is_raw() const noexcept
 {
-	return m_capabilities & capability::raw;
+	return m_capabilities.has(archive_capability::raw);
 }
 
 template<typename T, typename>

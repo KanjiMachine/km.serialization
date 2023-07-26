@@ -13,10 +13,10 @@
 namespace km::serialization
 {
 
-inline stream::stream(capabilities t_capabilities) :
+inline stream::stream(stream_capabilities t_capabilities) :
 	m_capabilities{ t_capabilities }
 {
-	if (!m_capabilities.has_any(capability::input | capability::output))
+	if (!m_capabilities.has_any(stream_capability::input | stream_capability::output))
 	{
 		throw logic_error{ "Stream configured with invalid capabilities." };
 	}
@@ -28,22 +28,22 @@ inline stream::~stream() noexcept
 
 inline bool stream::is_input() const noexcept
 {
-	return m_capabilities.has_any(capability::input | capability::map);
+	return m_capabilities.has_any(stream_capability::input | stream_capability::map);
 }
 
 inline bool stream::is_output() const noexcept
 {
-	return m_capabilities.has_any(capability::output);
+	return m_capabilities.has(stream_capability::output);
 }
 
 inline bool stream::is_seekable() const noexcept
 {
-	return m_capabilities.has_any(capability::seek | capability::map);
+	return m_capabilities.has_any(stream_capability::seek | stream_capability::map);
 }
 
 inline bool stream::is_mappable() const noexcept
 {
-	return m_capabilities.has_any(capability::map);
+	return m_capabilities.has(stream_capability::map);
 }
 
 inline std::size_t stream::read(span<std::byte> /*t_buffer*/)

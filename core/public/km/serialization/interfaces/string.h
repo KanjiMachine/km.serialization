@@ -19,6 +19,11 @@
 namespace km::serialization
 {
 
+//! @brief Available features for string serialization.
+using string_feature = block_feature;
+
+using string_features = block_features;
+
 //! @brief Base interface for serialization of string types.
 //! @tparam T The string's char type.
 template<typename T, typename Traits = std::char_traits<T>>
@@ -28,15 +33,15 @@ public:
 	using char_t = T;
 	using char_traits = Traits;
 
-	using feature = typename block<T>::feature;
-	using features = typename block<T>::features;
-
 public:
-	using block<T>::block;
-
 	//! @brief Get the length of the string.
 	//! @return The length of the string.
 	std::size_t get_length() const noexcept;
+
+protected:
+	//! @brief Initialize the string interface with the given features.
+	//! @param t_features The string's features.
+	explicit basic_string(string_features t_features) noexcept;
 };
 
 //! @brief Interface for string serialization.

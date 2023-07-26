@@ -37,7 +37,6 @@ set(
 	# Generic serialization API.
 	"archive.h"
 	"archive.inl"
-	"archive_framework.h"
 	"context.h"
 	"context.inl"
 	"error.h"

@@ -28,7 +28,7 @@ public:
 
 public:
 	_vector_impl(type& t_vector) noexcept :
-		blob{ feature::include_size },
+		blob{ blob_feature::include_size },
 		m_vector{ t_vector }
 	{
 	}
@@ -81,7 +81,7 @@ public:
 
 public:
 	_span_impl(type t_span) noexcept :
-		blob{ feature::none },
+		blob{ blob_feature::none },
 		m_span{ t_span }
 	{
 	}
@@ -119,6 +119,11 @@ private:
 	type m_span;
 };
 
+}
+
+inline blob::blob(blob_features t_features) noexcept :
+	block{ t_features }
+{
 }
 
 template<typename Allocator>

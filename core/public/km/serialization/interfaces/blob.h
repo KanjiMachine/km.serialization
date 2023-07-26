@@ -19,11 +19,18 @@
 namespace km::serialization
 {
 
+//! @brief Available features for blob serialization.
+using blob_feature = block_feature;
+
+using blob_features = block_features;
+
 //! @brief Interface for opaque byte blocks serialization.
 class blob : public block<std::byte>
 {
-public:
-	using block<std::byte>::block;
+protected:
+	//! @brief Initialize the blob interface with the given features.
+	//! @param t_features The blob's features.
+	explicit blob(blob_features t_features) noexcept;
 };
 
 //! @brief Serialize a vector of bytes using the blob interface.

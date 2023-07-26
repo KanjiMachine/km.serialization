@@ -23,14 +23,14 @@ class _impl : public container
 {
 public:
 	explicit _impl(T (&t_container)[Size], bool t_include_size) noexcept :
-		container{ feature::include_size * t_include_size },
+		container{ container_feature::include_size * t_include_size },
 		m_data{ t_container },
 		m_end{ t_container + Size }
 	{
 	}
 
 	explicit _impl(T* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size) noexcept :
-		container{ feature::include_size * t_include_size },
+		container{ container_feature::include_size * t_include_size },
 		m_data{ t_container },
 		m_end{ t_container + Size }
 	{

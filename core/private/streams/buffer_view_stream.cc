@@ -18,7 +18,7 @@ namespace km::serialization
 {
 
 buffer_view_stream::buffer_view_stream(span<std::byte> t_buffer) noexcept :
-	stream{ capability::input | capability::output | capability::seek | capability::map },
+	stream{ stream_capability::input | stream_capability::output | stream_capability::seek | stream_capability::map },
 	m_buffer{ t_buffer },
 	m_cursor{}
 {
@@ -119,7 +119,7 @@ bool buffer_view_stream::unmap(span<std::byte const> /*t_buffer*/) noexcept
 }
 
 const_buffer_view_stream::const_buffer_view_stream(span<std::byte const> t_buffer) noexcept :
-	stream{ capability::input | capability::seek | capability::map },
+	stream{ stream_capability::input | stream_capability::seek | stream_capability::map },
 	m_buffer{ t_buffer },
 	m_cursor{}
 {

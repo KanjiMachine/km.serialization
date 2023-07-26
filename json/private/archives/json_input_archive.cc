@@ -376,7 +376,7 @@ struct json_input_archive::state
 };
 
 json_input_archive::json_input_archive(stream& t_input_stream) :
-	archive{ capability::input },
+	archive{ archive_capability::input },
 	m_state{}
 {
 	std::unique_ptr<struct state> state{ new (struct state){} };

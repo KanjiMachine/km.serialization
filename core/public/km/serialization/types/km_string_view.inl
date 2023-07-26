@@ -29,7 +29,7 @@ public:
 
 public:
 	explicit _impl(type t_object, bool t_include_size) noexcept :
-		base{ base::feature::include_size * t_include_size },
+		base{ string_feature::include_size * t_include_size },
 		m_object{ t_object }
 	{
 	}

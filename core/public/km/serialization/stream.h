@@ -27,6 +27,20 @@ enum class seek_mode
 	end
 };
 
+//! @brief Stream capabilities.
+enum class stream_capability
+{
+	//! @brief The stream is an input stream and supports the read() operation.
+	input = bit(0),
+	//! @brief The stream is an output stream and supports the write() operation.
+	output = bit(1),
+	//! @brief The stream is a seekable stream and supports the tell() and seek() operations.
+	seek = bit(2),
+	//! @brief The stream is a mappable stream and supports the map(), map_read_only() and unmap() operations.
+	map = bit(3)
+};
+KM_DEFINE_BIT_MASK_TYPE(stream_capabilities, stream_capability)
+
 //! @brief Inteface for serialization streams.
 //! A stream object is responsible for WHERE the data is stored.
 //! Streams can be either input streams (where data is read from), output streams (where data is written to) or bidirectional streams (both input and output at the same time).
@@ -38,21 +52,6 @@ enum class seek_mode
 //! according to its capabilities will result in a logic_error exception being thrown.
 class stream
 {
-protected:
-	//! @brief The capabilities of this stream.
-	enum class capability
-	{
-		//! @brief The stream is an input stream and supports the read() operation.
-		input = bit(0),
-		//! @brief The stream is an output stream and supports the write() operation.
-		output = bit(1),
-		//! @brief The stream is a seekable stream and supports the tell() and seek() operations.
-		seek = bit(2),
-		//! @brief The stream is a mappable stream and supports the map(), map_read_only() and unmap() operations.
-		map = bit(3)
-	};
-	KM_DEFINE_CLASS_BIT_MASK_TYPE(capabilities, capability)
-
 public:
 	virtual ~stream() noexcept = 0;
 
@@ -126,10 +125,10 @@ protected:
 	//! @brief Initialize the stream with the given capabilities.
 	//! At least one between input and output must be specified, otherwise an exception of type logic_error will be thrown.
 	//! @param t_capabilities The capabilities of this stream.
-	stream(capabilities t_capabilities);
+	stream(stream_capabilities t_capabilities);
 
 private:
-	capabilities m_capabilities;
+	stream_capabilities m_capabilities;
 };
 
 }
