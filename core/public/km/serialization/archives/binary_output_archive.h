@@ -6,9 +6,6 @@
 
 #pragma once
 
-// C++
-#include <memory>
-
 #include "../archive.h"
 
 namespace km::serialization
@@ -21,7 +18,8 @@ namespace km::serialization
 
 //! @brief Raw output serialization archive that serializes data in a compact binary format.
 //! The data format is system-dependent without any guarantee of portability, so it's not suited for sharing data among different systems.
-class KM_SERIALIZATION_API binary_output_archive : public archive
+//! This class is the output counterpart of binary_input_archive.
+class KM_SERIALIZATION_API binary_output_archive final : public archive
 {
 public:
 	//! @brief Construct a binary output archive.
@@ -33,7 +31,7 @@ public:
 	~binary_output_archive();
 
 	binary_output_archive& operator=(binary_output_archive const&) = delete;
-	binary_output_archive& operator=(binary_output_archive&&) = delete;
+	binary_output_archive& operator=(binary_output_archive&&) noexcept = delete;
 
 protected:
 	// archive

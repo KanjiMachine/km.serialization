@@ -39,7 +39,7 @@ public:
 	~json_output_archive() noexcept(false);
 
 	json_output_archive& operator=(json_output_archive const&) = delete;
-	json_output_archive& operator=(json_output_archive&&) = delete;
+	json_output_archive& operator=(json_output_archive&&) noexcept = delete;
 
 protected:
 	// archive

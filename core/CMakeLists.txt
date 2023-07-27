@@ -52,6 +52,7 @@ set(
 	"versioned_class.h"
 	"versioned_class.inl"
 	# Serialization archives.
+	"archives/binary_input_archive.h"
 	"archives/binary_output_archive.h"
 	# Serialization contexts.
 	"contexts/factory.h"
@@ -111,6 +112,7 @@ set(
 	# Generic serialization API.
 	"error.cc"
 	# Serialization archives.
+	"archives/binary_input_archive.cc"
 	"archives/binary_output_archive.cc"
 	# Serialization interfaces.
 	"interfaces/container.cc"

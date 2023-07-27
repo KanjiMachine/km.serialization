@@ -53,7 +53,7 @@ void serialize(archive& t_archive, container& t_container)
 		if (t_archive.is_raw())
 		{
 			// We don't need named sections.
-			for (std::size_t i = 0; i < size;)
+			for (std::size_t i = 0; i < size; ++i)
 			{
 				t_container.serialize_next_element(t_archive);
 			}

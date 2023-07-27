@@ -155,7 +155,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 	}
 	else if (t_type_id == type_id::of<string>())
 	{
-		string const& string_object = *reinterpret_cast<string const*>(t_object);
+		auto const& string_object = *reinterpret_cast<string const*>(t_object);
 
 		std::size_t const string_length = string_object.get_length();
 		if (string_object.include_size())
@@ -169,7 +169,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 	}
 	else if (t_type_id == type_id::of<wstring>())
 	{
-		wstring const& string_object = *reinterpret_cast<wstring const*>(t_object);
+		auto const& string_object = *reinterpret_cast<wstring const*>(t_object);
 
 		std::size_t const string_length = string_object.get_length();
 		if (string_object.include_size())
@@ -184,7 +184,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 #if KM_HAS_CHAR8
 	else if (t_type_id == type_id::of<u8string>())
 	{
-		u8string const& string_object = *reinterpret_cast<u8string const*>(t_object);
+		auto const& string_object = *reinterpret_cast<u8string const*>(t_object);
 
 		std::size_t const string_length = string_object.get_length();
 		if (string_object.include_size())
@@ -199,7 +199,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 #endif
 	else if (t_type_id == type_id::of<u16string>())
 	{
-		u16string const& string_object = *reinterpret_cast<u16string const*>(t_object);
+		auto const& string_object = *reinterpret_cast<u16string const*>(t_object);
 
 		std::size_t const string_length = string_object.get_length();
 		if (string_object.include_size())
@@ -213,7 +213,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 	}
 	else if (t_type_id == type_id::of<u32string>())
 	{
-		u32string const& string_object = *reinterpret_cast<u32string const*>(t_object);
+		auto const& string_object = *reinterpret_cast<u32string const*>(t_object);
 
 		std::size_t const string_length = string_object.get_length();
 		if (string_object.include_size())
@@ -227,7 +227,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 	}
 	else if (t_type_id == type_id::of<blob>())
 	{
-		blob const& blob_object = *reinterpret_cast<blob const*>(t_object);
+		auto const& blob_object = *reinterpret_cast<blob const*>(t_object);
 
 		std::size_t const blob_size = blob_object.get_size();
 		if (blob_object.include_size())

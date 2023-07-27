@@ -36,6 +36,9 @@ public:
 	json_input_archive(json_input_archive&&) noexcept;
 	~json_input_archive();
 
+	json_input_archive& operator=(json_input_archive const&) = delete;
+	json_input_archive& operator=(json_input_archive&&) noexcept = delete;
+
 protected:
 	// archive
 	virtual bool process(void* t_object, type_id t_type_id) override;
