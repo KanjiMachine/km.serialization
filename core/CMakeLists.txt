@@ -51,6 +51,8 @@ set(
 	"traits.inl"
 	"versioned_class.h"
 	"versioned_class.inl"
+	# Serialization archives.
+	"archives/binary_output_archive.h"
 	# Serialization contexts.
 	"contexts/factory.h"
 	"contexts/factory.inl"
@@ -108,6 +110,8 @@ set(
 	PRIVATE_SOURCES
 	# Generic serialization API.
 	"error.cc"
+	# Serialization archives.
+	"archives/binary_output_archive.cc"
 	# Serialization interfaces.
 	"interfaces/container.cc"
 	"interfaces/key_value_pair.cc"

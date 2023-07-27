@@ -28,6 +28,7 @@
 #include <km/serialization/interfaces/blob.h>
 #include <km/serialization/interfaces/container.h>
 #include <km/serialization/interfaces/string.h>
+#include <km/serialization/stream.h>
 
 #include "common.h"
 
@@ -45,6 +46,7 @@ class _rapidjson_stream
 public:
 	using Ch = char;
 
+public:
 	_rapidjson_stream(stream& t_stream) :
 		m_stream{ t_stream },
 		m_temp_buffer{}
@@ -53,7 +55,7 @@ public:
 
 	~_rapidjson_stream()
 	{
-		// Ensure that the stream is flushed, even if Flush() is not called explicitly at the end.
+		// Ensure that the data in the temporary buffer has been sent to the stream.
 		flush_internal();
 	}
 
@@ -102,7 +104,19 @@ private:
 	{
 		if (!m_temp_buffer.empty())
 		{
-			m_stream.write({ reinterpret_cast<std::byte const*>(m_temp_buffer.data()), m_temp_buffer.size() });
+			std::size_t const data_size = m_temp_buffer.size();
+			std::size_t const data_written = m_stream.write({ reinterpret_cast<std::byte const*>(m_temp_buffer.data()), m_temp_buffer.size() });
+			if (data_written < data_size)
+			{
+				throw runtime_error{
+					format_string(
+						"km::serialization::json_output_archive attempted to write %zu bytes of data, but managed to write only %zu.",
+						data_size,
+						data_written
+					)
+				};
+			}
+
 			m_temp_buffer.clear();
 		}
 	}
@@ -355,7 +369,7 @@ bool json_output_archive::process(void* t_object, type_id t_type_id)
 {
 	if ((m_state == nullptr) || (m_state->stack.empty()))
 	{
-		throw logic_error{ "km::serialization::json_output_archive internal stack is corrupted." };
+		throw logic_error{ "km::serialization::json_output_archive internal state is corrupted." };
 	}
 
 	if (t_type_id == type_id::of<signed int>())

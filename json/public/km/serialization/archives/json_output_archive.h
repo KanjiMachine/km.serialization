@@ -11,7 +11,11 @@
 
 // km.serialization
 #include <km/serialization/archive.h>
-#include <km/serialization/stream.h>
+
+namespace km::serialization
+{
+class stream;
+}
 
 namespace km::serialization
 {

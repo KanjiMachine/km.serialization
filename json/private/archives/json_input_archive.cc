@@ -28,6 +28,7 @@
 #include <km/serialization/interfaces/blob.h>
 #include <km/serialization/interfaces/container.h>
 #include <km/serialization/interfaces/string.h>
+#include <km/serialization/stream.h>
 
 namespace km::serialization
 {
@@ -43,6 +44,7 @@ class _rapidjson_map_stream
 public:
 	using Ch = char;
 
+public:
 	_rapidjson_map_stream(stream& t_stream) :
 		m_stream{ t_stream },
 		m_cursor{},
@@ -120,6 +122,7 @@ class _rapidjson_read_stream
 public:
 	using Ch = char;
 
+public:
 	_rapidjson_read_stream(stream& t_stream) :
 		m_stream{ t_stream },
 		m_peek_byte{},
@@ -232,7 +235,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsInt64())
 		{
-			throw logic_error{ "km::serialization::json_input_archive expected a Number, but it found something else." };
+			throw runtime_error{ "km::serialization::json_input_archive expected a Number, but it found something else." };
 		}
 
 		return scope.value.GetInt64();
@@ -245,7 +248,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsUint64())
 		{
-			throw logic_error{ "km::serialization::json_input_archive expected a Number, but it found something else." };
+			throw runtime_error{ "km::serialization::json_input_archive expected a Number, but it found something else." };
 		}
 
 		return scope.value.GetUint64();
@@ -258,7 +261,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsDouble())
 		{
-			throw logic_error{ "km::serialization::json_input_archive expected a Number, but it found something else." };
+			throw runtime_error{ "km::serialization::json_input_archive expected a Number, but it found something else." };
 		}
 
 		return scope.value.GetDouble();
@@ -271,7 +274,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsBool())
 		{
-			throw logic_error{ "km::serialization::json_input_archive expected a Boolean, but it found something else." };
+			throw runtime_error{ "km::serialization::json_input_archive expected a Boolean, but it found something else." };
 		}
 
 		return scope.value.GetBool();
@@ -286,7 +289,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsString())
 		{
-			throw logic_error{ "km::serialization::json_input_archive expected a String, but it found something else." };
+			throw runtime_error{ "km::serialization::json_input_archive expected a String, but it found something else." };
 		}
 
 		if constexpr (std::is_same_v<T, char>)
@@ -316,7 +319,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsArray())
 		{
-			throw logic_error{ "km::serialization::json_input_archive expected an Array, but it found something else." };
+			throw runtime_error{ "km::serialization::json_input_archive expected an Array, but it found something else." };
 		}
 
 		return scope.value.Size();
@@ -329,7 +332,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsObject())
 		{
-			throw logic_error{ format_string("km::serialization::json_input_archive couldn't find member '%s' in the current scope because it's not an object.", t_key) };
+			throw runtime_error{ format_string("km::serialization::json_input_archive couldn't find member '%s' in the current scope because it's not an object.", t_key) };
 		}
 
 		// If data is parsed in the same order as how it's stored in the JSON, then member iteration can be achieved in O(n) instead of O(n^2).
@@ -338,7 +341,7 @@ struct json_input_archive::state
 			scope.next_object_member = scope.value.FindMember(t_key);
 			if (scope.next_object_member == scope.value.MemberEnd())
 			{
-				throw logic_error{ format_string("km::serialization::json_input_archive couldn't find member '%s' in current scope because it doesn't contain such key.", t_key) };
+				throw runtime_error{ format_string("km::serialization::json_input_archive couldn't find member '%s' in current scope because it doesn't contain such key.", t_key) };
 			}
 		}
 
@@ -356,7 +359,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsArray())
 		{
-			throw logic_error{ "km::serialization::json_input_archive cannot access element of Array because the current value is not an Array." };
+			throw runtime_error{ "km::serialization::json_input_archive cannot access element of Array because the current value is not an Array." };
 		}
 
 		if (scope.value.Size() <= t_index)
@@ -531,7 +534,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 	else if (t_type_id == type_id::of<string>())
 	{
 		auto& string_interface = *reinterpret_cast<string*>(t_object);
-		std::basic_string<string::char_t> const string_value = m_state->parse_string<string::char_t>();
+		std::basic_string<string::char_type> const string_value = m_state->parse_string<string::char_type>();
 		if (string_interface.include_size())
 		{
 			string_interface.resize(string_value.size());
@@ -541,7 +544,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 	else if (t_type_id == type_id::of<wstring>())
 	{
 		auto& string_interface = *reinterpret_cast<wstring*>(t_object);
-		std::basic_string<wstring::char_t> const string_value = m_state->parse_string<wstring::char_t>();
+		std::basic_string<wstring::char_type> const string_value = m_state->parse_string<wstring::char_type>();
 		if (string_interface.include_size())
 		{
 			string_interface.resize(string_value.size());
@@ -552,7 +555,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 	else if (t_type_id == type_id::of<u8string>())
 	{
 		auto& string_interface = *reinterpret_cast<u8string*>(t_object);
-		std::basic_string<u8string::char_t> const string_value = m_state->parse_string<u8string::char_t>();
+		std::basic_string<u8string::char_type> const string_value = m_state->parse_string<u8string::char_type>();
 		if (string_interface.include_size())
 		{
 			string_interface.resize(string_value.size());
@@ -563,7 +566,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 	else if (t_type_id == type_id::of<u16string>())
 	{
 		auto& string_interface = *reinterpret_cast<u16string*>(t_object);
-		std::basic_string<u16string::char_t> const string_value = m_state->parse_string<u16string::char_t>();
+		std::basic_string<u16string::char_type> const string_value = m_state->parse_string<u16string::char_type>();
 		if (string_interface.include_size())
 		{
 			string_interface.resize(string_value.size());
@@ -573,7 +576,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 	else if (t_type_id == type_id::of<u32string>())
 	{
 		auto& string_interface = *reinterpret_cast<u32string*>(t_object);
-		std::basic_string<u32string::char_t> const string_value = m_state->parse_string<u32string::char_t>();
+		std::basic_string<u32string::char_type> const string_value = m_state->parse_string<u32string::char_type>();
 		if (string_interface.include_size())
 		{
 			string_interface.resize(string_value.size());

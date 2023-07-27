@@ -25,7 +25,7 @@ class _impl : public basic_string<T, Traits>
 
 public:
 	using type = std::basic_string<T, Traits, Allocator>;
-	using char_t = typename base::char_t;
+	using char_type = typename base::char_type;
 
 public:
 	explicit _impl(type& t_object, archive& t_archive, bool t_include_size) noexcept :
@@ -51,12 +51,12 @@ public:
 		m_object.resize(t_new_size);
 	}
 
-	virtual char_t* get_data() noexcept override
+	virtual char_type* get_data() noexcept override
 	{
 		return m_object.data();
 	}
 
-	virtual char_t const* get_const_data() const noexcept override
+	virtual char_type const* get_const_data() const noexcept override
 	{
 		return m_object.data();
 	}

@@ -25,7 +25,7 @@ class _impl : public basic_string<std::remove_const_t<T>, Traits>
 
 public:
 	using type = basic_string_view<T, Traits>;
-	using char_t = typename base::char_t;
+	using char_type = typename base::char_type;
 
 public:
 	explicit _impl(type t_object, bool t_include_size) noexcept :
@@ -45,7 +45,7 @@ public:
 		throw error_helpers::cannot_resize<type>();
 	}
 
-	virtual char_t* get_data() noexcept override
+	virtual char_type* get_data() noexcept override
 	{
 		if constexpr (std::is_const_v<T>)
 		{
@@ -58,7 +58,7 @@ public:
 		}
 	}
 
-	virtual char_t const* get_const_data() const noexcept override
+	virtual char_type const* get_const_data() const noexcept override
 	{
 		return m_object.get_data();
 	}

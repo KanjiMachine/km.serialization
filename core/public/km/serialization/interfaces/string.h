@@ -30,7 +30,7 @@ template<typename T, typename Traits = std::char_traits<T>>
 class basic_string : public block<T>
 {
 public:
-	using char_t = T;
+	using char_type = T;
 	using char_traits = Traits;
 
 public:
