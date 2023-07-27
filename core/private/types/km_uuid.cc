@@ -16,7 +16,7 @@
 #include "error.h"
 #include "interfaces/blob.h"
 #include "primitive_types.h"
-#include "types/std_string.h"
+#include "types/km_string_view.h"
 
 namespace km::serialization
 {
@@ -57,46 +57,52 @@ void serialize(archive& t_archive, uuid& t_object)
 	if (t_archive.is_raw())
 	{
 		// Save as fixed-size blob.
-		std::byte uuid_bytes[uuid::byte_array_length()];
-		span<std::byte> uuid_bytes_span{ uuid_bytes };
-		if (!t_object.to_byte_array(uuid_bytes_span))
+		constexpr std::size_t uuid_length = uuid::byte_array_length();
+		std::byte uuid_buffer[uuid_length];
+		span<std::byte> uuid_span{ uuid_buffer };
+		if (!t_object.to_byte_array(uuid_span))
 		{
-			throw detail_km_uuid::_wrong_uuid_buffer_size(uuid_bytes_span.get_size());
+			throw detail_km_uuid::_wrong_uuid_buffer_size(uuid_length);
 		}
 
-		t_archive(as_fixed_size_blob(uuid_bytes_span));
+		t_archive(as_fixed_size_blob(uuid_span));
 
 		if (t_archive.is_input())
 		{
 			// Restore from fixed-size blob.
 			try
 			{
-				t_object = uuid::from_byte_array(uuid_bytes_span).value();
+				t_object = uuid::from_byte_array(uuid_span).value();
 			}
 			catch (std::bad_optional_access const&)
 			{
-				throw detail_km_uuid::_wrong_uuid_buffer_size(uuid_bytes_span.get_size());
+				throw detail_km_uuid::_wrong_uuid_buffer_size(uuid_length);
 			}
 		}
 	}
 	else
 	{
 		// Save as string.
-		std::string uuid_string = t_object.to_string();
+		constexpr std::size_t uuid_string_length = uuid::canonical_string_length();
+		char uuid_string_buffer[uuid_string_length];
+		string_view uuid_string{ uuid_string_buffer, uuid_string_length };
+		if (!t_object.to_string(uuid_string))
+		{
+			throw detail_km_uuid::_wrong_uuid_buffer_size(uuid_string_length);
+		}
 
 		t_archive(uuid_string);
 
 		if (t_archive.is_input())
 		{
 			// Restore from string.
-			const_string_view const trimmed_uuid_string = trim(uuid_string);
 			try
 			{
-				t_object = uuid::from_string(trimmed_uuid_string).value();
+				t_object = uuid::from_string(uuid_string).value();
 			}
 			catch (std::bad_optional_access const&)
 			{
-				throw detail_km_uuid::_invalid_uuid_string(trimmed_uuid_string);
+				throw detail_km_uuid::_invalid_uuid_string(uuid_string);
 			}
 		}
 	}

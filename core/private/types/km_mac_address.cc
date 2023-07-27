@@ -16,7 +16,7 @@
 #include "error.h"
 #include "interfaces/blob.h"
 #include "primitive_types.h"
-#include "types/std_string.h"
+#include "types/km_string_view.h"
 
 namespace km::serialization
 {
@@ -33,6 +33,19 @@ static runtime_error _invalid_mac_address_string(const_string_view t_mac_address
 		format_string(
 			"'" KM_FMT_STRING_VIEW "' is not a valid MAC address.",
 			KM_FMTARG_STRING_VIEW(t_mac_address_string)
+		)
+	};
+}
+
+//! @brief Create a serialization error object denoting a fault in the serialization logic for km::mac_address (wrong buffer size).
+//! @param t_size The size of the buffer as assumed by the serialization logic.
+//! @return A logic error object to throw.
+static logic_error _wrong_mac_address_buffer_size(std::size_t t_size)
+{
+	throw logic_error{
+		format_string(
+			"Serialization logic for km::mac_address uses a buffer with wrong size (%zu).",
+			t_size
 		)
 	};
 }
@@ -73,21 +86,26 @@ void serialize(archive& t_archive, mac_address& t_object)
 	else
 	{
 		// Save as string.
-		std::string mac_address_string = t_object.to_string();
+		constexpr std::size_t mac_address_string_length = mac_address::string_length();
+		char mac_address_string_buffer[mac_address_string_length];
+		string_view mac_address_string{ mac_address_string_buffer, mac_address_string_length };
+		if (!t_object.to_string(mac_address_string))
+		{
+			throw detail_km_mac_address::_wrong_mac_address_buffer_size(mac_address_string_length);
+		}
 
 		t_archive(mac_address_string);
 
 		if (t_archive.is_input())
 		{
 			// Restore from string.
-			const_string_view const trimmed_mac_address_string = trim(mac_address_string);
 			try
 			{
-				t_object = mac_address::from_string(trimmed_mac_address_string).value();
+				t_object = mac_address::from_string(mac_address_string).value();
 			}
 			catch (std::bad_optional_access const&)
 			{
-				throw detail_km_mac_address::_invalid_mac_address_string(trimmed_mac_address_string);
+				throw detail_km_mac_address::_invalid_mac_address_string(mac_address_string);
 			}
 		}
 	}
