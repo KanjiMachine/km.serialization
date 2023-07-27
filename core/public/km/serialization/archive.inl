@@ -14,6 +14,7 @@
 #include "context.h"
 #include "error.h"
 #include "error_helpers.h"
+#include "primitive_types.h"
 #include "section.h"
 
 namespace km::serialization

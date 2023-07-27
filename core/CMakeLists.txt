@@ -78,6 +78,8 @@ set(
 	"types/enum.inl"
 	"types/km_bit_mask.h"
 	"types/km_bit_mask.inl"
+	"types/km_id.h"
+	"types/km_id.inl"
 	"types/km_mac_address.h"
 	"types/km_span.h"
 	"types/km_span.inl"
