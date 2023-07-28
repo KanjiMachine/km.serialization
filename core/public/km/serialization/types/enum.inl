@@ -18,7 +18,7 @@
 // km.common
 #include <km/format_string.h>
 #include <km/macro_utils.h>
-#include <km/number_to_string.h>
+#include <km/number_utils.h>
 #include <km/span_utils.h>
 #include <km/string_view_utils.h>
 #include <km/traits.h>

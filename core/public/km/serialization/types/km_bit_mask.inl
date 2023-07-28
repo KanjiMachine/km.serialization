@@ -15,7 +15,7 @@
 
 // km.common
 #include <km/format_string.h>
-#include <km/number_to_string.h>
+#include <km/number_utils.h>
 #include <km/string_view_utils.h>
 
 // km.type_id

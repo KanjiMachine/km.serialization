@@ -8,21 +8,38 @@
 
 // C++
 #include <cstring>
+#include <cstdint>
 
 // km.common
 #include <km/constexpr_utils.h>
+#include <km/platform.h>
 
 #include "archive.h"
+#include "narrow_cast.h"
 #include "primitive_types.h"
 #include "section.h"
+
+#if !KM_HAS_UINT32
+#error "Default serialization of km::serialization::container requires 32-bit fixed-width integer type, but the target platform doesn't define it."
+#endif
 
 namespace km::serialization
 {
 
 namespace detail_container
 {
+
+//! @brief Fixed-width integer type used for serializing the container's size.
+//! std::size_t could have a different bit size in different platforms, so it's not good for raw (binary) serialization.
+//! Container sizes usually fit a 32-bit integer, so we use std::uint32_t.
+using size_t = std::uint32_t;
+
+//! @brief The key used when serializing the container's size.
 constexpr char size_name[] = "size";
-constexpr char item_name_prefix[] = "item";
+
+//! @brief Prefix of keys used when serializing the container's elements.
+constexpr char item_name_prefix[] = "item_";
+
 }
 
 void serialize(archive& t_archive, container& t_container)
@@ -34,8 +51,9 @@ void serialize(archive& t_archive, container& t_container)
 		if (t_archive.is_input())
 		{
 			// Restore the size and resize the container if necessary.
-			std::size_t new_size{ size };
-			t_archive(new_size, detail_container::size_name);
+			auto serialized_size = narrow_cast<detail_container::size_t>(size);
+			t_archive(serialized_size, detail_container::size_name);
+			auto const new_size = narrow_cast<std::size_t>(serialized_size);
 			if (new_size != size)
 			{
 				t_container.resize(new_size);
@@ -44,7 +62,7 @@ void serialize(archive& t_archive, container& t_container)
 		}
 		else
 		{
-			t_archive(size, detail_container::size_name);
+			t_archive(narrow_cast<detail_container::size_t>(size), detail_container::size_name);
 		}
 	}
 

@@ -42,6 +42,8 @@ set(
 	"error.h"
 	"error_helpers.h"
 	"error_helpers.inl"
+	"narrow_cast.h"
+	"narrow_cast.inl"
 	"primitive_types.h"
 	"section.h"
 	"section.inl"
