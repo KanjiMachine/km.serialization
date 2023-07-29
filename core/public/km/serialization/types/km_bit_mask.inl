@@ -102,22 +102,37 @@ void save(archive& t_archive, bit_mask<T> const& t_object)
 			std::size_t const offset = string_value.size();
 			string_value.resize(total_length);
 
-			string_view string_value_view{ string_value.data() + offset, unprocessed_bits_string_length };
-			if (!number_to_string<number_to_string_format::hex>(string_value_view, detail_enum::to_corrected_underlying_value(value)))
+			char* begin = string_value.data() + offset;
+			char* const end = begin + unprocessed_bits_string_length;
+			begin = number_to_string<number_to_string_format::hex>(detail_enum::to_corrected_underlying_value(value), begin, end);
+			if (begin == nullptr)
 			{
 				// Conversion failed.
 				const_string_view const bit_mask_type_name = type_id::of<bit_mask<T>>().to_string();
-				throw runtime_error{
-					format_string(
-						"Failed to convert value of bitmask type '" KM_FMT_STRING_VIEW "' to string; the underlying value '%lld' could not be converted to string.",
-						KM_FMTARG_STRING_VIEW(bit_mask_type_name),
-						static_cast<long long>(value)
-					)
-				};
+				if constexpr (std::is_signed_v<detail_enum::corrected_underlying_type_t<T>>)
+				{
+					throw runtime_error{
+						format_string(
+							"Failed to convert value of bitmask type '" KM_FMT_STRING_VIEW "' to string; the underlying value '%jd' could not be converted to string.",
+							KM_FMTARG_STRING_VIEW(bit_mask_type_name),
+							static_cast<std::intmax_t>(value)
+						)
+					};
+				}
+				else
+				{
+					throw runtime_error{
+						format_string(
+							"Failed to convert value of bitmask type '" KM_FMT_STRING_VIEW "' to string; the underlying value '%ju' could not be converted to string.",
+							KM_FMTARG_STRING_VIEW(bit_mask_type_name),
+							static_cast<std::uintmax_t>(value)
+						)
+					};
+				}
 			}
 
 			// Make the string match the size of the actual data.
-			string_value.resize(offset + string_value_view.get_length());
+			string_value.resize(static_cast<std::size_t>(begin - string_value.data()));
 		}
 
 		t_archive(string_value);
@@ -165,7 +180,9 @@ void restore(archive& t_archive, bit_mask<T>& t_object)
 		{
 			// The string is not an enumerator name; treat it as the underlying value.
 			underlying_type parsed_value{};
-			if (!string_to_number(unprocessed_enumerator, parsed_value))
+			char const* begin = unprocessed_enumerator.get_data();
+			char const* const end = begin + unprocessed_enumerator.get_length();
+			if (string_to_number(parsed_value, begin, end) == nullptr)
 			{
 				// Parsing failed.
 				const_string_view const trimmed_value = trim(string_value);

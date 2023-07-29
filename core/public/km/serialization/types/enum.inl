@@ -260,22 +260,37 @@ void save(archive& t_archive, T const& t_enum_object)
 			// No matching enumerator; convert the underlying value to string.
 			// The value will be written as a decimal number; accomodate for 1 more digit and the minus sign.
 			string_value.resize(std::numeric_limits<T>::digits10 + 2);
-			string_view string_value_view = to_string_view(string_value);
-			if (!number_to_string<number_to_string_format::decimal>(string_value_view, detail_enum::to_corrected_underlying_value(t_enum_object)))
+			char* begin = string_value.data();
+			char* const end = begin + string_value.length();
+			begin = number_to_string<number_to_string_format::decimal>(detail_enum::to_corrected_underlying_value(t_enum_object), begin, end);
+			if (begin == nullptr)
 			{
 				// Conversion failed.
 				const_string_view const enum_type_name = type_id::of<T>().to_string();
-				throw runtime_error{
-					format_string(
-						"The enumerator value '%lld' of enum type '" KM_FMT_STRING_VIEW "' could not be converted to string.",
-						static_cast<long long int>(t_enum_object),
-						KM_FMTARG_STRING_VIEW(enum_type_name)
-					)
-				};
+				if constexpr (std::is_signed_v<detail_enum::corrected_underlying_type_t<T>>)
+				{
+					throw runtime_error{
+						format_string(
+							"The enumerator value '%jd' of enum type '" KM_FMT_STRING_VIEW "' could not be converted to string.",
+							static_cast<std::intmax_t>(t_enum_object),
+							KM_FMTARG_STRING_VIEW(enum_type_name)
+						)
+					};
+				}
+				else
+				{
+					throw runtime_error{
+						format_string(
+							"The enumerator value '%ju' of enum type '" KM_FMT_STRING_VIEW "' could not be converted to string.",
+							static_cast<std::uintmax_t>(t_enum_object),
+							KM_FMTARG_STRING_VIEW(enum_type_name)
+						)
+					};
+				}
 			}
 
 			// Make sure the string's size matches the actual data.
-			string_value.resize(string_value_view.get_length());
+			string_value.resize(static_cast<std::size_t>(begin - string_value.data()));
 		}
 
 		t_archive(string_value);
@@ -313,7 +328,9 @@ void restore(archive& t_archive, T& t_enum_object)
 		{
 			// The string is not an enumerator name; treat it as the underlying value.
 			underlying_type parsed_value{};
-			if (!string_to_number(trimmed_string_value, parsed_value))
+			char const* const begin = trimmed_string_value.get_data();
+			char const* const end = begin + trimmed_string_value.get_length();
+			if (string_to_number(parsed_value, begin, end) == nullptr)
 			{
 				// Parsing failed.
 				const_string_view const enum_type_name = type_id::of<T>().to_string();
