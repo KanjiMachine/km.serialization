@@ -56,6 +56,7 @@ set(
 	# Serialization archives.
 	"archives/binary_input_archive.h"
 	"archives/binary_output_archive.h"
+	"archives/portable_binary_input_archive.h"
 	"archives/portable_binary_output_archive.h"
 	# Serialization contexts.
 	"contexts/factory.h"
@@ -117,6 +118,8 @@ set(
 	# Serialization archives.
 	"archives/binary_input_archive.cc"
 	"archives/binary_output_archive.cc"
+	"archives/portable_binary_archives_common.h"
+	"archives/portable_binary_input_archive.cc"
 	"archives/portable_binary_output_archive.cc"
 	# Serialization interfaces.
 	"interfaces/container.cc"

@@ -6,9 +6,6 @@
 
 #pragma once
 
-// km.common
-#include <km/endian.h>
-
 #include "../archive.h"
 
 namespace km::serialization
@@ -36,6 +33,7 @@ namespace km::serialization
 //! - std::byte can be serialized.
 //! - Non-primitive-serializable types can be serialized as long as their serialization functions meet these requirements.
 //! Some primitive serializable types might not be supported at all (like wchar_t), and some types might be conditionally supported (usually depending on the platform).
+//! @see portable_binary_input_archive.
 class KM_SERIALIZATION_API portable_binary_output_archive final : public archive
 {
 public:

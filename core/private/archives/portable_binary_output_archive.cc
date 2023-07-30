@@ -12,22 +12,14 @@
 // km.common
 #include <km/format_string.h>
 #include <km/number_utils.h>
-#include <km/platform.h>
 #include <km/traits.h>
 
 #include "error.h"
 #include "interfaces/string.h"
 #include "interfaces/blob.h"
 #include "narrow_cast.h"
+#include "portable_binary_archives_common.h"
 #include "stream.h"
-
-#if CHAR_BIT != 8
-#error "km::serialization::portable_binary_output_archive requires a platform with 8-bit bytes."
-#endif
-
-#if !KM_HAS_UINT8 || !KM_HAS_UINT16 || !KM_HAS_UINT32
-#error "km::serialization::portable_binary_output_archive requires 8-bit, 16-bit and 32-bit fixed-width integer types, but the target platform doesn't define all of them."
-#endif
 
 namespace km::serialization
 {
@@ -35,44 +27,34 @@ namespace km::serialization
 namespace detail_portable_binary_output_archive
 {
 
-namespace traits
+//! @brief Create an error object denoting that a number -> bytes conversion failed.
+//! @param t_value The value that failed the conversion.
+//! @return A run-time error object to throw.
+template<typename T>
+static runtime_error _conversion_failed(T const& t_value)
 {
-
-using namespace serialization::traits;
-
-//! @brief Trait class that provides the fixed-size integer type that will be used for a specific char type.
-//! @tparam T The type to check.
-template<typename T>
-struct char_fixed_size_type {};
-
-template<>
-struct char_fixed_size_type<char> : type_identity<std::uint8_t> {};
-
-#if KM_HAS_CHAR8
-template<>
-struct char_fixed_size_type<char8_t> : type_identity<std::uint8_t> {};
-#endif
-
-template<>
-struct char_fixed_size_type<char16_t> : type_identity<std::uint16_t> {};
-
-template<>
-struct char_fixed_size_type<char32_t> : type_identity<std::uint32_t> {};
-
-//! @brief Typedef that provides the fixed-size integer type that will be used for a specific char type.
-//! @tparam T The type to check.
-template<typename T>
-using char_fixed_size_type_t = typename char_fixed_size_type<T>::type;
-
+	const_string_view const type_name = type_id::of<T>().to_string();
+	if constexpr (std::is_signed_v<T>)
+	{
+		return runtime_error{
+			format_string(
+				"km::serialization::portable_binary_output_archive failed to convert value %jd of type '" KM_FMT_STRING_VIEW "' to binary data.",
+				static_cast<std::intmax_t>(t_value),
+				KM_FMTARG_STRING_VIEW(type_name)
+			)
+		};
+	}
+	else
+	{
+		return runtime_error{
+			format_string(
+				"km::serialization::portable_binary_output_archive failed to convert value %ju of type '" KM_FMT_STRING_VIEW "' to binary data.",
+				static_cast<std::uintmax_t>(t_value),
+				KM_FMTARG_STRING_VIEW(type_name)
+			)
+		};
+	}
 }
-
-//! @brief Write multi-byte values as little-endian.
-constexpr endian multibyte_endian = endian::little;
-
-//! @brief Fixed-width integer type used for serializing size values.
-//! std::size_t could have a different bit size in different platforms, so it's not good for raw (binary) serialization.
-//! Containe/string sizes usually fit a 32-bit integer, so we use std::uint32_t.
-using size_t = std::uint32_t;
 
 //! @brief Write data to an output stream.
 //! @param t_stream The output stream.
@@ -83,13 +65,28 @@ static void write(stream& t_stream, km::span<std::byte const> t_data)
 	std::size_t const data_written = t_stream.write(t_data);
 	if (data_written < data_size)
 	{
-		throw runtime_error{
-			format_string(
-				"km::serialization::binary_output_archive attempted to write %zu bytes of data, but managed to write only %zu.",
-				data_size,
-				data_written
-			)
-		};
+		if (t_stream.is_seekable())
+		{
+			std::size_t const offset = t_stream.tell() - data_written;
+			throw runtime_error{
+				format_string(
+					"km::serialization::portable_binary_output_archive attempted to write %zu bytes of data at offset %zu, but managed to write only %zu.",
+					data_size,
+					offset,
+					data_written
+				)
+			};
+		}
+		else
+		{
+			throw runtime_error{
+				format_string(
+					"km::serialization::portable_binary_output_archive attempted to write %zu bytes of data, but managed to write only %zu.",
+					data_size,
+					data_written
+				)
+			};
+		}
 	}
 }
 
@@ -101,16 +98,10 @@ template<typename T>
 static void write_number(stream& t_stream, T t_number)
 {
 	std::byte buffer[sizeof(T)];
-	std::byte* const end = number_to_bytes<multibyte_endian>(t_number, buffer, buffer + sizeof(buffer));
+	std::byte* const end = number_to_bytes<detail_portable_binary_archives::multibyte_endian>(t_number, buffer, buffer + sizeof(buffer));
 	if (end == nullptr)
 	{
-		const_string_view const type_name = type_id::of<T>().to_string();
-		throw runtime_error{
-			format_string(
-				"km::serialization::portable_binary_output_archive failed to convert value of type '" KM_FMT_STRING_VIEW "' to binary data.",
-				KM_FMTARG_STRING_VIEW(type_name)
-			)
-		};
+		throw _conversion_failed(t_number);
 	}
 
 	write(t_stream, { buffer, static_cast<std::size_t>(end - buffer) });
@@ -122,16 +113,16 @@ static void write_number(stream& t_stream, T t_number)
 template<typename T>
 static void write_string(stream& t_stream, basic_string<T> const& t_string)
 {
-	using fixed_size_char = traits::char_fixed_size_type_t<T>;
+	using fixed_size_char = detail_portable_binary_archives::traits::char_fixed_size_type_t<T>;
 
 	std::size_t const string_length = t_string.get_length();
-	std::size_t const buffer_size = string_length * sizeof(fixed_size_char);
 	if (t_string.include_size())
 	{
-		write_number(t_stream, narrow_cast<size_t>(buffer_size));
+		write_number(t_stream, narrow_cast<detail_portable_binary_archives::size_t>(string_length));
 	}
 
-	if constexpr ((sizeof(T) == sizeof(fixed_size_char)) && ((sizeof(T) == 1) || (multibyte_endian == endian::native)))
+	std::size_t const buffer_size = string_length * sizeof(fixed_size_char);
+	if constexpr ((sizeof(T) == sizeof(fixed_size_char)) && ((sizeof(T) == 1) || (detail_portable_binary_archives::multibyte_endian == endian::native)))
 	{
 		// The native char format is the same as the portable one.
 		write(t_stream, { reinterpret_cast<std::byte const*>(t_string.get_const_data()), buffer_size });
@@ -146,16 +137,11 @@ static void write_string(stream& t_stream, basic_string<T> const& t_string)
 		T const* const string_data_end = string_data + string_length;
 		for (; string_data < string_data_end; ++string_data)
 		{
-			buffer_data = number_to_bytes<multibyte_endian>(static_cast<fixed_size_char>(*string_data), buffer_data, buffer_data_end);
+			auto const value = static_cast<fixed_size_char>(*string_data);
+			buffer_data = number_to_bytes<detail_portable_binary_archives::multibyte_endian>(value, buffer_data, buffer_data_end);
 			if (buffer_data == nullptr)
 			{
-				const_string_view const type_name = type_id::of<fixed_size_char>().to_string();
-				throw runtime_error{
-					format_string(
-						"km::serialization::portable_binary_output_archive failed to convert value of type '" KM_FMT_STRING_VIEW "' to binary data.",
-						KM_FMTARG_STRING_VIEW(type_name)
-					)
-				};
+				throw _conversion_failed(value);
 			}
 		}
 
@@ -320,7 +306,7 @@ bool portable_binary_output_archive::write(T const& t_object)
 #endif
 	{
 		// Serialize as its corresponding fixed type.
-		using fixed_size_char = detail_portable_binary_output_archive::traits::char_fixed_size_type_t<T>;
+		using fixed_size_char = detail_portable_binary_archives::traits::char_fixed_size_type_t<T>;
 		detail_portable_binary_output_archive::write_number(*m_output_stream, static_cast<fixed_size_char>(t_object));
 	}
 	else if constexpr (std::is_same_v<T, std::byte>)
@@ -339,7 +325,7 @@ bool portable_binary_output_archive::write(T const& t_object)
 	else if constexpr (std::is_same_v<T, blob>)
 	{
 		// Write the blob as-is.
-		detail_portable_binary_output_archive::size_t const blob_size = t_object.get_size();
+		detail_portable_binary_archives::size_t const blob_size = t_object.get_size();
 		if (t_object.include_size())
 		{
 			detail_portable_binary_output_archive::write_number(*m_output_stream, blob_size);

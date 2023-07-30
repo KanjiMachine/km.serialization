@@ -29,7 +29,7 @@ namespace detail_km_uuid
 //! @return A run-time error object to throw.
 static runtime_error _invalid_uuid_string(const_string_view t_uuid_string)
 {
-	throw runtime_error{
+	return runtime_error{
 		format_string(
 			"'" KM_FMT_STRING_VIEW "' is not a valid UUID.",
 			KM_FMTARG_STRING_VIEW(t_uuid_string)
@@ -42,7 +42,7 @@ static runtime_error _invalid_uuid_string(const_string_view t_uuid_string)
 //! @return A logic error object to throw.
 static logic_error _wrong_uuid_buffer_size(std::size_t t_size)
 {
-	throw logic_error{
+	return logic_error{
 		format_string(
 			"Serialization logic for km::uuid uses a buffer with wrong size (%zu).",
 			t_size
