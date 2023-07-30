@@ -136,11 +136,14 @@ struct json_output_archive::state
 	//! @brief The output stream.
 	stream& output_stream;
 
+	//! @brief Allocator instance for all the RapidJSON objects.
+	rapidjson::CrtAllocator allocator;
+
 	//! @brief The JSON document object that is being built.
-	rapidjson::Document document;
+	detail_json_archives::rapidjson_document document{ &allocator, detail_json_archives::rapidjson_document_initial_stack_capacity, &allocator };
 
 	//! @brief Scope stack of JSON values.
-	std::vector<std::reference_wrapper<rapidjson::Value>> stack;
+	std::vector<std::reference_wrapper<detail_json_archives::rapidjson_value>> stack;
 
 	//! @brief Output indentation settings.
 	//! A negative value disables indentation.
@@ -157,7 +160,7 @@ struct json_output_archive::state
 	//! The archive never outputs null values, so they're used as sentinel for fresh values that needs to be initialized.
 	void check_null_scope()
 	{
-		rapidjson::Value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back();
 		if (!value.IsNull())
 		{
 			throw logic_error{ "km::serialization::json_output_archive cannot set more than one value in the same scope." };
@@ -170,7 +173,7 @@ struct json_output_archive::state
 	void set_signed_integer_number(std::int64_t t_value)
 	{
 		check_null_scope();
-		rapidjson::Value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back();
 		value.SetInt64(t_value);
 	}
 
@@ -180,7 +183,7 @@ struct json_output_archive::state
 	void set_unsigned_integer_number(std::uint64_t t_value)
 	{
 		check_null_scope();
-		rapidjson::Value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back();
 		value.SetUint64(t_value);
 	}
 
@@ -191,7 +194,7 @@ struct json_output_archive::state
 	void set_floating_point_number(double t_value)
 	{
 		check_null_scope();
-		rapidjson::Value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back();
 		value.SetDouble(t_value);
 	}
 
@@ -201,7 +204,7 @@ struct json_output_archive::state
 	void set_boolean(bool t_value)
 	{
 		check_null_scope();
-		rapidjson::Value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back();
 		value.SetBool(t_value);
 	}
 
@@ -212,7 +215,7 @@ struct json_output_archive::state
 	void set_string(km::basic_string_view<T const> t_value)
 	{
 		check_null_scope();
-		rapidjson::Value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back();
 		if constexpr (std::is_same_v<char, T>)
 		{
 			// No conversion required.
@@ -247,7 +250,7 @@ struct json_output_archive::state
 	void set_object()
 	{
 		check_null_scope();
-		rapidjson::Value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back();
 		value.SetObject();
 	}
 
@@ -255,7 +258,7 @@ struct json_output_archive::state
 	void set_array()
 	{
 		check_null_scope();
-		rapidjson::Value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back();
 		value.SetArray();
 	}
 
@@ -263,23 +266,23 @@ struct json_output_archive::state
 	//! @param t_key The key to use for the new value.
 	void add_object_member_value(char const* t_key)
 	{
-		rapidjson::Value& scope = stack.back();
+		detail_json_archives::rapidjson_value& scope = stack.back();
 		if (scope.HasMember(t_key))
 		{
 			throw runtime_error{ format_string("km::serialization::json_output_archive cannot add value with duplicate key '%s'.", t_key) };
 		}
 
-		scope.AddMember(rapidjson::Value(t_key, document.GetAllocator()).Move(), rapidjson::Value{}, document.GetAllocator());
-		rapidjson::Value& new_scope = scope.MemberBegin()[scope.MemberCount() - 1].value;
+		scope.AddMember(detail_json_archives::rapidjson_value(t_key, document.GetAllocator()), detail_json_archives::rapidjson_value{}, document.GetAllocator());
+		detail_json_archives::rapidjson_value& new_scope = scope.MemberBegin()[scope.MemberCount() - 1].value;
 		stack.push_back(std::ref(new_scope));
 	}
 
 	//! @brief Add a new element to the current Array scope.
 	void add_array_element_value()
 	{
-		rapidjson::Value& scope = stack.back();
-		scope.PushBack(rapidjson::Value{}, document.GetAllocator());
-		rapidjson::Value& new_scope = scope.Begin()[scope.Size() - 1];
+		detail_json_archives::rapidjson_value& scope = stack.back();
+		scope.PushBack(detail_json_archives::rapidjson_value{}, document.GetAllocator());
+		detail_json_archives::rapidjson_value& new_scope = scope.Begin()[scope.Size() - 1];
 		stack.push_back(std::ref(new_scope));
 	}
 
@@ -288,7 +291,7 @@ struct json_output_archive::state
 	//! The parent of this value will become the current scope.
 	void close_value()
 	{
-		rapidjson::Value& scope = stack.back();
+		detail_json_archives::rapidjson_value& scope = stack.back();
 		if (scope.IsNull())
 		{
 			scope.SetObject();
@@ -312,7 +315,7 @@ json_output_archive::json_output_archive(stream& t_output_stream, int t_indent, 
 	// The document value is the root scope.
 	state->indent = t_indent;
 	state->indent_with_tabs = t_indent_with_tabs;
-	state->stack.push_back(std::ref<rapidjson::Value>(state->document));
+	state->stack.push_back(std::ref<detail_json_archives::rapidjson_value>(state->document));
 	m_state = std::move(state);
 }
 
@@ -501,9 +504,9 @@ bool json_output_archive::process(void* t_object, type_id t_type_id)
 		std::size_t const encoded_length = base64_encoded_length(blob_span);
 
 		std::string base64_data;
-		base64_data.resize(json_archive_constants::base64_blob_prefix.get_length() + encoded_length);
-		::strncpy(base64_data.data(), json_archive_constants::base64_blob_prefix.get_data(), json_archive_constants::base64_blob_prefix.get_length());
-		if (!to_base64(blob_span, { base64_data.data() + json_archive_constants::base64_blob_prefix.get_length(), base64_data.length() - json_archive_constants::base64_blob_prefix.get_length() }))
+		base64_data.resize(detail_json_archives::base64_blob_prefix.get_length() + encoded_length);
+		::strncpy(base64_data.data(), detail_json_archives::base64_blob_prefix.get_data(), detail_json_archives::base64_blob_prefix.get_length());
+		if (!to_base64(blob_span, { base64_data.data() + detail_json_archives::base64_blob_prefix.get_length(), base64_data.length() - detail_json_archives::base64_blob_prefix.get_length() }))
 		{
 			throw runtime_error{ "km::serialization::json_output_archive failed base64 encoding of data." };
 		}
@@ -528,7 +531,7 @@ void json_output_archive::enter_section(char const* t_name)
 	}
 
 	// The enclosing section is a JSON object.
-	rapidjson::Value& scope = m_state->stack.back();
+	detail_json_archives::rapidjson_value& scope = m_state->stack.back();
 	if (!scope.IsObject())
 	{
 		// This might be the first sub-section in the current scope.

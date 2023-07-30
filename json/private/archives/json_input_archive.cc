@@ -6,8 +6,6 @@
 
 #include "archives/json_input_archive.h"
 
-#include "common.h"
-
 // C++
 #include <codecvt>
 #include <functional>
@@ -29,6 +27,8 @@
 #include <km/serialization/interfaces/container.h>
 #include <km/serialization/interfaces/string.h>
 #include <km/serialization/stream.h>
+
+#include "common.h"
 
 namespace km::serialization
 {
@@ -203,11 +203,11 @@ private:
 struct _stack_entry
 {
 	//! @brief Reference to the value that this stack entry refers to.
-	rapidjson::Value const& value;
+	detail_json_archives::rapidjson_value const& value;
 	//! @brief Iterator to the next Object member to be checked.
-	rapidjson::Value::ConstMemberIterator next_object_member;
+	detail_json_archives::rapidjson_value::ConstMemberIterator next_object_member;
 
-	_stack_entry(rapidjson::Value const& t_value) :
+	_stack_entry(detail_json_archives::rapidjson_value const& t_value) :
 		value{ t_value },
 		next_object_member{}
 	{
@@ -222,8 +222,11 @@ struct _stack_entry
 
 struct json_input_archive::state
 {
+	//! @brief Allocator instance for all the RapidJSON objects.
+	rapidjson::CrtAllocator allocator;
+
 	//! @brief The parsed JSON document.
-	rapidjson::Document document;
+	detail_json_archives::rapidjson_document document{ &allocator, detail_json_archives::rapidjson_document_initial_stack_capacity, &allocator };
 
 	//! @brief The parser stack.
 	std::vector<detail_json_input_archive::_stack_entry> stack;
@@ -606,11 +609,11 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		// Get the data as Base64-encoded string.
 		std::string const base64_data = m_state->parse_string<char>();
 		const_string_view base64_data_view = to_const_string_view(base64_data);
-		if (!base64_data_view.starts_with(json_archive_constants::base64_blob_prefix))
+		if (!base64_data_view.starts_with(detail_json_archives::base64_blob_prefix))
 		{
 			throw runtime_error{ "km::serialization::json_input_archive failed to decode blob data; unknown format." };
 		}
-		base64_data_view = base64_data_view.substring(json_archive_constants::base64_blob_prefix.get_length());
+		base64_data_view = base64_data_view.substring(detail_json_archives::base64_blob_prefix.get_length());
 
 		// Compute the decoded size.
 		std::size_t const decoded_length = base64_decoded_length(base64_data_view);

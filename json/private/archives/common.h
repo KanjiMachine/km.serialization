@@ -6,11 +6,24 @@
 
 #pragma once
 
+// RapidJSON
+#include <rapidjson/allocators.h>
+#include <rapidjson/document.h>
+
 // km.common
 #include <km/string_view.h>
 
-namespace km::serialization::json_archive_constants
+namespace km::serialization::detail_json_archives
 {
+
+//! @brief RapidJSON document type used by the JSON archives.
+using rapidjson_document = rapidjson::GenericDocument<rapidjson::UTF8<char>, rapidjson::CrtAllocator, rapidjson::CrtAllocator>;
+
+//! @brief RapidJSON value type used by the JSON archives.
+using rapidjson_value = rapidjson::GenericValue<rapidjson::UTF8<char>, rapidjson::CrtAllocator>;
+
+//! @brief Initial stack capacity for RapidJSON documents.
+constexpr std::size_t rapidjson_document_initial_stack_capacity = 1024;
 
 //! @brief The prefix used to identify blob data stored as base64-encoded string.
 constexpr const_string_view base64_blob_prefix = "base64:"_sv;
