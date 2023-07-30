@@ -8,6 +8,7 @@
 
 // C++
 #include <cstddef>
+#include <memory>
 
 // km.common
 #include <km/format_string.h>
@@ -15,8 +16,8 @@
 #include <km/traits.h>
 
 #include "error.h"
+#include "interfaces/block.h"
 #include "interfaces/string.h"
-#include "interfaces/blob.h"
 #include "narrow_cast.h"
 #include "portable_binary_archives_common.h"
 #include "stream.h"

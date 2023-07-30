@@ -25,7 +25,7 @@
 
 // km.serialization
 #include <km/serialization/error.h>
-#include <km/serialization/interfaces/blob.h>
+#include <km/serialization/interfaces/block.h>
 #include <km/serialization/interfaces/container.h>
 #include <km/serialization/interfaces/string.h>
 #include <km/serialization/stream.h>

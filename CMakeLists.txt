@@ -19,7 +19,7 @@ include(km-cmake OPTIONAL)
 if(NOT COMMAND km_cmake_check_version)
 	message(FATAL_ERROR "Failed to include the km-cmake module. Make sure that it has been installed correctly or that KM_CMAKE_PATH points to the directory containing the km.cmake modules.")
 endif()
-km_cmake_check_version(1)
+km_cmake_check_version(1.0.1)
 
 # User-configurable settings.
 

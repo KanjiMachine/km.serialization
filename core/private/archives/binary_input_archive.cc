@@ -13,7 +13,7 @@
 #include <km/format_string.h>
 
 #include "error.h"
-#include "interfaces/blob.h"
+#include "interfaces/block.h"
 #include "interfaces/string.h"
 #include "stream.h"
 

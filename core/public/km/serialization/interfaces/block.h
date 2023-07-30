@@ -78,6 +78,9 @@ private:
 	block_features m_features;
 };
 
+//! @brief Interface for opaque byte block serialization.
+using blob = block<std::byte>;
+
 //! @brief Fallback serialization function used if the archive doesn't handle the block interface.
 //! @param t_archive The archive to serialize through.
 //! @param t_block The block to serialize.

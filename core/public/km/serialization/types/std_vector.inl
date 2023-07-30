@@ -15,6 +15,7 @@
 #include "../context.h"
 #include "../contexts/factory.h"
 #include "../error_helpers.h"
+#include "../interfaces/block.h"
 #include "../interfaces/container.h"
 
 namespace km::serialization
@@ -23,15 +24,16 @@ namespace km::serialization
 namespace detail_std_vector
 {
 
+//! @brief Serialization of std::vector as a generic container.
 template<typename T, typename Allocator>
-class _impl : public container
+class _container_impl final : public container
 {
 public:
 	using type = std::vector<T, Allocator>;
 	using iterator = typename type::iterator;
 
 public:
-	explicit _impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size) :
+	explicit _container_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size) :
 		container{ container_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_can_resize{ t_include_size && t_archive.is_input() },
@@ -63,25 +65,6 @@ public:
 		}
 	}
 
-	void set_size(std::size_t t_new_size)
-	{
-		// Skip if the vector has the correct size.
-		if (m_container.size() != t_new_size)
-		{
-			if constexpr (std::is_default_constructible_v<T>)
-			{
-				m_container.resize(t_new_size);
-			}
-			else
-			{
-				m_container.resize(t_new_size, m_factory->create());
-			}
-
-			// The iterator might have been invalidated, so get a fresh one.
-			m_it = m_container.begin();
-		}
-	}
-
 	// container
 	virtual std::size_t get_size() const noexcept override
 	{
@@ -110,6 +93,26 @@ public:
 	// ~container
 
 private:
+	void set_size(std::size_t t_new_size)
+	{
+		// Skip if the vector has the correct size.
+		if (m_container.size() != t_new_size)
+		{
+			if constexpr (std::is_default_constructible_v<T>)
+			{
+				m_container.resize(t_new_size);
+			}
+			else
+			{
+				m_container.resize(t_new_size, m_factory->create());
+			}
+
+			// The iterator might have been invalidated, so get a fresh one.
+			m_it = m_container.begin();
+		}
+	}
+
+private:
 	type& m_container;
 	bool m_can_resize;
 	iterator m_it;
@@ -118,7 +121,7 @@ private:
 };
 
 template<typename T, typename Allocator, bool IsConst>
-class _no_size_impl
+class _no_size_container_impl final
 {
 	using _type = std::vector<T, Allocator>;
 
@@ -126,7 +129,7 @@ public:
 	using type = std::conditional_t<IsConst, _type const, _type>;
 
 public:
-	explicit _no_size_impl(type& t_container, std::size_t t_expected_size) noexcept :
+	explicit _no_size_container_impl(type& t_container, std::size_t t_expected_size) noexcept :
 		m_container{ t_container },
 		m_expected_size{ t_expected_size }
 	{
@@ -143,7 +146,140 @@ public:
 			}
 		}
 
-		t_archive(_impl{ const_cast<_type&>(m_container), m_expected_size, t_archive, false });
+		t_archive(_container_impl{ const_cast<_type&>(m_container), m_expected_size, t_archive, false });
+	}
+
+private:
+	type& m_container;
+	std::size_t m_expected_size;
+};
+
+//! @brief Serialization of std::vector as blob.
+template<typename T, typename Allocator>
+class _blob_impl final : public blob
+{
+	static_assert(std::is_same_v<std::remove_const_t<T>, std::byte>, "_blob_impl must be used only with std::byte.");
+
+public:
+	using type = std::vector<T, Allocator>;
+
+public:
+	_blob_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size) noexcept :
+		blob{ block_feature::include_size * t_include_size },
+		m_container{ t_container },
+		m_can_resize{ t_include_size && t_archive.is_input() },
+		m_factory_context{},
+		m_factory{}
+	{
+		if (t_archive.is_input())
+		{
+			if constexpr (!std::is_default_constructible_v<T>)
+			{
+				// We need a factory context in order to construct the new elements upon resize.
+				m_factory_context.emplace(t_archive);
+				if (!m_factory_context.has_value())
+				{
+					throw error_helpers::missing_container_element_factory_context<type, T>();
+				}
+
+				// Ensure that we got a valid factory context. We won't check this again.
+				m_factory = (*m_factory_context).get_context();
+				if ((m_factory == nullptr) || !m_factory->is_valid())
+				{
+					throw error_helpers::invalid_container_element_factory_context<type, T>();
+				}
+			}
+
+			// Apply the requested size.
+			set_size(t_size);
+		}
+	}
+
+	// blob
+	virtual std::size_t get_size() const noexcept override
+	{
+		return m_container.size();
+	}
+
+	virtual void resize(std::size_t t_new_size) override
+	{
+		if (!m_can_resize)
+		{
+			throw error_helpers::instance_cannot_be_resized<type>();
+		}
+
+		set_size(t_new_size);
+	}
+
+	virtual std::byte* get_data() noexcept override
+	{
+		if constexpr (std::is_const_v<T>)
+		{
+			return nullptr;
+		}
+		else
+		{
+			return m_container.data();
+		}
+	}
+
+	virtual std::byte const* get_const_data() const noexcept override
+	{
+		return m_container.data();
+	}
+	// ~blob
+
+private:
+	void set_size(std::size_t t_new_size)
+	{
+		// Skip if the vector has the correct size.
+		if (m_container.size() != t_new_size)
+		{
+			if constexpr (std::is_default_constructible_v<T>)
+			{
+				m_container.resize(t_new_size);
+			}
+			else
+			{
+				m_container.resize(t_new_size, m_factory->create());
+			}
+		}
+	}
+
+private:
+	type& m_container;
+	bool m_can_resize;
+	std::optional<exclusive_context_access<factory<T> const>> m_factory_context;
+	factory<T> const* m_factory;
+};
+
+template<typename T, typename Allocator, bool IsConst>
+class _no_size_blob_impl final
+{
+	using _type = std::vector<T, Allocator>;
+
+public:
+	using type = std::conditional_t<IsConst, _type const, _type>;
+
+public:
+	explicit _no_size_blob_impl(type& t_container, std::size_t t_expected_size) noexcept :
+		m_container{ t_container },
+		m_expected_size{ t_expected_size }
+	{
+	}
+
+	void serialize(archive& t_archive)
+	{
+		if constexpr (IsConst)
+		{
+			// Prevent input serialization of const vector.
+			if (t_archive.is_input())
+			{
+				throw error_helpers::cannot_restore_const_object<type>();
+			}
+		}
+
+		t_archive(_blob_impl{ const_cast<_type&>(m_container), m_expected_size, t_archive, false });
 	}
 
 private:
@@ -156,19 +292,40 @@ private:
 template<typename T, typename Allocator>
 void serialize(archive& t_archive, std::vector<T, Allocator>& t_object)
 {
-	t_archive(detail_std_vector::_impl{ t_object, t_object.size(), t_archive, true });
+	if constexpr (std::is_same_v<std::remove_const_t<T>, std::byte>)
+	{
+		t_archive(detail_std_vector::_blob_impl{ t_object, t_object.size(), t_archive, true });
+	}
+	else
+	{
+		t_archive(detail_std_vector::_container_impl{ t_object, t_object.size(), t_archive, true });
+	}
 }
 
 template<typename T, typename Allocator>
 auto without_size(std::vector<T, Allocator>& t_object, std::size_t t_size) noexcept
 {
-	return detail_std_vector::_no_size_impl<T, Allocator, false>{ t_object, t_size };
+	if constexpr (std::is_same_v<std::remove_const_t<T>, std::byte>)
+	{
+		return detail_std_vector::_no_size_blob_impl<T, Allocator, false>{ t_object, t_size };
+	}
+	else
+	{
+		return detail_std_vector::_no_size_container_impl<T, Allocator, false>{ t_object, t_size };
+	}
 }
 
 template<typename T, typename Allocator>
 auto without_size(std::vector<T, Allocator> const& t_object, std::size_t t_size) noexcept
 {
-	return detail_std_vector::_no_size_impl<T, Allocator, true>{ t_object, t_size };
+	if constexpr (std::is_same_v<std::remove_const_t<T>, std::byte>)
+	{
+		return detail_std_vector::_no_size_blob_impl<T, Allocator, true>{ t_object, t_size };
+	}
+	else
+	{
+		return detail_std_vector::_no_size_container_impl<T, Allocator, true>{ t_object, t_size };
+	}
 }
 
 template<typename T, typename Allocator>
@@ -180,4 +337,7 @@ auto without_size(std::vector<T, Allocator>&& t_object, std::size_t t_size) noex
 }
 
 template<typename T, typename Allocator>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_vector::_impl<T, Allocator>), (km::serialization::container))
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_vector::_container_impl<T, Allocator>), (km::serialization::container))
+
+template<typename T, typename Allocator>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_vector::_blob_impl<T, Allocator>), (km::serialization::blob))

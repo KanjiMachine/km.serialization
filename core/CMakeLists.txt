@@ -62,8 +62,6 @@ set(
 	"contexts/factory.h"
 	"contexts/factory.inl"
 	# Serialization interfaces.
-	"interfaces/blob.h"
-	"interfaces/blob.inl"
 	"interfaces/block.h"
 	"interfaces/block.inl"
 	"interfaces/container.h"

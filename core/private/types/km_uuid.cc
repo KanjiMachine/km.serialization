@@ -14,8 +14,8 @@
 
 #include "archive.h"
 #include "error.h"
-#include "interfaces/blob.h"
 #include "primitive_types.h"
+#include "types/km_span.h"
 #include "types/km_string_view.h"
 
 namespace km::serialization
@@ -65,7 +65,7 @@ void serialize(archive& t_archive, uuid& t_object)
 			throw detail_km_uuid::_wrong_uuid_buffer_size(uuid_length);
 		}
 
-		t_archive(as_fixed_size_blob(uuid_span));
+		t_archive(without_size(uuid_span));
 
 		if (t_archive.is_input())
 		{

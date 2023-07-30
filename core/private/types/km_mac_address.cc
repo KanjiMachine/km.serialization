@@ -14,8 +14,8 @@
 
 #include "archive.h"
 #include "error.h"
-#include "interfaces/blob.h"
 #include "primitive_types.h"
+#include "types/km_span.h"
 #include "types/km_string_view.h"
 
 namespace km::serialization
@@ -68,7 +68,7 @@ void serialize(archive& t_archive, mac_address& t_object)
 			static_cast<std::byte>(t_object.get_octet(5))
 		};
 
-		t_archive(as_fixed_size_blob(span{ mac_address_bytes }));
+		t_archive(without_size(span{ mac_address_bytes }));
 
 		if (t_archive.is_input())
 		{
