@@ -26,9 +26,14 @@
 #include <km/serialization/interfaces/blob.h>
 #include <km/serialization/interfaces/container.h>
 #include <km/serialization/interfaces/string.h>
+#include <km/serialization/narrow_cast.h>
 #include <km/serialization/stream.h>
 
 #include "common.h"
+
+#if !KM_HAS_UINT64 || !KM_HAS_INT64
+#error "km::serialization::json_input_archive requires 64-bit fixed-width integer type, but the target platform doesn't define it."
+#endif
 
 namespace km::serialization
 {
@@ -424,46 +429,47 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 
 	if (t_type_id == type_id::of<signed int>())
 	{
-		*reinterpret_cast<signed int*>(t_object) = static_cast<signed int>(m_state->parse_signed_integer_number());
+		*reinterpret_cast<signed int*>(t_object) = narrow_cast<signed int>(m_state->parse_signed_integer_number());
 	}
 	else if (t_type_id == type_id::of<signed char>())
 	{
-		*reinterpret_cast<signed char*>(t_object) = static_cast<signed char>(m_state->parse_signed_integer_number());
+		*reinterpret_cast<signed char*>(t_object) = narrow_cast<signed char>(m_state->parse_signed_integer_number());
 	}
 	else if (t_type_id == type_id::of<signed short int>())
 	{
-		*reinterpret_cast<signed short int*>(t_object) = static_cast<signed short int>(m_state->parse_signed_integer_number());
+		*reinterpret_cast<signed short int*>(t_object) = narrow_cast<signed short int>(m_state->parse_signed_integer_number());
 	}
 	else if (t_type_id == type_id::of<signed long int>())
 	{
-		*reinterpret_cast<signed long int*>(t_object) = static_cast<signed long int>(m_state->parse_signed_integer_number());
+		*reinterpret_cast<signed long int*>(t_object) = narrow_cast<signed long int>(m_state->parse_signed_integer_number());
 	}
 	else if (t_type_id == type_id::of<signed long long int>())
 	{
-		*reinterpret_cast<signed long long int*>(t_object) = static_cast<signed long long int>(m_state->parse_signed_integer_number());
+		*reinterpret_cast<signed long long int*>(t_object) = narrow_cast<signed long long int>(m_state->parse_signed_integer_number());
 	}
 	else if (t_type_id == type_id::of<unsigned int>())
 	{
-		*reinterpret_cast<unsigned int*>(t_object) = static_cast<unsigned int>(m_state->parse_unsigned_integer_number());
+		*reinterpret_cast<unsigned int*>(t_object) = narrow_cast<unsigned int>(m_state->parse_unsigned_integer_number());
 	}
 	else if (t_type_id == type_id::of<unsigned char>())
 	{
-		*reinterpret_cast<unsigned char*>(t_object) = static_cast<unsigned char>(m_state->parse_unsigned_integer_number());
+		*reinterpret_cast<unsigned char*>(t_object) = narrow_cast<unsigned char>(m_state->parse_unsigned_integer_number());
 	}
 	else if (t_type_id == type_id::of<unsigned short int>())
 	{
-		*reinterpret_cast<unsigned short int*>(t_object) = static_cast<unsigned short int>(m_state->parse_unsigned_integer_number());
+		*reinterpret_cast<unsigned short int*>(t_object) = narrow_cast<unsigned short int>(m_state->parse_unsigned_integer_number());
 	}
 	else if (t_type_id == type_id::of<unsigned long int>())
 	{
-		*reinterpret_cast<unsigned long int*>(t_object) = static_cast<unsigned long int>(m_state->parse_unsigned_integer_number());
+		*reinterpret_cast<unsigned long int*>(t_object) = narrow_cast<unsigned long int>(m_state->parse_unsigned_integer_number());
 	}
 	else if (t_type_id == type_id::of<unsigned long long int>())
 	{
-		*reinterpret_cast<unsigned long long int*>(t_object) = static_cast<unsigned long long int>(m_state->parse_unsigned_integer_number());
+		*reinterpret_cast<unsigned long long int*>(t_object) = narrow_cast<unsigned long long int>(m_state->parse_unsigned_integer_number());
 	}
 	else if (t_type_id == type_id::of<float>())
 	{
+		// For floating points it's acceptable to lose precision.
 		*reinterpret_cast<float*>(t_object) = static_cast<float>(m_state->parse_floating_point_number());
 	}
 	else if (t_type_id == type_id::of<double>())
@@ -532,7 +538,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 	}
 	else if (t_type_id == type_id::of<std::byte>())
 	{
-		*reinterpret_cast<std::byte*>(t_object) = static_cast<std::byte>(m_state->parse_unsigned_integer_number());
+		*reinterpret_cast<std::byte*>(t_object) = static_cast<std::byte>(narrow_cast<unsigned char>(m_state->parse_unsigned_integer_number()));
 	}
 	else if (t_type_id == type_id::of<string>())
 	{

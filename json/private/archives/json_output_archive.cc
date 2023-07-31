@@ -28,9 +28,14 @@
 #include <km/serialization/interfaces/blob.h>
 #include <km/serialization/interfaces/container.h>
 #include <km/serialization/interfaces/string.h>
+#include <km/serialization/narrow_cast.h>
 #include <km/serialization/stream.h>
 
 #include "common.h"
+
+#if !KM_HAS_UINT64 || !KM_HAS_INT64
+#error "km::serialization::json_output_archive requires 64-bit fixed-width integer type, but the target platform doesn't define it."
+#endif
 
 namespace km::serialization
 {
@@ -377,46 +382,47 @@ bool json_output_archive::process(void* t_object, type_id t_type_id)
 
 	if (t_type_id == type_id::of<signed int>())
 	{
-		m_state->set_signed_integer_number(static_cast<std::int64_t>(*reinterpret_cast<signed int const*>(t_object)));
+		m_state->set_signed_integer_number(narrow_cast<std::int64_t>(*reinterpret_cast<signed int const*>(t_object)));
 	}
 	else if (t_type_id == type_id::of<signed char>())
 	{
-		m_state->set_signed_integer_number(static_cast<std::int64_t>(*reinterpret_cast<signed char const*>(t_object)));
+		m_state->set_signed_integer_number(narrow_cast<std::int64_t>(*reinterpret_cast<signed char const*>(t_object)));
 	}
 	else if (t_type_id == type_id::of<signed short int>())
 	{
-		m_state->set_signed_integer_number(static_cast<std::int64_t>(*reinterpret_cast<signed short int const*>(t_object)));
+		m_state->set_signed_integer_number(narrow_cast<std::int64_t>(*reinterpret_cast<signed short int const*>(t_object)));
 	}
 	else if (t_type_id == type_id::of<signed long int>())
 	{
-		m_state->set_signed_integer_number(static_cast<std::int64_t>(*reinterpret_cast<signed long int const*>(t_object)));
+		m_state->set_signed_integer_number(narrow_cast<std::int64_t>(*reinterpret_cast<signed long int const*>(t_object)));
 	}
 	else if (t_type_id == type_id::of<signed long long int>())
 	{
-		m_state->set_signed_integer_number(static_cast<std::int64_t>(*reinterpret_cast<signed long long int const*>(t_object)));
+		m_state->set_signed_integer_number(narrow_cast<std::int64_t>(*reinterpret_cast<signed long long int const*>(t_object)));
 	}
 	else if (t_type_id == type_id::of<unsigned int>())
 	{
-		m_state->set_unsigned_integer_number(static_cast<std::uint64_t>(*reinterpret_cast<unsigned int const*>(t_object)));
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<unsigned int const*>(t_object)));
 	}
 	else if (t_type_id == type_id::of<unsigned char>())
 	{
-		m_state->set_unsigned_integer_number(static_cast<std::uint64_t>(*reinterpret_cast<unsigned char const*>(t_object)));
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<unsigned char const*>(t_object)));
 	}
 	else if (t_type_id == type_id::of<unsigned short int>())
 	{
-		m_state->set_unsigned_integer_number(static_cast<std::uint64_t>(*reinterpret_cast<unsigned short int const*>(t_object)));
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<unsigned short int const*>(t_object)));
 	}
 	else if (t_type_id == type_id::of<unsigned long int>())
 	{
-		m_state->set_unsigned_integer_number(static_cast<std::uint64_t>(*reinterpret_cast<unsigned long int const*>(t_object)));
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<unsigned long int const*>(t_object)));
 	}
 	else if (t_type_id == type_id::of<unsigned long long int>())
 	{
-		m_state->set_unsigned_integer_number(static_cast<std::uint64_t>(*reinterpret_cast<unsigned long long int const*>(t_object)));
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<unsigned long long int const*>(t_object)));
 	}
 	else if (t_type_id == type_id::of<float>())
 	{
+		// For floating points it's acceptable to lose precision.
 		m_state->set_floating_point_number(static_cast<double>(*reinterpret_cast<float const*>(t_object)));
 	}
 	else if (t_type_id == type_id::of<double>())
