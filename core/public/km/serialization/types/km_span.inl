@@ -34,7 +34,7 @@ public:
 	using iterator = typename type::iterator;
 
 public:
-	_bit_set_impl(type& t_container, bool t_include_size) noexcept :
+	_bit_set_impl(type t_container, bool t_include_size) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_it{ t_container.begin() }
@@ -82,42 +82,31 @@ public:
 	// ~bit_set
 
 private:
-	type& m_container;
+	type m_container;
 	iterator m_it;
 };
 
-template<typename T, bool IsConst>
+template<typename T>
 class _no_size_bit_set_impl final
 {
 	static_assert(std::is_same_v<std::remove_const_t<T>, bool>, "_no_size_bit_set_impl must be used only with bool.");
 
-	using _type = span<T>;
+public:
+	using type = span<T>;
 
 public:
-	using type = std::conditional_t<IsConst, _type const, _type>;
-
-public:
-	explicit _no_size_bit_set_impl(type& t_container) noexcept :
+	explicit _no_size_bit_set_impl(type t_container) noexcept :
 		m_container{ t_container }
 	{
 	}
 
 	void serialize(archive& t_archive)
 	{
-		if constexpr (IsConst)
-		{
-			// Prevent input serialization of const span.
-			if (t_archive.is_input())
-			{
-				throw error_helpers::cannot_restore_const_object<type>();
-			}
-		}
-
-		t_archive(_bit_set_impl{ const_cast<_type&>(m_container), false });
+		t_archive(_bit_set_impl{ m_container, false });
 	}
 
 private:
-	type& m_container;
+	type m_container;
 };
 
 //! @brief Serialization of km::span as blob (std::byte only).
@@ -130,7 +119,7 @@ public:
 	using type = span<T>;
 
 public:
-	_blob_impl(type& t_container, bool t_include_size) noexcept :
+	_blob_impl(type t_container, bool t_include_size) noexcept :
 		blob{ blob_feature::include_size * t_include_size },
 		m_container{ t_container }
 	{
@@ -166,41 +155,30 @@ public:
 	// ~block
 
 private:
-	type& m_container;
+	type m_container;
 };
 
-template<typename T, bool IsConst>
+template<typename T>
 class _no_size_blob_impl final
 {
 	static_assert(std::is_same_v<std::remove_const_t<T>, std::byte>, "_no_size_blob_impl must be used only with std::byte.");
 
-	using _type = span<T>;
+public:
+	using type = span<T>;
 
 public:
-	using type = std::conditional_t<IsConst, _type const, _type>;
-
-public:
-	explicit _no_size_blob_impl(type& t_container) noexcept :
+	explicit _no_size_blob_impl(type t_container) noexcept :
 		m_container{ t_container }
 	{
 	}
 
 	void serialize(archive& t_archive)
 	{
-		if constexpr (IsConst)
-		{
-			// Prevent input serialization of const span.
-			if (t_archive.is_input())
-			{
-				throw error_helpers::cannot_restore_const_object<type>();
-			}
-		}
-
-		t_archive(_blob_impl{ const_cast<_type&>(m_container), false });
+		t_archive(_blob_impl{ m_container, false });
 	}
 
 private:
-	type& m_container;
+	type m_container;
 };
 
 //! @brief Serialization of km::span as generic container.
@@ -212,7 +190,7 @@ public:
 	using iterator = typename type::iterator;
 
 public:
-	explicit _container_impl(type& t_container, bool t_include_size) noexcept :
+	explicit _container_impl(type t_container, bool t_include_size) noexcept :
 		container{ container_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_it{ t_container.begin() }
@@ -252,40 +230,29 @@ public:
 	// ~container
 
 private:
-	type& m_container;
+	type m_container;
 	iterator m_it;
 };
 
-template<typename T, bool IsConst>
+template<typename T>
 class _no_size_container_impl final
 {
-	using _type = span<T>;
+public:
+	using type = span<T>;
 
 public:
-	using type = std::conditional_t<IsConst, _type const, _type>;
-
-public:
-	explicit _no_size_container_impl(type& t_container) noexcept :
+	explicit _no_size_container_impl(type t_container) noexcept :
 		m_container{ t_container }
 	{
 	}
 
 	void serialize(archive& t_archive)
 	{
-		if constexpr (IsConst)
-		{
-			// Prevent input serialization of const span.
-			if (t_archive.is_input())
-			{
-				throw error_helpers::cannot_restore_const_object<type>();
-			}
-		}
-
-		t_archive(_container_impl{ const_cast<_type&>(m_container), false });
+		t_archive(_container_impl{ m_container, false });
 	}
 
 private:
-	type& m_container;
+	type m_container;
 };
 
 }
@@ -308,43 +275,20 @@ void serialize(archive& t_archive, span<T>& t_object)
 }
 
 template<typename T>
-auto without_size(span<T>& t_object) noexcept
+auto without_size(span<T> t_object) noexcept
 {
 	if constexpr (std::is_same_v<std::remove_const_t<T>, bool>)
 	{
-		return detail_km_span::_no_size_bit_set_impl<T, false>{ t_object };
+		return detail_km_span::_no_size_bit_set_impl{ t_object };
 	}
 	else if constexpr (std::is_same_v<std::remove_const_t<T>, std::byte>)
 	{
-		return detail_km_span::_no_size_blob_impl<T, false>{ t_object };
+		return detail_km_span::_no_size_blob_impl{ t_object };
 	}
 	else
 	{
-		return detail_km_span::_no_size_container_impl<T, false>{ t_object };
+		return detail_km_span::_no_size_container_impl{ t_object };
 	}
-}
-
-template<typename T>
-auto without_size(span<T> const& t_object) noexcept
-{
-	if constexpr (std::is_same_v<std::remove_const_t<T>, bool>)
-	{
-		return detail_km_span::_no_size_bit_set_impl<T, true>{ t_object };
-	}
-	else if constexpr (std::is_same_v<std::remove_const_t<T>, std::byte>)
-	{
-		return detail_km_span::_no_size_blob_impl<T, true>{ t_object };
-	}
-	else
-	{
-		return detail_km_span::_no_size_container_impl<T, true>{ t_object };
-	}
-}
-
-template<typename T>
-auto without_size(span<T>&& t_object) noexcept
-{
-	return without_size(t_object);
 }
 
 }
