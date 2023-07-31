@@ -10,6 +10,8 @@
 
 #include "../archive.h"
 #include "../error_helpers.h"
+#include "../interfaces/bit_set.h"
+#include "../interfaces/block.h"
 #include "../interfaces/container.h"
 
 namespace km::serialization
@@ -18,15 +20,173 @@ namespace km::serialization
 namespace detail_std_array
 {
 
+//! @brief Serialization of std::array as bit set (bool only).
+template<std::size_t Size>
+class _bit_set_impl final : public bit_set
+{
+public:
+	using type = std::array<bool, Size>;
+	using iterator = typename type::iterator;
+
+public:
+	_bit_set_impl(type& t_container, bool t_include_size) noexcept :
+		bit_set{ bit_set_feature::include_size * t_include_size },
+		m_container{ t_container },
+		m_it{ t_container.begin() }
+	{
+	}
+
+	// bit_set
+	virtual std::size_t get_size() const noexcept override
+	{
+		return Size;
+	}
+
+	virtual void resize(std::size_t t_new_size) override
+	{
+		throw error_helpers::cannot_resize<type>();
+	}
+
+	virtual bool get_next() override
+	{
+		if (m_it == m_container.end())
+		{
+			throw error_helpers::too_many_elements<type>(Size);
+		}
+
+		return *(m_it++);
+	}
+
+	virtual void set_next(bool t_value) override
+	{
+		if (m_it == m_container.end())
+		{
+			throw error_helpers::too_many_elements<type>(Size);
+		}
+
+		*(m_it++) = t_value;
+	}
+	// ~bit_set
+
+private:
+	type& m_container;
+	iterator m_it;
+};
+
+template<std::size_t Size, bool IsConst>
+class _no_size_bit_set_impl final
+{
+	using _type = std::array<bool, Size>;
+
+public:
+	using type = std::conditional_t<IsConst, _type const, _type>;
+
+public:
+	explicit _no_size_bit_set_impl(type& t_container) noexcept :
+		m_container{ t_container }
+	{
+	}
+
+	void serialize(archive& t_archive)
+	{
+		if constexpr (IsConst)
+		{
+			// Prevent input serialization of const span.
+			if (t_archive.is_input())
+			{
+				throw error_helpers::cannot_restore_const_object<type>();
+			}
+		}
+
+		t_archive(_bit_set_impl{ const_cast<_type&>(m_container), false });
+	}
+
+private:
+	type& m_container;
+};
+
+//! @brief Serialization of std::array as blob (std::byte only).
+template<std::size_t Size>
+class _blob_impl final : public blob
+{
+public:
+	using type = std::array<std::byte, Size>;
+
+public:
+	_blob_impl(type& t_container, bool t_include_size) noexcept :
+		blob{ block_feature::include_size * t_include_size },
+		m_container{ t_container }
+	{
+	}
+
+	// blob
+	virtual std::size_t get_size() const noexcept override
+	{
+		return Size;
+	}
+
+	virtual void resize(std::size_t t_new_size) override
+	{
+		throw error_helpers::cannot_resize<type>();
+	}
+
+	virtual std::byte* get_data() noexcept override
+	{
+		return m_container.data();
+	}
+
+	virtual std::byte const* get_const_data() const noexcept override
+	{
+		return m_container.data();
+	}
+	// ~blob
+
+private:
+	type& m_container;
+};
+
+template<std::size_t Size, bool IsConst>
+class _no_size_blob_impl final
+{
+	using _type = std::array<std::byte, Size>;
+
+public:
+	using type = std::conditional_t<IsConst, _type const, _type>;
+
+public:
+	explicit _no_size_blob_impl(type& t_container) noexcept :
+		m_container{ t_container }
+	{
+	}
+
+	void serialize(archive& t_archive)
+	{
+		if constexpr (IsConst)
+		{
+			// Prevent input serialization of const span.
+			if (t_archive.is_input())
+			{
+				throw error_helpers::cannot_restore_const_object<type>();
+			}
+		}
+
+		t_archive(_blob_impl{ const_cast<_type&>(m_container), false });
+	}
+
+private:
+	type& m_container;
+};
+
+//! @brief Serialization of std::array as generic container.
 template<typename T, std::size_t Size>
-class _impl : public container
+class _container_impl final : public container
 {
 public:
 	using type = std::array<T, Size>;
 	using iterator = typename type::iterator;
 
 public:
-	explicit _impl(type& t_container, bool t_include_size) noexcept :
+	explicit _container_impl(type& t_container, bool t_include_size) noexcept :
 		container{ container_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_it{ t_container.begin() }
@@ -61,7 +221,7 @@ private:
 };
 
 template<typename T, std::size_t Size, bool IsConst>
-class _no_size_impl
+class _no_size_container_impl final
 {
 	using _type = std::array<T, Size>;
 
@@ -69,7 +229,7 @@ public:
 	using type = std::conditional_t<IsConst, _type const, _type>;
 
 public:
-	explicit _no_size_impl(type& t_container) noexcept :
+	explicit _no_size_container_impl(type& t_container) noexcept :
 		m_container{ t_container }
 	{
 	}
@@ -85,7 +245,7 @@ public:
 			}
 		}
 
-		t_archive(_impl{ const_cast<_type&>(m_container), false });
+		t_archive(_container_impl{ const_cast<_type&>(m_container), false });
 	}
 
 private:
@@ -97,19 +257,52 @@ private:
 template<typename T, std::size_t Size>
 void serialize(archive& t_archive, std::array<T, Size>& t_object)
 {
-	t_archive(detail_std_array::_impl{ t_object, true });
+	if constexpr (std::is_same_v<T, bool>)
+	{
+		t_archive(detail_std_array::_bit_set_impl{ t_object, true });
+	}
+	else if constexpr (std::is_same_v<T, std::byte>)
+	{
+		t_archive(detail_std_array::_blob_impl{ t_object, true });
+	}
+	else
+	{
+		t_archive(detail_std_array::_container_impl{ t_object, true });
+	}
 }
 
 template<typename T, std::size_t Size>
 auto without_size(std::array<T, Size>& t_object) noexcept
 {
-	return detail_std_array::_no_size_impl<T, Size, false>{ t_object };
+	if constexpr (std::is_same_v<T, bool>)
+	{
+		return detail_std_array::_no_size_bit_set_impl<Size, false>{ t_object };
+	}
+	else if constexpr (std::is_same_v<T, std::byte>)
+	{
+		return detail_std_array::_no_size_blob_impl<Size, false>{ t_object };
+	}
+	else
+	{
+		return detail_std_array::_no_size_container_impl<T, Size, false>{ t_object };
+	}
 }
 
 template<typename T, std::size_t Size>
 auto without_size(std::array<T, Size> const& t_object) noexcept
 {
-	return detail_std_array::_no_size_impl<T, Size, true>{ t_object };
+	if constexpr (std::is_same_v<T, bool>)
+	{
+		return detail_std_array::_no_size_bit_set_impl<Size, true>{ t_object };
+	}
+	else if constexpr (std::is_same_v<T, std::byte>)
+	{
+		return detail_std_array::_no_size_blob_impl<Size, true>{ t_object };
+	}
+	else
+	{
+		return detail_std_array::_no_size_container_impl<T, Size, true>{ t_object };
+	}
 }
 
 template<typename T, std::size_t Size>
@@ -120,5 +313,11 @@ auto without_size(std::array<T, Size>&& t_object) noexcept
 
 }
 
+template<std::size_t Size>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_array::_bit_set_impl<Size>), (km::serialization::bit_set))
+
+template<std::size_t Size>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_array::_blob_impl<Size>), (km::serialization::blob))
+
 template<typename T, std::size_t Size>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_array::_impl<T, Size>), (km::serialization::container))
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_array::_container_impl<T, Size>), (km::serialization::container))

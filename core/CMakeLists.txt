@@ -62,6 +62,8 @@ set(
 	"contexts/factory.h"
 	"contexts/factory.inl"
 	# Serialization interfaces.
+	"interfaces/bit_set.h"
+	"interfaces/bit_set.inl"
 	"interfaces/block.h"
 	"interfaces/block.inl"
 	"interfaces/container.h"
@@ -120,6 +122,7 @@ set(
 	"archives/portable_binary_input_archive.cc"
 	"archives/portable_binary_output_archive.cc"
 	# Serialization interfaces.
+	"interfaces/bit_set.cc"
 	"interfaces/container.cc"
 	"interfaces/key_value_pair.cc"
 	"interfaces/versioned_data.cc"

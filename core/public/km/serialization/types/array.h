@@ -14,6 +14,13 @@ class archive;
 namespace km::serialization
 {
 
+//! @brief Serialize a C-style array of elements.
+//! Arrays are serialized using different serialization interfaces, depending on the element type:
+//! - Array of bool is serialized as bit set (km::serialization::bit_set).
+//! - Array of std::byte is serialized as blob (km::serialization::blob).
+//! - Array of any other type is serialized as generic container (km::serialization::container).
+//! @param t_archive The archive to serialize through.
+//! @param t_object The C-style array object to serialize.
 template<typename T, std::size_t Size>
 void serialize(archive& t_archive, T (&t_object)[Size]);
 

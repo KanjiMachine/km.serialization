@@ -17,6 +17,13 @@ class archive;
 namespace km::serialization
 {
 
+//! @brief Serialize a vector of elements.
+//! Vectors are serialized using different serialization interfaces, depending on the element type:
+//! - Vector of bool is serialized as bit set (km::serialization::bit_set).
+//! - Vector of std::byte is serialized as blob (km::serialization::blob).
+//! - Vector of any other type is serialized as generic container (km::serialization::container).
+//! @param t_archive The archive to serialize through.
+//! @param t_object The vector object to serialize.
 template<typename T, typename Allocator>
 void serialize(archive& t_archive, std::vector<T, Allocator>& t_object);
 

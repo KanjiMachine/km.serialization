@@ -37,6 +37,8 @@ KM_DEFINE_BIT_MASK_TYPE(block_features, block_feature)
 template<typename T>
 class block
 {
+	static_assert(!std::is_reference_v<T> && std::is_same_v<std::remove_cv_t<T>, T>, "Type T must not be cvr-qualified.");
+
 public:
 	virtual ~block() noexcept;
 
@@ -82,10 +84,11 @@ private:
 using blob = block<std::byte>;
 
 //! @brief Fallback serialization function used if the archive doesn't handle the block interface.
+//! The block will be serialized as a generic container (km::serialization::container).
 //! @param t_archive The archive to serialize through.
-//! @param t_block The block to serialize.
+//! @param t_object The block object to serialize.
 template<typename T>
-void serialize(archive& t_archive, block<T>& t_block);
+void serialize(archive& t_archive, block<T>& t_object);
 
 }
 

@@ -116,16 +116,16 @@ T const* block<T>::get_data() const noexcept
 }
 
 template<typename T>
-void serialize(archive& t_archive, block<T>& t_block)
+void serialize(archive& t_archive, block<T>& t_object)
 {
-	if (t_block.get_data())
+	if (t_object.get_data())
 	{
-		t_archive(detail_block::_container_impl{ t_block, std::false_type{} });
+		t_archive(detail_block::_container_impl{ t_object, std::false_type{} });
 	}
 	else
 	{
 		// This data block is read-only.
-		t_archive(detail_block::_container_impl{ t_block, std::true_type{} });
+		t_archive(detail_block::_container_impl{ t_object, std::true_type{} });
 	}
 }
 

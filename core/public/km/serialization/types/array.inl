@@ -10,6 +10,8 @@
 
 #include "../archive.h"
 #include "../error_helpers.h"
+#include "../interfaces/bit_set.h"
+#include "../interfaces/block.h"
 #include "../interfaces/container.h"
 
 namespace km::serialization
@@ -18,18 +20,173 @@ namespace km::serialization
 namespace detail_array
 {
 
+//! @brief Serialization of C-style array as bit set (bool only).
 template<typename T, std::size_t Size>
-class _impl : public container
+class _bit_set_impl : public bit_set
 {
+	static_assert(std::is_same_v<std::remove_const_t<T>, bool>, "_bit_set_impl must be used only with bool.");
+
 public:
-	explicit _impl(T (&t_container)[Size], bool t_include_size) noexcept :
-		container{ container_feature::include_size * t_include_size },
+	explicit _bit_set_impl(T* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size) noexcept :
+		bit_set{ bit_set_feature::include_size * t_include_size },
 		m_data{ t_container },
 		m_end{ t_container + Size }
 	{
 	}
 
-	explicit _impl(T* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size) noexcept :
+	// bit_set
+	virtual std::size_t get_size() const noexcept override
+	{
+		return Size;
+	}
+
+	virtual void resize(std::size_t /*t_new_size*/) override
+	{
+		throw error_helpers::cannot_resize<T[Size]>();
+	}
+
+	virtual bool get_next() override
+	{
+		if (m_data == m_end)
+		{
+			throw error_helpers::too_many_elements<T[Size]>(Size);
+		}
+
+		return *(m_data++);
+	}
+
+	virtual void set_next(bool t_value) override
+	{
+		if constexpr (std::is_const_v<T>)
+		{
+			// This throws always at the first element.
+			throw error_helpers::cannot_restore_const_object<T>("<C-style array at index 0>");
+		}
+		else
+		{
+			if (m_data == m_end)
+			{
+				throw error_helpers::too_many_elements<T[Size]>(Size);
+			}
+
+			*(m_data++) = t_value;
+		}
+	}
+	// ~bit_set
+
+private:
+	T* m_data;
+	T* m_end;
+};
+
+template<typename T, std::size_t Size>
+class _no_size_bit_set_impl
+{
+	static_assert(std::is_same_v<std::remove_const_t<T>, bool>, "_no_size_bit_set_impl must be used only with bool.");
+
+public:
+	explicit _no_size_bit_set_impl(T (&t_container)[Size]) noexcept :
+		m_data{ t_container }
+	{
+	}
+
+	void serialize(archive& t_archive)
+	{
+		if constexpr (std::is_const_v<T>)
+		{
+			// Prevent input serialization of const array.
+			if (t_archive.is_input())
+			{
+				throw error_helpers::cannot_restore_const_object<T[Size]>();
+			}
+		}
+
+		t_archive(_bit_set_impl{ const_cast<std::remove_const_t<T>*>(m_data), std::integral_constant<std::size_t, Size>{}, false });
+	}
+
+private:
+	T* m_data;
+};
+
+//! @brief Serialization of C-style array as blob (std::byte only).
+template<typename T, std::size_t Size>
+class _blob_impl : public blob
+{
+	static_assert(std::is_same_v<std::remove_const_t<T>, bool>, "_blob_impl must be used only with std::byte.");
+
+public:
+	explicit _blob_impl(T* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size) noexcept :
+		blob{ block_feature::include_size * t_include_size },
+		m_data{ t_container }
+	{
+	}
+
+	// blob
+	virtual std::size_t get_size() const noexcept override
+	{
+		return Size;
+	}
+
+	virtual void resize(std::size_t /*t_new_size*/) override
+	{
+		throw error_helpers::cannot_resize<T[Size]>();
+	}
+
+	virtual std::byte* get_data() const noexcept override
+	{
+		if constexpr (std::is_const_v<T>)
+		{
+			return nullptr;
+		}
+		else
+		{
+			return m_data;
+		}
+	}
+
+	virtual std::byte const* get_const_data() const noexcept override
+	{
+		return m_data;
+	}
+	// ~blob
+
+private:
+	T* m_data;
+};
+
+template<typename T, std::size_t Size>
+class _no_size_blob_impl
+{
+public:
+	explicit _no_size_blob_impl(T(&t_container)[Size]) noexcept :
+		m_data{ t_container }
+	{
+	}
+
+	void serialize(archive& t_archive)
+	{
+		if constexpr (std::is_const_v<T>)
+		{
+			// Prevent input serialization of const array.
+			if (t_archive.is_input())
+			{
+				throw error_helpers::cannot_restore_const_object<T[Size]>();
+			}
+		}
+
+		t_archive(_blob_impl{ const_cast<std::remove_const_t<T>*>(m_data), std::integral_constant<std::size_t, Size>{}, false });
+	}
+
+private:
+	T* m_data;
+};
+
+//! @brief Serialization of C-style array as generic container.
+template<typename T, std::size_t Size>
+class _container_impl : public container
+{
+public:
+	explicit _container_impl(T* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size) noexcept :
 		container{ container_feature::include_size * t_include_size },
 		m_data{ t_container },
 		m_end{ t_container + Size }
@@ -64,10 +221,10 @@ private:
 };
 
 template<typename T, std::size_t Size>
-class _no_size_impl
+class _no_size_container_impl
 {
 public:
-	explicit _no_size_impl(T (&t_container)[Size]) noexcept :
+	explicit _no_size_container_impl(T(&t_container)[Size]) noexcept :
 		m_data{ t_container }
 	{
 	}
@@ -83,7 +240,7 @@ public:
 			}
 		}
 
-		t_archive(_impl{ const_cast<std::remove_const_t<T>*>(m_data), std::integral_constant<std::size_t, Size>{}, false });
+		t_archive(_container_impl{ const_cast<std::remove_const_t<T>*>(m_data), std::integral_constant<std::size_t, Size>{}, false });
 	}
 
 private:
@@ -95,16 +252,44 @@ private:
 template<typename T, std::size_t Size>
 void serialize(archive& t_archive, T (&t_object)[Size])
 {
-	t_archive(detail_array::_impl{ t_object, true });
+	if constexpr (std::is_same_v<T, bool>)
+	{
+		t_archive(detail_array::_bit_set_impl{ t_object, std::integral_constant<std::size_t, Size>{}, true });
+	}
+	else if constexpr (std::is_same_v<T, std::byte>)
+	{
+		t_archive(detail_array::_blob_impl{ t_object, std::integral_constant<std::size_t, Size>{}, true });
+	}
+	else
+	{
+		t_archive(detail_array::_container_impl{ t_object, std::integral_constant<std::size_t, Size>{}, true });
+	}
 }
 
 template<typename T, std::size_t Size>
 auto without_size(T (&t_object)[Size]) noexcept
 {
-	return detail_array::_no_size_impl{ t_object };
+	if constexpr (std::is_same_v<T, bool>)
+	{
+		return detail_array::_no_size_bit_set_impl{ t_object };
+	}
+	else if constexpr (std::is_same_v<T, std::byte>)
+	{
+		return detail_array::_no_size_blob_impl{ t_object };
+	}
+	else
+	{
+		return detail_array::_no_size_container_impl{ t_object };
+	}
 }
 
 }
 
 template<typename T, std::size_t Size>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_array::_impl<T, Size>), (km::serialization::container))
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_array::_bit_set_impl<T, Size>), (km::serialization::bit_set))
+
+template<typename T, std::size_t Size>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_array::_blob_impl<T, Size>), (km::serialization::blob))
+
+template<typename T, std::size_t Size>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_array::_container_impl<T, Size>), (km::serialization::container))
