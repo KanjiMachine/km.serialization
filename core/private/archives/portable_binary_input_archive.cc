@@ -16,6 +16,7 @@
 #include <km/traits.h>
 
 #include "error.h"
+#include "interfaces/bit_set.h"
 #include "interfaces/blob.h"
 #include "interfaces/string.h"
 #include "narrow_cast.h"
@@ -290,6 +291,10 @@ bool portable_binary_input_archive::process(void* t_object, type_id t_type_id)
 	{
 		return read(*static_cast<blob*>(t_object));
 	}
+	else if (t_type_id == type_id::of<bit_set>())
+	{
+		return read(*static_cast<bit_set*>(t_object));
+	}
 	else
 	{
 		// Value not handled.
@@ -354,6 +359,40 @@ bool portable_binary_input_archive::read(T& t_object)
 		}
 
 		detail_portable_binary_input_archive::read(*m_input_stream, { t_object.get_data(), blob_size });
+	}
+	else if constexpr (std::is_same_v<T, bit_set>)
+	{
+		// Serialize as a compact bit set.
+		std::size_t bit_set_size = t_object.get_size();
+		if (t_object.include_size())
+		{
+			auto serialized_bit_set_size = narrow_cast<detail_portable_binary_archives::size_t>(bit_set_size);
+			detail_portable_binary_input_archive::read_number(*m_input_stream, serialized_bit_set_size);
+			auto const new_bit_set_size = narrow_cast<std::size_t>(serialized_bit_set_size);
+			if (bit_set_size != new_bit_set_size)
+			{
+				t_object.resize(new_bit_set_size);
+				bit_set_size = new_bit_set_size;
+			}
+		}
+
+		std::size_t const block_size = (bit_set_size + CHAR_BIT - 1) / CHAR_BIT;
+		auto const block = std::make_unique<std::byte[]>(block_size);
+		detail_portable_binary_input_archive::read(*m_input_stream, { block.get(), block_size });
+
+		std::size_t byte_index = 0;
+		std::size_t bit_index = 0;
+		for (std::size_t i = 0; i < bit_set_size; ++i)
+		{
+			if (bit_index == CHAR_BIT)
+			{
+				++byte_index;
+				bit_index = 0;
+			}
+
+			t_object.set_next(static_cast<bool>(static_cast<unsigned int>(block[byte_index]) & (1 << bit_index)));
+			++bit_index;
+		}
 	}
 	else
 	{
