@@ -16,7 +16,7 @@
 #include <km/traits.h>
 
 #include "error.h"
-#include "interfaces/block.h"
+#include "interfaces/blob.h"
 #include "interfaces/string.h"
 #include "narrow_cast.h"
 #include "portable_binary_archives_common.h"
@@ -326,10 +326,10 @@ bool portable_binary_output_archive::write(T const& t_object)
 	else if constexpr (std::is_same_v<T, blob>)
 	{
 		// Write the blob as-is.
-		detail_portable_binary_archives::size_t const blob_size = t_object.get_size();
+		std::size_t const blob_size = t_object.get_size();
 		if (t_object.include_size())
 		{
-			detail_portable_binary_output_archive::write_number(*m_output_stream, blob_size);
+			detail_portable_binary_output_archive::write_number(*m_output_stream, narrow_cast<detail_portable_binary_archives::size_t>(blob_size));
 		}
 		detail_portable_binary_output_archive::write(*m_output_stream, { t_object.get_const_data(), blob_size });
 	}

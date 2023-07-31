@@ -16,7 +16,7 @@
 #include <km/traits.h>
 
 #include "error.h"
-#include "interfaces/block.h"
+#include "interfaces/blob.h"
 #include "interfaces/string.h"
 #include "narrow_cast.h"
 #include "portable_binary_archives_common.h"

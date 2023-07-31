@@ -64,8 +64,8 @@ set(
 	# Serialization interfaces.
 	"interfaces/bit_set.h"
 	"interfaces/bit_set.inl"
-	"interfaces/block.h"
-	"interfaces/block.inl"
+	"interfaces/blob.h"
+	"interfaces/blob.inl"
 	"interfaces/container.h"
 	"interfaces/container.inl"
 	"interfaces/key_value_pair.h"
@@ -123,6 +123,7 @@ set(
 	"archives/portable_binary_output_archive.cc"
 	# Serialization interfaces.
 	"interfaces/bit_set.cc"
+	"interfaces/blob.cc"
 	"interfaces/container.cc"
 	"interfaces/key_value_pair.cc"
 	"interfaces/versioned_data.cc"

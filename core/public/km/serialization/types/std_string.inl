@@ -36,7 +36,7 @@ public:
 	}
 
 	// basic_string
-	virtual std::size_t get_size() const noexcept override
+	virtual std::size_t get_length() const noexcept override
 	{
 		return m_object.length();
 	}

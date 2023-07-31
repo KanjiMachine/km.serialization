@@ -14,7 +14,7 @@
 #include "../archive.h"
 #include "../error_helpers.h"
 #include "../interfaces/bit_set.h"
-#include "../interfaces/block.h"
+#include "../interfaces/blob.h"
 #include "../interfaces/container.h"
 
 namespace km::serialization
@@ -131,7 +131,7 @@ public:
 
 public:
 	_blob_impl(type& t_container, bool t_include_size) noexcept :
-		blob{ block_feature::include_size * t_include_size },
+		blob{ blob_feature::include_size * t_include_size },
 		m_container{ t_container }
 	{
 	}

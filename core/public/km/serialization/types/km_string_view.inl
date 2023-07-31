@@ -35,7 +35,7 @@ public:
 	}
 
 	// basic_string
-	virtual std::size_t get_size() const noexcept override
+	virtual std::size_t get_length() const noexcept override
 	{
 		return m_object.get_length();
 	}
@@ -45,12 +45,11 @@ public:
 		throw error_helpers::cannot_resize<type>();
 	}
 
-	virtual char_type* get_data() noexcept override
+	virtual char_type* get_data() override
 	{
 		if constexpr (std::is_const_v<T>)
 		{
-			// Cannot get non-const pointer for const string views.
-			return nullptr;
+			throw error_helpers::cannot_restore_const_object<T>("<string view data>");
 		}
 		else
 		{
