@@ -54,12 +54,6 @@ protected:
 	// ~archive
 
 private:
-	//! @brief Write an object to the output stream.
-	//! @param t_object The object to write.
-	template<typename T>
-	bool write(T const& t_object);
-
-private:
 	stream* m_output_stream;
 };
 

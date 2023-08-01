@@ -29,6 +29,8 @@ namespace km::serialization
 namespace detail_portable_binary_output_archive
 {
 
+using namespace detail_portable_binary_archives;
+
 //! @brief Create an error object denoting that a number -> bytes conversion failed.
 //! @param t_value The value that failed the conversion.
 //! @return A run-time error object to throw.
@@ -58,10 +60,10 @@ static runtime_error _conversion_failed(T const& t_value)
 	}
 }
 
-//! @brief Write data to an output stream.
+//! @brief Write raw data to an output stream.
 //! @param t_stream The output stream.
 //! @param t_data The data to write.
-static void write(stream& t_stream, km::span<std::byte const> t_data)
+static bool write(stream& t_stream, km::span<std::byte const> t_data)
 {
 	std::size_t const data_size = t_data.get_size();
 	std::size_t const data_written = t_stream.write(t_data);
@@ -90,41 +92,72 @@ static void write(stream& t_stream, km::span<std::byte const> t_data)
 			};
 		}
 	}
+
+	return true;
 }
 
 //! @brief Write a number to an output stream.
-//! Multi-byte types are converted according to the default endian-ness (multibyte_endian).
 //! @param t_stream The output stream.
 //! @param t_number The number to write.
 template<typename T>
-static void write_number(stream& t_stream, T t_number)
+static bool write_number(stream& t_stream, T t_number)
 {
-	std::byte buffer[sizeof(T)];
-	std::byte* const end = number_to_bytes<detail_portable_binary_archives::multibyte_endian>(t_number, buffer, buffer + sizeof(buffer));
-	if (end == nullptr)
+	if constexpr (traits::is_number_type_convertible_to_bytes_v<T>)
 	{
-		throw _conversion_failed(t_number);
-	}
+		std::byte buffer[sizeof(T)];
+		std::byte* const end = number_to_bytes<multibyte_endian>(t_number, buffer, buffer + sizeof(buffer));
+		if (end == nullptr)
+		{
+			throw _conversion_failed(t_number);
+		}
 
-	write(t_stream, { buffer, static_cast<std::size_t>(end - buffer) });
+		write(t_stream, { buffer, static_cast<std::size_t>(end - buffer) });
+
+		return true;
+	}
+	else
+	{
+		// Number type not supported.
+		return false;
+	}
+}
+
+//! @brief Write a bool to an output stream.
+//! @param t_stream The output stream.
+//! @param t_bool The bool to write.
+static bool write_bool(stream& t_stream, bool t_bool)
+{
+	// bool is serialized as a single byte value using only the LSB.
+	std::byte const bool_byte = t_bool ? std::byte{ 1 } : std::byte{ 0 };
+	return write(t_stream, { &bool_byte, 1 });
+}
+
+//! @brief Write a char to an output stream.
+//! @param t_stream The output stream.
+//! @param t_char The char to write.
+template<typename T>
+static bool write_char(stream& t_stream, T t_char)
+{
+	using fixed_size_char = char_fixed_size_type_t<T>;
+	return write_number(t_stream, static_cast<fixed_size_char>(t_char));
 }
 
 //! @brief Write a string to an output stream.
 //! @param t_stream The output stream.
 //! @param t_string The string to write.
 template<typename T>
-static void write_string(stream& t_stream, basic_string<T> const& t_string)
+static bool write_string(stream& t_stream, basic_string<T> const& t_string)
 {
-	using fixed_size_char = detail_portable_binary_archives::traits::char_fixed_size_type_t<T>;
+	using fixed_size_char = char_fixed_size_type_t<T>;
 
 	std::size_t const string_length = t_string.get_length();
 	if (t_string.include_size())
 	{
-		write_number(t_stream, narrow_cast<detail_portable_binary_archives::size_t>(string_length));
+		write_number(t_stream, narrow_cast<size_t>(string_length));
 	}
 
 	std::size_t const buffer_size = string_length * sizeof(fixed_size_char);
-	if constexpr ((sizeof(T) == sizeof(fixed_size_char)) && ((sizeof(T) == 1) || (detail_portable_binary_archives::multibyte_endian == endian::native)))
+	if constexpr ((sizeof(T) == sizeof(fixed_size_char)) && ((sizeof(T) == 1) || (multibyte_endian == endian::native)))
 	{
 		// The native char format is the same as the portable one.
 		write(t_stream, { reinterpret_cast<std::byte const*>(t_string.get_const_data()), buffer_size });
@@ -140,7 +173,7 @@ static void write_string(stream& t_stream, basic_string<T> const& t_string)
 		for (; string_data < string_data_end; ++string_data)
 		{
 			auto const value = static_cast<fixed_size_char>(*string_data);
-			buffer_data = number_to_bytes<detail_portable_binary_archives::multibyte_endian>(value, buffer_data, buffer_data_end);
+			buffer_data = number_to_bytes<multibyte_endian>(value, buffer_data, buffer_data_end);
 			if (buffer_data == nullptr)
 			{
 				throw _conversion_failed(value);
@@ -149,6 +182,53 @@ static void write_string(stream& t_stream, basic_string<T> const& t_string)
 
 		write(t_stream, { buffer.get(), static_cast<std::size_t>(buffer_data - buffer.get()) });
 	}
+
+	return true;
+}
+
+//! @brief Write a blob to an output stream.
+//! @param t_stream The output stream.
+//! @param t_blob The blob to write.
+static bool write_blob(stream& t_stream, blob const& t_blob)
+{
+	// Write the blob as-is.
+	std::size_t const blob_size = t_blob.get_size();
+	if (t_blob.include_size())
+	{
+		write_number(t_stream, narrow_cast<size_t>(blob_size));
+	}
+	return write(t_stream, { t_blob.get_const_data(), blob_size });
+}
+
+//! @brief Write a bit set to an output stream.
+//! @param t_stream The output stream.
+//! @param t_bit_set The bit set to write.
+static bool write_bit_set(stream& t_stream, bit_set& t_bit_set)
+{
+	// Serialize as a compact bit set.
+	std::size_t const bit_set_size = t_bit_set.get_size();
+	if (t_bit_set.include_size())
+	{
+		write_number(t_stream, narrow_cast<size_t>(bit_set_size));
+	}
+
+	std::size_t const block_size = (bit_set_size + CHAR_BIT - 1) / CHAR_BIT;
+	auto const block = std::make_unique<std::byte[]>(block_size);
+	std::byte* current_byte = block.get();
+	std::size_t bit_index = 0;
+	for (std::size_t i = 0; i < bit_set_size; ++i)
+	{
+		if (bit_index == CHAR_BIT)
+		{
+			++current_byte;
+			bit_index = 0;
+		}
+
+		*current_byte |= static_cast<std::byte>(t_bit_set.get_next_bit() * (1 << bit_index));
+		++bit_index;
+	}
+
+	return write(t_stream, { block.get(), block_size });
 }
 
 }
@@ -182,201 +262,113 @@ bool portable_binary_output_archive::process(void* t_object, type_id t_type_id)
 
 	if (t_type_id == type_id::of<signed int>())
 	{
-		return write(*static_cast<signed int const*>(t_object));
+		return detail_portable_binary_output_archive::write_number(*m_output_stream, *static_cast<signed int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<signed char>())
 	{
-		return write(*static_cast<signed char const*>(t_object));
+		return detail_portable_binary_output_archive::write_number(*m_output_stream, *static_cast<signed char const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<signed short int>())
 	{
-		return write(*static_cast<signed short int const*>(t_object));
+		return detail_portable_binary_output_archive::write_number(*m_output_stream, *static_cast<signed short int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<signed long int>())
 	{
-		return write(*static_cast<signed long int const*>(t_object));
+		return detail_portable_binary_output_archive::write_number(*m_output_stream, *static_cast<signed long int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<signed long long int>())
 	{
-		return write(*static_cast<signed long long int const*>(t_object));
+		return detail_portable_binary_output_archive::write_number(*m_output_stream, *static_cast<signed long long int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<unsigned int>())
 	{
-		return write(*static_cast<unsigned int const*>(t_object));
+		return detail_portable_binary_output_archive::write_number(*m_output_stream, *static_cast<unsigned int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<unsigned char>())
 	{
-		return write(*static_cast<unsigned char const*>(t_object));
+		return detail_portable_binary_output_archive::write_number(*m_output_stream, *static_cast<unsigned char const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<unsigned short int>())
 	{
-		return write(*static_cast<unsigned short int const*>(t_object));
+		return detail_portable_binary_output_archive::write_number(*m_output_stream, *static_cast<unsigned short int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<unsigned long int>())
 	{
-		return write(*static_cast<unsigned long int const*>(t_object));
+		return detail_portable_binary_output_archive::write_number(*m_output_stream, *static_cast<unsigned long int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<unsigned long long int>())
 	{
-		return write(*static_cast<unsigned long long int const*>(t_object));
+		return detail_portable_binary_output_archive::write_number(*m_output_stream, *static_cast<unsigned long long int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<float>())
 	{
-		return write(*static_cast<float const*>(t_object));
+		return detail_portable_binary_output_archive::write_number(*m_output_stream, *static_cast<float const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<double>())
 	{
-		return write(*static_cast<double const*>(t_object));
+		return detail_portable_binary_output_archive::write_number(*m_output_stream, *static_cast<double const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<long double>())
 	{
-		return write(*static_cast<long double const*>(t_object));
+		return detail_portable_binary_output_archive::write_number(*m_output_stream, *static_cast<long double const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<bool>())
 	{
-		return write(*static_cast<bool const*>(t_object));
+		return detail_portable_binary_output_archive::write_bool(*m_output_stream, *static_cast<bool const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<char>())
 	{
-		return write(*static_cast<char const*>(t_object));
+		return detail_portable_binary_output_archive::write_char(*m_output_stream, *static_cast<char const*>(t_object));
 	}
 #if KM_HAS_CHAR8
 	else if (t_type_id == type_id::of<char8_t>())
 	{
-		return write(*static_cast<char8_t const*>(t_object));
+		return detail_portable_binary_output_archive::write_char(*m_output_stream, *static_cast<char8_t const*>(t_object));
 	}
 #endif
 	else if (t_type_id == type_id::of<char16_t>())
 	{
-		return write(*static_cast<char16_t const*>(t_object));
+		return detail_portable_binary_output_archive::write_char(*m_output_stream, *static_cast<char16_t const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<char32_t>())
 	{
-		return write(*static_cast<char32_t const*>(t_object));
+		return detail_portable_binary_output_archive::write_char(*m_output_stream, *static_cast<char32_t const*>(t_object));
 }
 	else if (t_type_id == type_id::of<std::byte>())
 	{
-		return write(*static_cast<std::byte const*>(t_object));
+		return detail_portable_binary_output_archive::write(*m_output_stream, { static_cast<std::byte const*>(t_object), 1 });
 	}
 	else if (t_type_id == type_id::of<string>())
 	{
-		return write(*static_cast<string const*>(t_object));
+		return detail_portable_binary_output_archive::write_string(*m_output_stream, *static_cast<string const*>(t_object));
 	}
 #if KM_HAS_CHAR8
 	else if (t_type_id == type_id::of<u8string>())
 	{
-		return write(*static_cast<u8string const*>(t_object));
+		return detail_portable_binary_output_archive::write_string(*m_output_stream, *static_cast<u8string const*>(t_object));
 	}
 #endif
 	else if (t_type_id == type_id::of<u16string>())
 	{
-		return write(*static_cast<u16string const*>(t_object));
+		return detail_portable_binary_output_archive::write_string(*m_output_stream, *static_cast<u16string const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<u32string>())
 	{
-		return write(*static_cast<u32string const*>(t_object));
+		return detail_portable_binary_output_archive::write_string(*m_output_stream, *static_cast<u32string const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<blob>())
 	{
-		return write(*static_cast<blob const*>(t_object));
+		return detail_portable_binary_output_archive::write_blob(*m_output_stream, *static_cast<blob const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<bit_set>())
 	{
-		return write(*static_cast<bit_set const*>(t_object));
+		return detail_portable_binary_output_archive::write_bit_set(*m_output_stream, *static_cast<bit_set*>(t_object));
 	}
 	else
 	{
 		// Value not handled.
 		return false;
 	}
-}
-
-template<typename T>
-bool portable_binary_output_archive::write(T const& t_object)
-{
-	if constexpr (traits::is_number_type_convertible_to_bytes_v<T>)
-	{
-		// Almost all the arithmetic types.
-		detail_portable_binary_output_archive::write_number(*m_output_stream, t_object);
-	}
-	else if constexpr (std::is_same_v<T, bool>)
-	{
-		// Bool is serialized as a single byte value using only the LSB.
-		std::byte const bool_byte = t_object ? std::byte{ 1 } : std::byte{ 0 };
-		detail_portable_binary_output_archive::write(*m_output_stream, { &bool_byte, 1 });
-	}
-#if KM_HAS_CHAR8
-	else if constexpr (traits::is_any_of_v<T, char, char8_t, char16_t, char32_t>)
-#else
-	else if constexpr (traits::is_any_of_v<T, char, char16_t, char32_t>)
-#endif
-	{
-		// Serialize as its corresponding fixed type.
-		using fixed_size_char = detail_portable_binary_archives::traits::char_fixed_size_type_t<T>;
-		detail_portable_binary_output_archive::write_number(*m_output_stream, static_cast<fixed_size_char>(t_object));
-	}
-	else if constexpr (std::is_same_v<T, std::byte>)
-	{
-		// Write the byte as-is.
-		detail_portable_binary_output_archive::write(*m_output_stream, { &t_object, 1 });
-}
-#if KM_HAS_CHAR8
-	else if constexpr (traits::is_any_of_v<T, string, u8string, u16string, u32string>)
-#else
-	else if constexpr (traits::is_any_of_v<T, string, u16string, u32string>)
-#endif
-	{
-		detail_portable_binary_output_archive::write_string(*m_output_stream, t_object);
-	}
-	else if constexpr (std::is_same_v<T, blob>)
-	{
-		// Write the blob as-is.
-		std::size_t const blob_size = t_object.get_size();
-		if (t_object.include_size())
-		{
-			detail_portable_binary_output_archive::write_number(*m_output_stream, narrow_cast<detail_portable_binary_archives::size_t>(blob_size));
-		}
-		detail_portable_binary_output_archive::write(*m_output_stream, { t_object.get_const_data(), blob_size });
-	}
-	else if constexpr (std::is_same_v<T, bit_set>)
-	{
-		// Serialize as a compact bit set.
-		auto& bit_set_object = const_cast<bit_set&>(t_object);
-		std::size_t const bit_set_size = bit_set_object.get_size();
-		if (bit_set_object.include_size())
-		{
-			detail_portable_binary_output_archive::write_number(*m_output_stream, narrow_cast<detail_portable_binary_archives::size_t>(bit_set_size));
-		}
-
-		std::size_t const block_size = (bit_set_size + CHAR_BIT - 1) / CHAR_BIT;
-		auto const block = std::make_unique<std::byte[]>(block_size);
-		std::size_t byte_index = 0;
-		std::size_t bit_index = 0;
-		std::byte current_byte{};
-		for (std::size_t i = 0; i < bit_set_size; ++i)
-		{
-			if (bit_index == CHAR_BIT)
-			{
-				block[byte_index] = current_byte;
-				current_byte = {};
-				++byte_index;
-				bit_index = 0;
-			}
-
-			current_byte |= static_cast<std::byte>(bit_set_object.get_next_bit() * (1 << bit_index));
-			++bit_index;
-		}
-		block[byte_index] = current_byte;
-
-		detail_portable_binary_output_archive::write(*m_output_stream, { block.get(), block_size });
-	}
-	else
-	{
-		// Not supported.
-		return false;
-	}
-
-	return true;
 }
 
 }

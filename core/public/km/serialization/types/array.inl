@@ -67,7 +67,7 @@ public:
 	{
 		if (m_data_set == m_end)
 		{
-			throw error_helpers::too_many_elements<T[Size]>(Size);
+			throw error_helpers::too_many_elements<bool[Size]>(Size);
 		}
 
 		*(m_data_set++) = t_value;

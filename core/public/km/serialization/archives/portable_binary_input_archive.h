@@ -41,12 +41,6 @@ protected:
 	// ~archive
 
 private:
-	//! @brief Read an object from the input stream.
-	//! @param t_object The parsed object.
-	template<typename T>
-	bool read(T& t_object);
-
-private:
 	stream* m_input_stream;
 };
 

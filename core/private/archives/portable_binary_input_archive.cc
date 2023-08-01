@@ -29,6 +29,8 @@ namespace km::serialization
 namespace detail_portable_binary_input_archive
 {
 
+using namespace detail_portable_binary_archives;
+
 //! @brief Create an error object denoting that a bytes -> number conversion failed.
 //! @param t_stream The input stream.
 //! @param t_offset Location of the read data from the current stream position (backward).
@@ -59,10 +61,10 @@ static runtime_error _conversion_failed(stream& t_stream, std::size_t t_offset)
 	}
 }
 
-//! @brief Read data from an input stream.
+//! @brief Read raw data from an input stream.
 //! @param t_stream The input stream.
 //! @param t_data Span for the data that will be read.
-static void read(stream& t_stream, km::span<std::byte> t_data)
+static bool read(stream& t_stream, km::span<std::byte> t_data)
 {
 	std::size_t const data_size = t_data.get_size();
 	std::size_t const data_read = t_stream.read(t_data);
@@ -92,36 +94,71 @@ static void read(stream& t_stream, km::span<std::byte> t_data)
 			};
 		}
 	}
+
+	return true;
 }
 
 //! @brief Read a number from an input stream.
-//! Multi-byte types are converted according to the default endian-ness (multibyte_endian).
 //! @param t_stream The input stream.
 //! @param t_number The number to read.
 template<typename T>
-static void read_number(stream& t_stream, T& t_number)
+static bool read_number(stream& t_stream, T& t_number)
 {
-	std::byte buffer[sizeof(T)];
-	read(t_stream, { buffer, sizeof(buffer) });
-
-	if (bytes_to_number<detail_portable_binary_archives::multibyte_endian>(t_number, buffer, buffer + sizeof(buffer)) == nullptr)
+	if constexpr (traits::is_number_type_convertible_to_bytes_v<T>)
 	{
-		throw _conversion_failed<T>(t_stream, sizeof(buffer));
+		std::byte buffer[sizeof(T)];
+		read(t_stream, { buffer, sizeof(buffer) });
+
+		if (bytes_to_number<multibyte_endian>(t_number, buffer, buffer + sizeof(buffer)) == nullptr)
+		{
+			throw _conversion_failed<T>(t_stream, sizeof(buffer));
+		}
+
+		return true;
 	}
+	else
+	{
+		// Number type not supported.
+		return false;
+	}
+}
+
+//! @brief Read a bool from an input stream.
+//! @param t_stream The input stream.
+//! @param t_bool The bool to read.
+static bool read_bool(stream& t_stream, bool& t_bool)
+{
+	std::byte bool_byte;
+	read(t_stream, { &bool_byte, 1 });
+	t_bool = (static_cast<int>(bool_byte) & 0x01);
+	return true;
+}
+
+//! @brief Read a char from an input stream.
+//! @param t_stream The input stream.
+//! @param t_char The char to read.
+template<typename T>
+static bool read_char(stream& t_stream, T& t_char)
+{
+	using fixed_size_char = char_fixed_size_type_t<T>;
+	fixed_size_char value;
+	read_number(t_stream, value);
+	t_char = static_cast<T>(value);
+	return true;
 }
 
 //! @brief Read a string from an input stream.
 //! @param t_stream The input stream.
 //! @param t_string The string to read.
 template<typename T>
-static void read_string(stream& t_stream, basic_string<T>& t_string)
+static bool read_string(stream& t_stream, basic_string<T>& t_string)
 {
-	using fixed_size_char = detail_portable_binary_archives::traits::char_fixed_size_type_t<T>;
+	using fixed_size_char = char_fixed_size_type_t<T>;
 
 	std::size_t string_length = t_string.get_length();
 	if (t_string.include_size())
 	{
-		auto serialized_string_length = narrow_cast<detail_portable_binary_archives::size_t>(string_length);
+		auto serialized_string_length = narrow_cast<size_t>(string_length);
 		read_number(t_stream, serialized_string_length);
 		auto const new_string_length = narrow_cast<std::size_t>(serialized_string_length);
 		if (string_length != new_string_length)
@@ -132,10 +169,10 @@ static void read_string(stream& t_stream, basic_string<T>& t_string)
 	}
 
 	std::size_t const buffer_size = string_length * sizeof(fixed_size_char);
-	if constexpr ((sizeof(T) == sizeof(fixed_size_char)) && ((sizeof(T) == 1) || (detail_portable_binary_archives::multibyte_endian == endian::native)))
+	if constexpr ((sizeof(T) == sizeof(fixed_size_char)) && ((sizeof(T) == 1) || (multibyte_endian == endian::native)))
 	{
 		// The native char format is the same as the portable one.
-		read(t_stream, { reinterpret_cast<std::byte*>(t_string.get_data()), buffer_size });
+		return read(t_stream, { reinterpret_cast<std::byte*>(t_string.get_data()), buffer_size });
 	}
 	else
 	{
@@ -150,7 +187,7 @@ static void read_string(stream& t_stream, basic_string<T>& t_string)
 		fixed_size_char value;
 		for (; string_data < string_data_end; ++string_data)
 		{
-			std::byte const* const new_buffer_data = bytes_to_number<detail_portable_binary_archives::multibyte_endian>(value, buffer_data, buffer_data_end);
+			std::byte const* const new_buffer_data = bytes_to_number<multibyte_endian>(value, buffer_data, buffer_data_end);
 			if (new_buffer_data == nullptr)
 			{
 				throw _conversion_failed<fixed_size_char>(t_stream, static_cast<std::size_t>(buffer_data_end - buffer_data));
@@ -159,7 +196,71 @@ static void read_string(stream& t_stream, basic_string<T>& t_string)
 			buffer_data = new_buffer_data;
 			*string_data = static_cast<T>(value);
 		}
+
+		return true;
 	}
+}
+
+//! @brief Read a blob from an input stream.
+//! @param t_stream The input stream.
+//! @param t_blob The blob to read.
+static bool read_blob(stream& t_stream, blob& t_blob)
+{
+	// Read the blob as-is.
+	std::size_t blob_size = t_blob.get_size();
+	if (t_blob.include_size())
+	{
+		auto serialized_blob_size = narrow_cast<size_t>(blob_size);
+		read_number(t_stream, serialized_blob_size);
+		auto const new_blob_size = narrow_cast<std::size_t>(serialized_blob_size);
+		if (blob_size != new_blob_size)
+		{
+			t_blob.resize(new_blob_size);
+			blob_size = new_blob_size;
+		}
+	}
+
+	return read(t_stream, { t_blob.get_data(), blob_size });
+}
+
+//! @brief Read a bit set from an input stream.
+//! @param t_stream The input stream.
+//! @param t_bit_set The bit set to read.
+static bool read_bit_set(stream& t_stream, bit_set& t_bit_set)
+{
+	// Serialize as a compact bit set.
+	std::size_t bit_set_size = t_bit_set.get_size();
+	if (t_bit_set.include_size())
+	{
+		auto serialized_bit_set_size = narrow_cast<size_t>(bit_set_size);
+		read_number(t_stream, serialized_bit_set_size);
+		auto const new_bit_set_size = narrow_cast<std::size_t>(serialized_bit_set_size);
+		if (bit_set_size != new_bit_set_size)
+		{
+			t_bit_set.resize(new_bit_set_size);
+			bit_set_size = new_bit_set_size;
+		}
+	}
+
+	std::size_t const block_size = (bit_set_size + CHAR_BIT - 1) / CHAR_BIT;
+	auto const block = std::make_unique<std::byte[]>(block_size);
+	read(t_stream, { block.get(), block_size });
+
+	std::byte const* current_byte = block.get();
+	std::size_t bit_index = 0;
+	for (std::size_t i = 0; i < bit_set_size; ++i)
+	{
+		if (bit_index == CHAR_BIT)
+		{
+			++current_byte;
+			bit_index = 0;
+		}
+
+		t_bit_set.set_next_bit(static_cast<bool>(static_cast<int>(*current_byte) & (1 << bit_index)));
+		++bit_index;
+	}
+
+	return true;
 }
 
 }
@@ -193,214 +294,113 @@ bool portable_binary_input_archive::process(void* t_object, type_id t_type_id)
 
 	if (t_type_id == type_id::of<signed int>())
 	{
-		return read(*static_cast<signed int*>(t_object));
+		return detail_portable_binary_input_archive::read_number(*m_input_stream, *static_cast<signed int*>(t_object));
 	}
 	else if (t_type_id == type_id::of<signed char>())
 	{
-		return read(*static_cast<signed char*>(t_object));
+		return detail_portable_binary_input_archive::read_number(*m_input_stream, *static_cast<signed char*>(t_object));
 	}
 	else if (t_type_id == type_id::of<signed short int>())
 	{
-		return read(*static_cast<signed short int*>(t_object));
+		return detail_portable_binary_input_archive::read_number(*m_input_stream, *static_cast<signed short int*>(t_object));
 	}
 	else if (t_type_id == type_id::of<signed long int>())
 	{
-		return read(*static_cast<signed long int*>(t_object));
+		return detail_portable_binary_input_archive::read_number(*m_input_stream, *static_cast<signed long int*>(t_object));
 	}
 	else if (t_type_id == type_id::of<signed long long int>())
 	{
-		return read(*static_cast<signed long long int*>(t_object));
+		return detail_portable_binary_input_archive::read_number(*m_input_stream, *static_cast<signed long long int*>(t_object));
 	}
 	else if (t_type_id == type_id::of<unsigned int>())
 	{
-		return read(*static_cast<unsigned int*>(t_object));
+		return detail_portable_binary_input_archive::read_number(*m_input_stream, *static_cast<unsigned int*>(t_object));
 	}
 	else if (t_type_id == type_id::of<unsigned char>())
 	{
-		return read(*static_cast<unsigned char*>(t_object));
+		return detail_portable_binary_input_archive::read_number(*m_input_stream, *static_cast<unsigned char*>(t_object));
 	}
 	else if (t_type_id == type_id::of<unsigned short int>())
 	{
-		return read(*static_cast<unsigned short int*>(t_object));
+		return detail_portable_binary_input_archive::read_number(*m_input_stream, *static_cast<unsigned short int*>(t_object));
 	}
 	else if (t_type_id == type_id::of<unsigned long int>())
 	{
-		return read(*static_cast<unsigned long int*>(t_object));
+		return detail_portable_binary_input_archive::read_number(*m_input_stream, *static_cast<unsigned long int*>(t_object));
 	}
 	else if (t_type_id == type_id::of<unsigned long long int>())
 	{
-		return read(*static_cast<unsigned long long int*>(t_object));
+		return detail_portable_binary_input_archive::read_number(*m_input_stream, *static_cast<unsigned long long int*>(t_object));
 	}
 	else if (t_type_id == type_id::of<float>())
 	{
-		return read(*static_cast<float*>(t_object));
+		return detail_portable_binary_input_archive::read_number(*m_input_stream, *static_cast<float*>(t_object));
 	}
 	else if (t_type_id == type_id::of<double>())
 	{
-		return read(*static_cast<double*>(t_object));
+		return detail_portable_binary_input_archive::read_number(*m_input_stream, *static_cast<double*>(t_object));
 	}
 	else if (t_type_id == type_id::of<long double>())
 	{
-		return read(*static_cast<long double*>(t_object));
+		return detail_portable_binary_input_archive::read_number(*m_input_stream, *static_cast<long double*>(t_object));
 	}
 	else if (t_type_id == type_id::of<bool>())
 	{
-		return read(*static_cast<bool*>(t_object));
+		return detail_portable_binary_input_archive::read_bool(*m_input_stream, *static_cast<bool*>(t_object));
 	}
 	else if (t_type_id == type_id::of<char>())
 	{
-		return read(*static_cast<char*>(t_object));
+		return detail_portable_binary_input_archive::read_char(*m_input_stream, *static_cast<char*>(t_object));
 	}
 #if KM_HAS_CHAR8
 	else if (t_type_id == type_id::of<char8_t>())
 	{
-		return read(*static_cast<char8_t*>(t_object));
+		return detail_portable_binary_input_archive::read_char(*m_input_stream, *static_cast<char8_t*>(t_object));
 	}
 #endif
 	else if (t_type_id == type_id::of<char16_t>())
 	{
-		return read(*static_cast<char16_t*>(t_object));
+		return detail_portable_binary_input_archive::read_char(*m_input_stream, *static_cast<char16_t*>(t_object));
 	}
 	else if (t_type_id == type_id::of<char32_t>())
 	{
-		return read(*static_cast<char32_t*>(t_object));
-}
+		return detail_portable_binary_input_archive::read_char(*m_input_stream, *static_cast<char32_t*>(t_object));
+	}
 	else if (t_type_id == type_id::of<std::byte>())
 	{
-		return read(*static_cast<std::byte*>(t_object));
+		return detail_portable_binary_input_archive::read(*m_input_stream, { static_cast<std::byte*>(t_object), 1 });
 	}
 	else if (t_type_id == type_id::of<string>())
 	{
-		return read(*static_cast<string*>(t_object));
+		return detail_portable_binary_input_archive::read_string(*m_input_stream, *static_cast<string*>(t_object));
 	}
 #if KM_HAS_CHAR8
 	else if (t_type_id == type_id::of<u8string>())
 	{
-		return read(*static_cast<u8string*>(t_object));
+		return detail_portable_binary_input_archive::read_string(*m_input_stream, *static_cast<u8string*>(t_object));
 	}
 #endif
 	else if (t_type_id == type_id::of<u16string>())
 	{
-		return read(*static_cast<u16string*>(t_object));
+		return detail_portable_binary_input_archive::read_string(*m_input_stream, *static_cast<u16string*>(t_object));
 	}
 	else if (t_type_id == type_id::of<u32string>())
 	{
-		return read(*static_cast<u32string*>(t_object));
+		return detail_portable_binary_input_archive::read_string(*m_input_stream, *static_cast<u32string*>(t_object));
 	}
 	else if (t_type_id == type_id::of<blob>())
 	{
-		return read(*static_cast<blob*>(t_object));
+		return detail_portable_binary_input_archive::read_blob(*m_input_stream, *static_cast<blob*>(t_object));
 	}
 	else if (t_type_id == type_id::of<bit_set>())
 	{
-		return read(*static_cast<bit_set*>(t_object));
+		return detail_portable_binary_input_archive::read_bit_set(*m_input_stream, *static_cast<bit_set*>(t_object));
 	}
 	else
 	{
 		// Value not handled.
 		return false;
 	}
-}
-
-template<typename T>
-bool portable_binary_input_archive::read(T& t_object)
-{
-	if constexpr (traits::is_number_type_convertible_to_bytes_v<T>)
-	{
-		// Almost all the arithmetic types.
-		detail_portable_binary_input_archive::read_number(*m_input_stream, t_object);
-	}
-	else if constexpr (std::is_same_v<T, bool>)
-	{
-		// Bool is serialized as a single byte value using only the LSB.
-		std::byte bool_byte;
-		detail_portable_binary_input_archive::read(*m_input_stream, { &bool_byte, 1 });
-		t_object = (bool_byte & std::byte{ 0x01 }) != std::byte{};
-	}
-#if KM_HAS_CHAR8
-	else if constexpr (traits::is_any_of_v<T, char, char8_t, char16_t, char32_t>)
-#else
-	else if constexpr (traits::is_any_of_v<T, char, char16_t, char32_t>)
-#endif
-	{
-		// Serialize as its corresponding fixed type.
-		using fixed_size_char = detail_portable_binary_archives::traits::char_fixed_size_type_t<T>;
-		fixed_size_char value;
-		detail_portable_binary_input_archive::read_number(*m_input_stream, value);
-		t_object = static_cast<T>(value);
-	}
-	else if constexpr (std::is_same_v<T, std::byte>)
-	{
-		// Read the byte as-is.
-		detail_portable_binary_input_archive::read(*m_input_stream, { &t_object, 1 });
-}
-#if KM_HAS_CHAR8
-	else if constexpr (traits::is_any_of_v<T, string, u8string, u16string, u32string>)
-#else
-	else if constexpr (traits::is_any_of_v<T, string, u16string, u32string>)
-#endif
-	{
-		detail_portable_binary_input_archive::read_string(*m_input_stream, t_object);
-	}
-	else if constexpr (std::is_same_v<T, blob>)
-	{
-		// Read the blob as-is.
-		std::size_t blob_size = t_object.get_size();
-		if (t_object.include_size())
-		{
-			auto serialized_blob_size = narrow_cast<detail_portable_binary_archives::size_t>(blob_size);
-			detail_portable_binary_input_archive::read_number(*m_input_stream, serialized_blob_size);
-			auto const new_blob_size = narrow_cast<std::size_t>(serialized_blob_size);
-			if (blob_size != new_blob_size)
-			{
-				t_object.resize(new_blob_size);
-				blob_size = new_blob_size;
-			}
-		}
-
-		detail_portable_binary_input_archive::read(*m_input_stream, { t_object.get_data(), blob_size });
-	}
-	else if constexpr (std::is_same_v<T, bit_set>)
-	{
-		// Serialize as a compact bit set.
-		std::size_t bit_set_size = t_object.get_size();
-		if (t_object.include_size())
-		{
-			auto serialized_bit_set_size = narrow_cast<detail_portable_binary_archives::size_t>(bit_set_size);
-			detail_portable_binary_input_archive::read_number(*m_input_stream, serialized_bit_set_size);
-			auto const new_bit_set_size = narrow_cast<std::size_t>(serialized_bit_set_size);
-			if (bit_set_size != new_bit_set_size)
-			{
-				t_object.resize(new_bit_set_size);
-				bit_set_size = new_bit_set_size;
-			}
-		}
-
-		std::size_t const block_size = (bit_set_size + CHAR_BIT - 1) / CHAR_BIT;
-		auto const block = std::make_unique<std::byte[]>(block_size);
-		detail_portable_binary_input_archive::read(*m_input_stream, { block.get(), block_size });
-
-		std::size_t byte_index = 0;
-		std::size_t bit_index = 0;
-		for (std::size_t i = 0; i < bit_set_size; ++i)
-		{
-			if (bit_index == CHAR_BIT)
-			{
-				++byte_index;
-				bit_index = 0;
-			}
-
-			t_object.set_next_bit(static_cast<bool>(static_cast<unsigned int>(block[byte_index]) & (1 << bit_index)));
-			++bit_index;
-		}
-	}
-	else
-	{
-		// Not supported.
-		return false;
-	}
-
-	return true;
 }
 
 }
