@@ -31,4 +31,7 @@ constexpr const_string_view base64_prefix = "base64:"_sv;
 //! @brief The prefix used to idenfity bit set data stored as a bit string (a sequence of '0's and '1's representing bit values).
 constexpr const_string_view bit_string_prefix = "bitstring:"_sv;
 
+//! @brief Name of the object member that stores an optional's value.
+constexpr char optional_value_member_name[] = "value";
+
 }

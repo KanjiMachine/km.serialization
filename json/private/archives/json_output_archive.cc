@@ -28,6 +28,7 @@
 #include <km/serialization/interfaces/bit_set.h>
 #include <km/serialization/interfaces/blob.h>
 #include <km/serialization/interfaces/container.h>
+#include <km/serialization/interfaces/optional.h>
 #include <km/serialization/interfaces/string.h>
 #include <km/serialization/narrow_cast.h>
 #include <km/serialization/stream.h>
@@ -305,6 +306,14 @@ struct json_output_archive::state
 
 		stack.pop_back();
 	}
+
+	//! @brief Close the value corresponding to the current scope.
+	//! If the current scope contains a Null value, then it will be kept as is.
+	//! The parent of this value will become the current scope.
+	void close_null_value()
+	{
+		stack.pop_back();
+	}
 };
 
 json_output_archive::json_output_archive(stream& t_output_stream, int t_indent, bool t_indent_with_tabs) :
@@ -539,6 +548,24 @@ bool json_output_archive::process(void* t_object, type_id t_type_id)
 		}
 
 		m_state->set_string(to_const_string_view(bit_string_data));
+	}
+	else if (t_type_id == type_id::of<optional>())
+	{
+		auto& optional_object = *reinterpret_cast<optional*>(t_object);
+
+		m_state->set_object();
+		m_state->add_object_member_value(detail_json_archives::optional_value_member_name);
+		if (optional_object.has_value())
+		{
+			// Valid optional.
+			optional_object.serialize_value(*this);
+			m_state->close_value();
+		}
+		else
+		{
+			// Empty optional.
+			m_state->close_null_value();
+		}
 	}
 	else
 	{

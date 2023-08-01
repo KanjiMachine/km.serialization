@@ -26,6 +26,7 @@
 #include <km/serialization/interfaces/bit_set.h>
 #include <km/serialization/interfaces/blob.h>
 #include <km/serialization/interfaces/container.h>
+#include <km/serialization/interfaces/optional.h>
 #include <km/serialization/interfaces/string.h>
 #include <km/serialization/narrow_cast.h>
 #include <km/serialization/stream.h>
@@ -236,6 +237,14 @@ struct json_input_archive::state
 
 	//! @brief The parser stack.
 	std::vector<detail_json_input_archive::_stack_entry> stack;
+
+	//! @brief Check if the current value is null or not.
+	//! @return true if it's null; false otherwise.
+	bool value_is_null() const
+	{
+		detail_json_input_archive::_stack_entry const& scope = stack.back();
+		return scope.value.IsNull();
+	}
 
 	//! @brief Parse the current value as a signed integer Number.
 	//! @return The parsed value, as signed integer.
@@ -687,6 +696,23 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 				};
 			}
 		}
+	}
+	else if (t_type_id == type_id::of<optional>())
+	{
+		auto& optional_object = *reinterpret_cast<optional*>(t_object);
+
+		m_state->open_object_member_value(detail_json_archives::optional_value_member_name);
+		if (m_state->value_is_null())
+		{
+			// Empty optional.
+			optional_object.clear_value();
+		}
+		else
+		{
+			// Valid optional.
+			optional_object.serialize_value(*this);
+		}
+		m_state->close_value();
 	}
 	else
 	{

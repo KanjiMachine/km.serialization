@@ -113,7 +113,7 @@ logic_error missing_factory_context()
 	const_string_view const type_name = type_id::of<T>().to_string();
 	return logic_error{
 		format_string(
-			"Missing factory context for type '" KM_FMT_STRING_VIEW "'."
+			"Missing factory context for type '" KM_FMT_STRING_VIEW "'.",
 			KM_FMTARG_STRING_VIEW(type_name)
 		)
 	};
@@ -125,7 +125,7 @@ logic_error invalid_factory_context()
 	const_string_view const type_name = type_id::of<T>().to_string();
 	return logic_error{
 		format_string(
-			"Invalid factory context for type '" KM_FMT_STRING_VIEW "'."
+			"Invalid factory context for type '" KM_FMT_STRING_VIEW "'.",
 			KM_FMTARG_STRING_VIEW(type_name)
 		)
 	};
