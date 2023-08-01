@@ -8,6 +8,9 @@
 
 #include "array.h"
 
+// km.common
+#include <km/traits.h>
+
 #include "../archive.h"
 #include "../error_helpers.h"
 #include "../interfaces/bit_set.h"
@@ -24,10 +27,64 @@ namespace detail_array
 template<typename T, std::size_t Size>
 class _bit_set_impl : public bit_set
 {
-	static_assert(std::is_same_v<std::remove_const_t<T>, bool>, "_bit_set_impl must be used only with bool.");
+	static_assert(traits::static_error_v<T>, "_bit_set_impl must be used only with bool (const).");
+};
 
+template<std::size_t Size>
+class _bit_set_impl<bool, Size> : public bit_set
+{
 public:
-	explicit _bit_set_impl(T* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size) noexcept :
+	explicit _bit_set_impl(bool* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size) noexcept :
+		bit_set{ bit_set_feature::include_size * t_include_size },
+		m_data_get{ t_container },
+		m_data_set{ t_container },
+		m_end{ t_container + Size }
+	{
+	}
+
+	// bit_set
+	virtual std::size_t get_size() const noexcept override
+	{
+		return Size;
+	}
+
+	virtual void resize(std::size_t /*t_new_size*/) override
+	{
+		throw error_helpers::cannot_resize<bool[Size]>();
+	}
+
+	virtual bool get_next_bit() override
+	{
+		if (m_data_get == m_end)
+		{
+			throw error_helpers::too_many_elements<bool[Size]>(Size);
+		}
+
+		return *(m_data_get++);
+	}
+
+	virtual void set_next_bit(bool t_value) override
+	{
+		if (m_data_set == m_end)
+		{
+			throw error_helpers::too_many_elements<T[Size]>(Size);
+		}
+
+		*(m_data_set++) = t_value;
+	}
+	// ~bit_set
+
+private:
+	bool const* m_data_get;
+	bool* m_data_set;
+	bool const* m_end;
+};
+
+template<std::size_t Size>
+class _bit_set_impl<bool const, Size> : public bit_set
+{
+public:
+	explicit _bit_set_impl(bool const* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
 		m_data{ t_container },
 		m_end{ t_container + Size }
@@ -42,41 +99,29 @@ public:
 
 	virtual void resize(std::size_t /*t_new_size*/) override
 	{
-		throw error_helpers::cannot_resize<T[Size]>();
+		throw error_helpers::cannot_resize<bool const[Size]>();
 	}
 
-	virtual bool get_next() override
+	virtual bool get_next_bit() override
 	{
 		if (m_data == m_end)
 		{
-			throw error_helpers::too_many_elements<T[Size]>(Size);
+			throw error_helpers::too_many_elements<bool const[Size]>(Size);
 		}
 
 		return *(m_data++);
 	}
 
-	virtual void set_next(bool t_value) override
+	virtual void set_next_bit(bool t_value) override
 	{
-		if constexpr (std::is_const_v<T>)
-		{
-			// This throws always at the first element.
-			throw error_helpers::cannot_restore_const_object<T>("<C-style array at index 0>");
-		}
-		else
-		{
-			if (m_data == m_end)
-			{
-				throw error_helpers::too_many_elements<T[Size]>(Size);
-			}
-
-			*(m_data++) = t_value;
-		}
+		// This throws always at the first element.
+		throw error_helpers::cannot_restore_const_object<bool>("<C-style array at index 0>");
 	}
 	// ~bit_set
 
 private:
-	T* m_data;
-	T* m_end;
+	bool const* m_data;
+	bool const* m_end;
 };
 
 template<typename T, std::size_t Size>

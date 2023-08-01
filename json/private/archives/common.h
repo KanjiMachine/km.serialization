@@ -26,6 +26,9 @@ using rapidjson_value = rapidjson::GenericValue<rapidjson::UTF8<char>, rapidjson
 constexpr std::size_t rapidjson_document_initial_stack_capacity = 1024;
 
 //! @brief The prefix used to identify blob data stored as base64-encoded string.
-constexpr const_string_view base64_blob_prefix = "base64:"_sv;
+constexpr const_string_view base64_prefix = "base64:"_sv;
+
+//! @brief The prefix used to idenfity bit set data stored as a bit string (a sequence of '0's and '1's representing bit values).
+constexpr const_string_view bit_string_prefix = "bitstring:"_sv;
 
 }

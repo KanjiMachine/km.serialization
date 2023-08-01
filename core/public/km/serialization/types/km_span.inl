@@ -27,17 +27,23 @@ namespace detail_km_span
 template<typename T>
 class _bit_set_impl final : public bit_set
 {
-	static_assert(std::is_same_v<std::remove_const_t<T>, bool>, "_bit_set_impl must be used only with bool.");
+	static_assert(traits::static_error_v<T>, "_bit_set_impl must be used only with bool (const).");
+};
 
+template<>
+class _bit_set_impl<bool> final : public bit_set
+{
 public:
-	using type = span<T>;
+	using type = span<bool>;
 	using iterator = typename type::iterator;
+	using const_iterator = typename type::const_iterator;
 
 public:
 	_bit_set_impl(type t_container, bool t_include_size) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
 		m_container{ t_container },
-		m_it{ t_container.begin() }
+		m_it_get{ t_container.cbegin() },
+		m_it_set{ t_container.begin() }
 	{
 	}
 
@@ -52,7 +58,60 @@ public:
 		throw error_helpers::cannot_resize<type>();
 	}
 
-	virtual bool get_next() override
+	virtual bool get_next_bit() override
+	{
+		if (m_it_get == m_container.end())
+		{
+			throw error_helpers::too_many_elements<type>(m_container.get_size());
+		}
+
+		return *(m_it_get++);
+	}
+
+	virtual void set_next_bit(bool t_value) override
+	{
+		if (m_it_set == m_container.end())
+		{
+			throw error_helpers::too_many_elements<type>(m_container.get_size());
+		}
+
+		*(m_it_set++) = t_value;
+	}
+	// ~bit_set
+
+private:
+	type m_container;
+	const_iterator m_it_get;
+	iterator m_it_set;
+};
+
+template<>
+class _bit_set_impl<bool const> final : public bit_set
+{
+public:
+	using type = span<bool const>;
+	using const_iterator = typename type::const_iterator;
+
+public:
+	_bit_set_impl(type t_container, bool t_include_size) noexcept :
+		bit_set{ bit_set_feature::include_size * t_include_size },
+		m_container{ t_container },
+		m_it{ t_container.cbegin() }
+	{
+	}
+
+	// bit_set
+	virtual std::size_t get_size() const noexcept override
+	{
+		return m_container.get_size();
+	}
+
+	virtual void resize(std::size_t t_new_size) override
+	{
+		throw error_helpers::cannot_resize<type>();
+	}
+
+	virtual bool get_next_bit() override
 	{
 		if (m_it == m_container.end())
 		{
@@ -62,28 +121,16 @@ public:
 		return *(m_it++);
 	}
 
-	virtual void set_next(bool t_value) override
+	virtual void set_next_bit(bool t_value) override
 	{
-		if constexpr (std::is_const_v<T>)
-		{
-			// This throws always at the first element.
-			throw error_helpers::cannot_restore_const_object<bool>("<span element at index 0>");
-		}
-		else
-		{
-			if (m_it == m_container.end())
-			{
-				throw error_helpers::too_many_elements<type>(m_container.get_size());
-			}
-
-			*(m_it++) = t_value;
-		}
+		// This throws always at the first element.
+		throw error_helpers::cannot_restore_const_object<bool>("<span element at index 0>");
 	}
 	// ~bit_set
 
 private:
 	type m_container;
-	iterator m_it;
+	const_iterator m_it;
 };
 
 template<typename T>

@@ -390,7 +390,7 @@ bool portable_binary_input_archive::read(T& t_object)
 				bit_index = 0;
 			}
 
-			t_object.set_next(static_cast<bool>(static_cast<unsigned int>(block[byte_index]) & (1 << bit_index)));
+			t_object.set_next_bit(static_cast<bool>(static_cast<unsigned int>(block[byte_index]) & (1 << bit_index)));
 			++bit_index;
 		}
 	}

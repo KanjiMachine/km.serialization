@@ -38,15 +38,11 @@ public:
 
 	virtual void serialize_next_element(archive& t_archive) override
 	{
+		bool value = m_bit_set.get_next_bit();
+		t_archive(value);
 		if (t_archive.is_input())
 		{
-			bool value{};
-			t_archive(value);
-			m_bit_set.set_next(value);
-		}
-		else
-		{
-			t_archive(m_bit_set.get_next());
+			m_bit_set.set_next_bit(value);
 		}
 	}
 	// ~container

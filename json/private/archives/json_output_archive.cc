@@ -25,6 +25,7 @@
 
 // km.serialization
 #include <km/serialization/error.h>
+#include <km/serialization/interfaces/bit_set.h>
 #include <km/serialization/interfaces/blob.h>
 #include <km/serialization/interfaces/container.h>
 #include <km/serialization/interfaces/string.h>
@@ -465,59 +466,79 @@ bool json_output_archive::process(void* t_object, type_id t_type_id)
 	}
 	else if (t_type_id == type_id::of<string>())
 	{
-		auto const& string_interface = *reinterpret_cast<string const*>(t_object);
-		m_state->set_string(const_string_view{ string_interface.get_data(), string_interface.get_length() });
+		auto const& string_object = *reinterpret_cast<string const*>(t_object);
+		m_state->set_string(const_string_view{ string_object.get_data(), string_object.get_length() });
 	}
 	else if (t_type_id == type_id::of<wstring>())
 	{
-		auto const& string_interface = *reinterpret_cast<wstring const*>(t_object);
-		m_state->set_string(const_wstring_view{ string_interface.get_data(), string_interface.get_length() });
+		auto const& string_object = *reinterpret_cast<wstring const*>(t_object);
+		m_state->set_string(const_wstring_view{ string_object.get_data(), string_object.get_length() });
 	}
 #if KM_HAS_CHAR8
 	else if (t_type_id == type_id::of<u8string>())
 	{
-		auto const& string_interface = *reinterpret_cast<u8string const*>(t_object);
+		auto const& string_object = *reinterpret_cast<u8string const*>(t_object);
 		m_state->set_string(const_u8string_view{ string.get_data(), string.get_length() });
 	}
 #endif
 	else if (t_type_id == type_id::of<u16string>())
 	{
-		auto const& string_interface = *reinterpret_cast<u16string const*>(t_object);
-		m_state->set_string(const_u16string_view{ string_interface.get_data(), string_interface.get_length() });
+		auto const& string_object = *reinterpret_cast<u16string const*>(t_object);
+		m_state->set_string(const_u16string_view{ string_object.get_data(), string_object.get_length() });
 	}
 	else if (t_type_id == type_id::of<u32string>())
 	{
-		auto const& string_interface = *reinterpret_cast<u32string const*>(t_object);
-		m_state->set_string(const_u32string_view{ string_interface.get_data(), string_interface.get_length() });
+		auto const& string_object = *reinterpret_cast<u32string const*>(t_object);
+		m_state->set_string(const_u32string_view{ string_object.get_data(), string_object.get_length() });
 	}
 	else if (t_type_id == type_id::of<container>())
 	{
-		auto& container_interface = *reinterpret_cast<container*>(t_object);
+		auto& container_object = *reinterpret_cast<container*>(t_object);
 		m_state->set_array();
-		std::size_t const container_size = container_interface.get_size();
+		std::size_t const container_size = container_object.get_size();
 		for (std::size_t i = 0; i < container_size; ++i)
 		{
 			m_state->add_array_element_value();
-			container_interface.serialize_next_element(*this);
+			container_object.serialize_next_element(*this);
 			m_state->close_value();
 		}
 	}
 	else if (t_type_id == type_id::of<blob>())
 	{
-		auto& blob_interface = *reinterpret_cast<blob const*>(t_object);
-		span<std::byte const> const blob_span{ blob_interface.get_const_data(), blob_interface.get_size() };
+		auto& blob_object = *reinterpret_cast<blob const*>(t_object);
+		span<std::byte const> const blob_span{ blob_object.get_const_data(), blob_object.get_size() };
 
 		std::size_t const encoded_length = base64_encoded_length(blob_span);
 
 		std::string base64_data;
-		base64_data.resize(detail_json_archives::base64_blob_prefix.get_length() + encoded_length);
-		::strncpy(base64_data.data(), detail_json_archives::base64_blob_prefix.get_data(), detail_json_archives::base64_blob_prefix.get_length());
-		if (!to_base64(blob_span, { base64_data.data() + detail_json_archives::base64_blob_prefix.get_length(), base64_data.length() - detail_json_archives::base64_blob_prefix.get_length() }))
+		base64_data.resize(detail_json_archives::base64_prefix.get_length() + encoded_length);
+		std::memcpy(base64_data.data(), detail_json_archives::base64_prefix.get_data(), detail_json_archives::base64_prefix.get_length());
+
+		if (!to_base64(blob_span, { base64_data.data() + detail_json_archives::base64_prefix.get_length(), base64_data.length() - detail_json_archives::base64_prefix.get_length() }))
 		{
 			throw runtime_error{ "km::serialization::json_output_archive failed base64 encoding of data." };
 		}
 
 		m_state->set_string(to_const_string_view(base64_data));
+	}
+	else if (t_type_id == type_id::of<bit_set>())
+	{
+		auto& bit_set_object = *reinterpret_cast<bit_set*>(t_object);
+
+		std::size_t const bit_string_length = bit_set_object.get_size();
+
+		std::string bit_string_data;
+		bit_string_data.resize(detail_json_archives::bit_string_prefix.get_length() + bit_string_length);
+		std::memcpy(bit_string_data.data(), detail_json_archives::bit_string_prefix.get_data(), detail_json_archives::bit_string_prefix.get_length());
+
+		std::size_t index = detail_json_archives::bit_string_prefix.get_length();
+		string_view const bit_string_data_view{ bit_string_data.data() + detail_json_archives::bit_string_prefix.get_length(), bit_string_length };
+		for (std::size_t i = 0; i < bit_string_length; ++i)
+		{
+			bit_string_data_view[i] = bit_set_object.get_next_bit() ? '1' : '0';
+		}
+
+		m_state->set_string(to_const_string_view(bit_string_data));
 	}
 	else
 	{

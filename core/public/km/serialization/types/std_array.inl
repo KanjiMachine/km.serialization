@@ -27,12 +27,14 @@ class _bit_set_impl final : public bit_set
 public:
 	using type = std::array<bool, Size>;
 	using iterator = typename type::iterator;
+	using const_iterator = typename type::const_iterator;
 
 public:
 	_bit_set_impl(type& t_container, bool t_include_size) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
 		m_container{ t_container },
-		m_it{ t_container.begin() }
+		m_it_get{ t_container.cbegin() },
+		m_it_set{ t_container.begin() }
 	{
 	}
 
@@ -47,30 +49,31 @@ public:
 		throw error_helpers::cannot_resize<type>();
 	}
 
-	virtual bool get_next() override
+	virtual bool get_next_bit() override
 	{
-		if (m_it == m_container.end())
+		if (m_it_get == m_container.end())
 		{
 			throw error_helpers::too_many_elements<type>(Size);
 		}
 
-		return *(m_it++);
+		return *(m_it_get++);
 	}
 
-	virtual void set_next(bool t_value) override
+	virtual void set_next_bit(bool t_value) override
 	{
-		if (m_it == m_container.end())
+		if (m_it_set == m_container.end())
 		{
 			throw error_helpers::too_many_elements<type>(Size);
 		}
 
-		*(m_it++) = t_value;
+		*(m_it_set++) = t_value;
 	}
 	// ~bit_set
 
 private:
 	type& m_container;
-	iterator m_it;
+	const_iterator m_it_get;
+	iterator m_it_set;
 };
 
 template<std::size_t Size, bool IsConst>

@@ -33,13 +33,15 @@ class _bit_set_impl final : public bit_set
 public:
 	using type = std::vector<bool, Allocator>;
 	using iterator = typename type::iterator;
+	using const_iterator = typename type::const_iterator;
 
 public:
 	_bit_set_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_can_resize{ t_include_size && t_archive.is_input() },
-		m_it{ t_container.begin() }
+		m_it_get{ t_container.cbegin() },
+		m_it_set{ t_container.begin() }
 	{
 		if (t_archive.is_input())
 		{
@@ -64,24 +66,24 @@ public:
 		set_size(t_new_size);
 	}
 
-	virtual bool get_next() override
+	virtual bool get_next_bit() override
 	{
-		if (m_it == m_container.end())
+		if (m_it_get == m_container.end())
 		{
 			throw error_helpers::too_many_elements<type>(m_container.size());
 		}
 
-		return *(m_it++);
+		return *(m_it_get++);
 	}
 
-	virtual void set_next(bool t_value) override
+	virtual void set_next_bit(bool t_value) override
 	{
-		if (m_it == m_container.end())
+		if (m_it_set == m_container.end())
 		{
 			throw error_helpers::too_many_elements<type>(m_container.size());
 		}
 
-		*(m_it++) = t_value;
+		*(m_it_set++) = t_value;
 	}
 	// ~blob
 
@@ -92,14 +94,16 @@ private:
 		if (m_container.size() != t_new_size)
 		{
 			m_container.resize(t_new_size);
-			m_it = m_container.begin();
+			m_it_get = m_container.cbegin();
+			m_it_set = m_container.begin();
 		}
 	}
 
 private:
 	type& m_container;
 	bool m_can_resize;
-	iterator m_it;
+	const_iterator m_it_get;
+	iterator m_it_set;
 };
 
 template<typename Allocator, bool IsConst>

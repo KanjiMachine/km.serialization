@@ -363,7 +363,7 @@ bool portable_binary_output_archive::write(T const& t_object)
 				bit_index = 0;
 			}
 
-			current_byte |= static_cast<std::byte>(bit_set_object.get_next() * (1 << bit_index));
+			current_byte |= static_cast<std::byte>(bit_set_object.get_next_bit() * (1 << bit_index));
 			++bit_index;
 		}
 		block[byte_index] = current_byte;

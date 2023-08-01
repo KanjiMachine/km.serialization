@@ -54,13 +54,15 @@ public:
 	virtual void resize(std::size_t t_new_size) = 0;
 
 	//! @brief Get the value of the next bit.
+	//! Calling this function should not affect calls to set_next_bit().
 	//! @return The value of the next bit.
-	virtual bool get_next() = 0;
+	virtual bool get_next_bit() = 0;
 
 	//! @brief Set the value of the next bit.
 	//! If the bit's value cannot be set, then a serialization exception (runtime_error or logic_error) is thrown.
+	//! Calling this function should not affect calls to get_next_bit().
 	//! @param t_value The next bit's new value.
-	virtual void set_next(bool t_value) = 0;
+	virtual void set_next_bit(bool t_value) = 0;
 
 protected:
 	//! @brief Initialize the bit set interface with the given features.

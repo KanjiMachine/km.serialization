@@ -23,6 +23,7 @@
 
 // km.serialization
 #include <km/serialization/error.h>
+#include <km/serialization/interfaces/bit_set.h>
 #include <km/serialization/interfaces/blob.h>
 #include <km/serialization/interfaces/container.h>
 #include <km/serialization/interfaces/string.h>
@@ -542,100 +543,149 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 	}
 	else if (t_type_id == type_id::of<string>())
 	{
-		auto& string_interface = *reinterpret_cast<string*>(t_object);
+		auto& string_object = *reinterpret_cast<string*>(t_object);
 		std::basic_string<string::char_type> const string_value = m_state->parse_string<string::char_type>();
-		if (string_interface.include_size())
+		std::size_t const string_size = string_value.size();
+		if (string_object.get_size() != string_size)
 		{
-			string_interface.resize(string_value.size());
+			string_object.resize(string_size);
 		}
-		::memcpy(string_interface.get_data(), string_value.data(), std::min(string_interface.get_size(), string_value.size()));
+		std::memcpy(string_object.get_data(), string_value.data(), std::min(string_object.get_size(), string_size));
 	}
 	else if (t_type_id == type_id::of<wstring>())
 	{
-		auto& string_interface = *reinterpret_cast<wstring*>(t_object);
+		auto& string_object = *reinterpret_cast<wstring*>(t_object);
 		std::basic_string<wstring::char_type> const string_value = m_state->parse_string<wstring::char_type>();
-		if (string_interface.include_size())
+		std::size_t const string_size = string_value.size();
+		if (string_object.get_size() != string_size)
 		{
-			string_interface.resize(string_value.size());
+			string_object.resize(string_size);
 		}
-		::memcpy(string_interface.get_data(), string_value.data(), std::min(string_interface.get_size(), string_value.size()));
+		std::memcpy(string_object.get_data(), string_value.data(), std::min(string_object.get_size(), string_size));
 	}
 #if KM_HAS_CHAR8
 	else if (t_type_id == type_id::of<u8string>())
 	{
-		auto& string_interface = *reinterpret_cast<u8string*>(t_object);
+		auto& string_object = *reinterpret_cast<u8string*>(t_object);
 		std::basic_string<u8string::char_type> const string_value = m_state->parse_string<u8string::char_type>();
-		if (string_interface.include_size())
+		std::size_t const string_size = string_value.size();
+		if (string_object.get_size() != string_size)
 		{
-			string_interface.resize(string_value.size());
+			string_object.resize(string_size);
 		}
-		::memcpy(string_interface.get_data(), string_value.data(), std::min(string_interface.get_size(), string_value.size()));
+		std::memcpy(string_object.get_data(), string_value.data(), std::min(string_object.get_size(), string_size));
 	}
 #endif
 	else if (t_type_id == type_id::of<u16string>())
 	{
-		auto& string_interface = *reinterpret_cast<u16string*>(t_object);
+		auto& string_object = *reinterpret_cast<u16string*>(t_object);
 		std::basic_string<u16string::char_type> const string_value = m_state->parse_string<u16string::char_type>();
-		if (string_interface.include_size())
+		std::size_t const string_size = string_value.size();
+		if (string_object.get_size() != string_size)
 		{
-			string_interface.resize(string_value.size());
+			string_object.resize(string_size);
 		}
-		::memcpy(string_interface.get_data(), string_value.data(), std::min(string_interface.get_size(), string_value.size()));
+		std::memcpy(string_object.get_data(), string_value.data(), std::min(string_object.get_size(), string_size));
 	}
 	else if (t_type_id == type_id::of<u32string>())
 	{
-		auto& string_interface = *reinterpret_cast<u32string*>(t_object);
+		auto& string_object = *reinterpret_cast<u32string*>(t_object);
 		std::basic_string<u32string::char_type> const string_value = m_state->parse_string<u32string::char_type>();
-		if (string_interface.include_size())
+		std::size_t const string_size = string_value.size();
+		if (string_object.get_size() != string_size)
 		{
-			string_interface.resize(string_value.size());
+			string_object.resize(string_size);
 		}
-		::memcpy(string_interface.get_data(), string_value.data(), std::min(string_interface.get_size(), string_value.size()));
+		std::memcpy(string_object.get_data(), string_value.data(), std::min(string_object.get_size(), string_size));
 	}
 	else if (t_type_id == type_id::of<container>())
 	{
-		auto& container_interface = *reinterpret_cast<container*>(t_object);
-		if (container_interface.include_size())
+		auto& container_object = *reinterpret_cast<container*>(t_object);
+		if (container_object.include_size())
 		{
-			container_interface.resize(m_state->parse_array_size());
+			container_object.resize(m_state->parse_array_size());
 		}
 
-		std::size_t const size = container_interface.get_size();
+		std::size_t const size = container_object.get_size();
 		for (std::size_t i = 0; i < size; ++i)
 		{
 			m_state->open_array_element_value(i);
-			container_interface.serialize_next_element(*this);
+			container_object.serialize_next_element(*this);
 			m_state->close_value();
 		}
 	}
 	else if (t_type_id == type_id::of<blob>())
 	{
-		auto& blob_interface = *reinterpret_cast<blob*>(t_object);
+		auto& blob_object = *reinterpret_cast<blob*>(t_object);
 
 		// Get the data as Base64-encoded string.
 		std::string const base64_data = m_state->parse_string<char>();
 		const_string_view base64_data_view = to_const_string_view(base64_data);
-		if (!base64_data_view.starts_with(detail_json_archives::base64_blob_prefix))
+		if (!base64_data_view.starts_with(detail_json_archives::base64_prefix))
 		{
 			throw runtime_error{ "km::serialization::json_input_archive failed to decode blob data; unknown format." };
 		}
-		base64_data_view = base64_data_view.substring(detail_json_archives::base64_blob_prefix.get_length());
+		base64_data_view = base64_data_view.substring(detail_json_archives::base64_prefix.get_length());
 
-		// Compute the decoded size.
+		// Handle the size.
 		std::size_t const decoded_length = base64_decoded_length(base64_data_view);
 		if (decoded_length == std::numeric_limits<std::size_t>::max())
 		{
-			throw runtime_error{ "km::serialization::json_input_archive failed to decode blob data; invalid base64 data." };
+			throw runtime_error{ "km::serialization::json_input_archive failed to decode blob data; cannot compute the length of the base64 data." };
 		}
-		if (blob_interface.include_size())
+		if (blob_object.get_size() != decoded_length)
 		{
-			blob_interface.resize(decoded_length);
+			blob_object.resize(decoded_length);
 		}
 
 		// Decode the data.
-		if (!from_base64(base64_data_view, { blob_interface.get_data(), blob_interface.get_size() }))
+		if (!from_base64(base64_data_view, { blob_object.get_data(), blob_object.get_size() }))
 		{
 			throw runtime_error{ "km::serialization::json_input_archive failed to decode blob data; invalid base64 data." };
+		}
+	}
+	else if (t_type_id == type_id::of<bit_set>())
+	{
+		auto& bit_set_object = *reinterpret_cast<bit_set*>(t_object);
+
+		// Get the data as bit string.
+		std::string bit_string_data = m_state->parse_string<char>();
+		const_string_view bit_string_data_view = to_const_string_view(bit_string_data);
+		if (!bit_string_data_view.starts_with(detail_json_archives::bit_string_prefix))
+		{
+			throw runtime_error{ "km::serialization::json_input_archive failed to parse bit set data; unknown format." };
+		}
+		bit_string_data_view = bit_string_data_view.substring(detail_json_archives::bit_string_prefix.get_length());
+
+		// Handle the size.
+		std::size_t const bit_string_length = bit_string_data_view.get_length();
+		if (bit_set_object.get_size() != bit_string_length)
+		{
+			bit_set_object.resize(bit_string_length);
+		}
+
+		// Parse the data.
+		for (std::size_t i = 0; i < bit_string_length; ++i)
+		{
+			char const bit = bit_string_data_view[i];
+			switch (bit)
+			{
+			case '0':
+				bit_set_object.set_next_bit(false);
+				break;
+
+			case '1':
+				bit_set_object.set_next_bit(true);
+				break;
+
+			default:
+				throw runtime_error{
+					format_string(
+						"km::serialization::json_input_archive failed to parse bit set data; found invalid character '%c' in bit string.",
+						int(bit)
+					)
+				};
+			}
 		}
 	}
 	else
