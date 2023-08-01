@@ -44,17 +44,21 @@ runtime_error duplicate_key();
 template<typename T>
 logic_error cannot_restore_const_object(char const* t_key = nullptr);
 
-//! @brief Construct a logic error object that asserts that the object of a given resizeable type cannot be resized.
+//! @brief Construct a logic error object that asserts that the object of a given type cannot be resized.
 //! @tparam T The resizeable type (e.g. a string or a container).
+//! @param t_new_size The new size.
+//! @param t_current_size The current size.
 //! @return A logic error object to throw.
 template<typename T>
-logic_error cannot_resize();
+logic_error cannot_resize(std::size_t t_new_size, std::size_t t_current_size);
 
 //! @brief Construct a logic error object that asserts that the specific instance of the given resizeable type cannot be resized.
 //! @tparam T The resizeable type (e.g. a string or a container).
+//! @param t_new_size The new size.
+//! @param t_current_size The current size.
 //! @return A logic error object to throw.
 template<typename T>
-logic_error instance_cannot_be_resized();
+logic_error instance_cannot_be_resized(std::size_t t_new_size, std::size_t t_current_size);
 
 //! @brief Construct a logic error object that asserts that the factory context for elements of a index-based container is missing.
 //! @tparam Container The index-based container type.

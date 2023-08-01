@@ -41,9 +41,9 @@ public:
 		return m_object.get_length();
 	}
 
-	virtual void resize(std::size_t /*t_new_size*/) override
+	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>();
+		throw error_helpers::cannot_resize<type>(t_new_size, m_object.get_length());
 	}
 
 	virtual char_type* get_data() override

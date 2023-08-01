@@ -46,7 +46,7 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>();
+		throw error_helpers::cannot_resize<type>(t_new_size, Size);
 	}
 
 	virtual bool get_next_bit() override
@@ -130,7 +130,7 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>();
+		throw error_helpers::cannot_resize<type>(t_new_size, Size);
 	}
 
 	virtual std::byte* get_data() noexcept override
@@ -199,19 +199,19 @@ public:
 	// container
 	virtual std::size_t get_size() const noexcept override
 	{
-		return m_container.size();
+		return Size;
 	}
 
-	virtual void resize(std::size_t /*t_new_size*/) override
+	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>();
+		throw error_helpers::cannot_resize<type>(t_new_size, Size);
 	}
 
 	virtual void serialize_next_element(archive& t_archive) override
 	{
 		if (m_it == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_container.size());
+			throw error_helpers::too_many_elements<type>(Size);
 		}
 
 		return t_archive(*(m_it++));

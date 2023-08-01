@@ -54,7 +54,7 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>();
+		throw error_helpers::cannot_resize<type>(t_new_size, m_container.size());
 	}
 
 	virtual void serialize_next_element(archive& t_archive) override
@@ -148,7 +148,7 @@ public:
 	{
 		if (!m_can_resize)
 		{
-			throw error_helpers::instance_cannot_be_resized<type>();
+			throw error_helpers::instance_cannot_be_resized<type>(t_new_size, m_size);
 		}
 
 		set_size(t_new_size);

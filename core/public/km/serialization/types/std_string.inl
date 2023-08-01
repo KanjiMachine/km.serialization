@@ -51,7 +51,7 @@ public:
 	{
 		if (!m_can_resize)
 		{
-			throw error_helpers::instance_cannot_be_resized<type>();
+			throw error_helpers::instance_cannot_be_resized<type>(t_new_size, m_object.length());
 		}
 
 		m_object.resize(t_new_size);

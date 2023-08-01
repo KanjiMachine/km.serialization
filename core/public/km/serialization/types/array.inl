@@ -48,9 +48,9 @@ public:
 		return Size;
 	}
 
-	virtual void resize(std::size_t /*t_new_size*/) override
+	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<bool[Size]>();
+		throw error_helpers::cannot_resize<bool[Size]>(t_new_size, Size);
 	}
 
 	virtual bool get_next_bit() override
@@ -97,9 +97,9 @@ public:
 		return Size;
 	}
 
-	virtual void resize(std::size_t /*t_new_size*/) override
+	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<bool const[Size]>();
+		throw error_helpers::cannot_resize<bool const[Size]>(t_new_size, Size);
 	}
 
 	virtual bool get_next_bit() override
@@ -172,9 +172,9 @@ public:
 		return Size;
 	}
 
-	virtual void resize(std::size_t /*t_new_size*/) override
+	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<T[Size]>();
+		throw error_helpers::cannot_resize<T[Size]>(t_new_size, Size);
 	}
 
 	virtual std::byte* get_data() const noexcept override
@@ -244,9 +244,9 @@ public:
 		return Size;
 	}
 
-	virtual void resize(std::size_t /*t_new_size*/) override
+	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<T[Size]>();
+		throw error_helpers::cannot_resize<T[Size]>(t_new_size, Size);
 	}
 
 	virtual void serialize_next_element(archive& t_archive) override

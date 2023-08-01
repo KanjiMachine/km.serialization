@@ -80,25 +80,29 @@ logic_error cannot_restore_const_object(char const* t_key)
 }
 
 template<typename T>
-logic_error cannot_resize()
+logic_error cannot_resize(std::size_t t_new_size, std::size_t t_current_size)
 {
 	const_string_view const type_name = type_id::of<T>().to_string();
 	return logic_error{
 		format_string(
-			"Object of type '" KM_FMT_STRING_VIEW "' cannot be resized.",
-			KM_FMTARG_STRING_VIEW(type_name)
+			"Object of type '" KM_FMT_STRING_VIEW "' cannot be resized (requested size: %zu, current size: %zu).",
+			KM_FMTARG_STRING_VIEW(type_name),
+			t_new_size,
+			t_current_size
 		)
 	};
 }
 
 template<typename T>
-logic_error instance_cannot_be_resized()
+logic_error instance_cannot_be_resized(std::size_t t_new_size, std::size_t t_current_size)
 {
 	const_string_view const type_name = type_id::of<T>().to_string();
 	return logic_error{
 		format_string(
-			"This instance of type '" KM_FMT_STRING_VIEW "' cannot be resized.",
-			KM_FMTARG_STRING_VIEW(type_name)
+			"There's a specific instance of resizable type '" KM_FMT_STRING_VIEW "' that cannot be resized (requested size: %zu, current size: %zu).",
+			KM_FMTARG_STRING_VIEW(type_name),
+			t_new_size,
+			t_current_size
 		)
 	};
 }
