@@ -39,7 +39,7 @@ public:
 	using const_iterator = typename type::const_iterator;
 
 public:
-	_bit_set_impl(type t_container, bool t_include_size) noexcept :
+	_bit_set_impl(type t_container, bool t_include_size = true) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_it_get{ t_container.cbegin() },
@@ -93,7 +93,7 @@ public:
 	using const_iterator = typename type::const_iterator;
 
 public:
-	_bit_set_impl(type t_container, bool t_include_size) noexcept :
+	_bit_set_impl(type t_container, bool t_include_size = true) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_it{ t_container.cbegin() }
@@ -166,7 +166,7 @@ public:
 	using type = span<T>;
 
 public:
-	_blob_impl(type t_container, bool t_include_size) noexcept :
+	_blob_impl(type t_container, bool t_include_size = true) noexcept :
 		blob{ blob_feature::include_size * t_include_size },
 		m_container{ t_container }
 	{
@@ -237,7 +237,7 @@ public:
 	using iterator = typename type::iterator;
 
 public:
-	explicit _container_impl(type t_container, bool t_include_size) noexcept :
+	explicit _container_impl(type t_container, bool t_include_size = true) noexcept :
 		container{ container_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_it{ t_container.begin() }
@@ -309,15 +309,15 @@ void serialize(archive& t_archive, span<T>& t_object)
 {
 	if constexpr (std::is_same_v<std::remove_const_t<T>, bool>)
 	{
-		t_archive(detail_km_span::_bit_set_impl{ t_object, true });
+		t_archive(detail_km_span::_bit_set_impl{ t_object });
 	}
 	else if constexpr (std::is_same_v<std::remove_const_t<T>, std::byte>)
 	{
-		t_archive(detail_km_span::_blob_impl{ t_object, true });
+		t_archive(detail_km_span::_blob_impl{ t_object });
 	}
 	else
 	{
-		t_archive(detail_km_span::_container_impl{ t_object, true });
+		t_archive(detail_km_span::_container_impl{ t_object });
 	}
 }
 

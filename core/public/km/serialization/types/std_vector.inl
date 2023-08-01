@@ -36,7 +36,7 @@ public:
 	using const_iterator = typename type::const_iterator;
 
 public:
-	_bit_set_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size) noexcept :
+	_bit_set_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size = true) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_can_resize{ t_include_size && t_archive.is_input() },
@@ -148,7 +148,7 @@ public:
 	using type = std::vector<std::byte, Allocator>;
 
 public:
-	_blob_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size) noexcept :
+	_blob_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size = true) noexcept :
 		blob{ blob_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_can_resize{ t_include_size && t_archive.is_input() }
@@ -245,7 +245,7 @@ public:
 	using iterator = typename type::iterator;
 
 public:
-	explicit _container_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size) :
+	explicit _container_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size = true) :
 		container{ container_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_can_resize{ t_include_size && t_archive.is_input() },
@@ -373,15 +373,15 @@ void serialize(archive& t_archive, std::vector<T, Allocator>& t_object)
 {
 	if constexpr (std::is_same_v<T, bool>)
 	{
-		t_archive(detail_std_vector::_bit_set_impl{ t_object, t_object.size(), t_archive, true });
+		t_archive(detail_std_vector::_bit_set_impl{ t_object, t_object.size(), t_archive });
 	}
 	else if constexpr (std::is_same_v<T, std::byte>)
 	{
-		t_archive(detail_std_vector::_blob_impl{ t_object, t_object.size(), t_archive, true });
+		t_archive(detail_std_vector::_blob_impl{ t_object, t_object.size(), t_archive });
 	}
 	else
 	{
-		t_archive(detail_std_vector::_container_impl{ t_object, t_object.size(), t_archive, true });
+		t_archive(detail_std_vector::_container_impl{ t_object, t_object.size(), t_archive });
 	}
 }
 

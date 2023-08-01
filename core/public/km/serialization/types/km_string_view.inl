@@ -29,7 +29,7 @@ public:
 	using char_type = typename base::char_type;
 
 public:
-	explicit _impl(type t_object, bool t_include_size) noexcept :
+	explicit _impl(type t_object, bool t_include_size = true) noexcept :
 		base{ string_feature::include_size * t_include_size },
 		m_object{ t_object }
 	{
@@ -94,7 +94,7 @@ private:
 template<typename T, typename Traits>
 void serialize(archive& t_archive, basic_string_view<T, Traits>& t_object)
 {
-	t_archive(detail_km_string_view::_impl{ t_object, true });
+	t_archive(detail_km_string_view::_impl{ t_object });
 }
 
 template<typename T, typename Traits>

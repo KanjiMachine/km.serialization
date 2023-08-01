@@ -28,14 +28,14 @@ namespace detail_std_set
 {
 
 template<typename T, typename Comparator, typename Allocator>
-class _save_impl : public container
+class _save_impl final : public container
 {
 public:
 	using type = std::set<T, Comparator, Allocator>;
 	using const_iterator = typename type::const_iterator;
 
 public:
-	explicit _save_impl(type const& t_container, bool t_include_size) noexcept :
+	explicit _save_impl(type const& t_container, bool t_include_size = true) noexcept :
 		container{ container_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_it{ t_container.cbegin() }
@@ -70,14 +70,14 @@ private:
 };
 
 template<typename T, typename Comparator, typename Allocator>
-class _restore_impl : public container
+class _restore_impl final : public container
 {
 public:
 	using type = std::set<T, Comparator, Allocator>;
 	using iterator = typename type::iterator;
 
 public:
-	explicit _restore_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size) :
+	explicit _restore_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size = true) :
 		container{ container_feature::include_size * t_include_size },
 		m_container{ t_container },
 		m_size{},
@@ -194,7 +194,7 @@ private:
 };
 
 template<typename T, typename Comparator, typename Allocator, bool IsConst>
-class _no_size_impl
+class _no_size_impl final
 {
 	using _type = std::set<T, Comparator, Allocator>;
 
@@ -240,13 +240,13 @@ private:
 template<typename T, typename Comparator, typename Allocator>
 void save(archive& t_archive, std::set<T, Comparator, Allocator> const& t_object)
 {
-	t_archive(detail_std_set::_save_impl{ t_object, true });
+	t_archive(detail_std_set::_save_impl{ t_object });
 }
 
 template<typename T, typename Comparator, typename Allocator>
 void restore(archive& t_archive, std::set<T, Comparator, Allocator>& t_object)
 {
-	t_archive(detail_std_set::_restore_impl{ t_object, t_object.size(), t_archive, true });
+	t_archive(detail_std_set::_restore_impl{ t_object, t_object.size(), t_archive });
 }
 
 template<typename T, typename Comparator, typename Allocator>

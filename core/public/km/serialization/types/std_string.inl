@@ -29,7 +29,7 @@ public:
 	using char_type = typename base::char_type;
 
 public:
-	explicit _impl(type& t_object, std::size_t t_length, archive& t_archive, bool t_include_size) noexcept :
+	explicit _impl(type& t_object, std::size_t t_length, archive& t_archive, bool t_include_size = true) noexcept :
 		base{ string_feature::include_size * t_include_size },
 		m_object{ t_object },
 		m_can_resize{ t_include_size && t_archive.is_input() }
@@ -112,7 +112,7 @@ private:
 template<typename T, typename Traits, typename Allocator>
 void serialize(archive& t_archive, std::basic_string<T, Traits, Allocator>& t_object)
 {
-	t_archive(detail_std_string::_impl{ t_object, t_object.length(), t_archive, true });
+	t_archive(detail_std_string::_impl{ t_object, t_object.length(), t_archive });
 }
 
 template<typename T, typename Traits, typename Allocator>

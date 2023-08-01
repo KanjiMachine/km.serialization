@@ -95,6 +95,8 @@ set(
 	"types/km_uuid.h"
 	"types/std_array.h"
 	"types/std_array.inl"
+	"types/std_bitset.h"
+	"types/std_bitset.inl"
 	"types/std_map.h"
 	"types/std_map.inl"
 	"types/std_set.h"

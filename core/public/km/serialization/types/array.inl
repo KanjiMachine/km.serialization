@@ -25,16 +25,16 @@ namespace detail_array
 
 //! @brief Serialization of C-style array as bit set (bool only).
 template<typename T, std::size_t Size>
-class _bit_set_impl : public bit_set
+class _bit_set_impl final : public bit_set
 {
 	static_assert(traits::static_error_v<T>, "_bit_set_impl must be used only with bool (const).");
 };
 
 template<std::size_t Size>
-class _bit_set_impl<bool, Size> : public bit_set
+class _bit_set_impl<bool, Size> final : public bit_set
 {
 public:
-	explicit _bit_set_impl(bool* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size) noexcept :
+	explicit _bit_set_impl(bool* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size = true) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
 		m_data_get{ t_container },
 		m_data_set{ t_container },
@@ -81,10 +81,10 @@ private:
 };
 
 template<std::size_t Size>
-class _bit_set_impl<bool const, Size> : public bit_set
+class _bit_set_impl<bool const, Size> final : public bit_set
 {
 public:
-	explicit _bit_set_impl(bool const* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size) noexcept :
+	explicit _bit_set_impl(bool const* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size = true) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
 		m_data{ t_container },
 		m_end{ t_container + Size }
@@ -125,7 +125,7 @@ private:
 };
 
 template<typename T, std::size_t Size>
-class _no_size_bit_set_impl
+class _no_size_bit_set_impl final
 {
 	static_assert(std::is_same_v<std::remove_const_t<T>, bool>, "_no_size_bit_set_impl must be used only with bool.");
 
@@ -155,12 +155,12 @@ private:
 
 //! @brief Serialization of C-style array as blob (std::byte only).
 template<typename T, std::size_t Size>
-class _blob_impl : public blob
+class _blob_impl final : public blob
 {
 	static_assert(std::is_same_v<std::remove_const_t<T>, bool>, "_blob_impl must be used only with std::byte.");
 
 public:
-	explicit _blob_impl(T* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size) noexcept :
+	explicit _blob_impl(T* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size = true) noexcept :
 		blob{ blob_feature::include_size * t_include_size },
 		m_data{ t_container }
 	{
@@ -200,7 +200,7 @@ private:
 };
 
 template<typename T, std::size_t Size>
-class _no_size_blob_impl
+class _no_size_blob_impl final
 {
 public:
 	explicit _no_size_blob_impl(T(&t_container)[Size]) noexcept :
@@ -228,10 +228,10 @@ private:
 
 //! @brief Serialization of C-style array as generic container.
 template<typename T, std::size_t Size>
-class _container_impl : public container
+class _container_impl final : public container
 {
 public:
-	explicit _container_impl(T* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size) noexcept :
+	explicit _container_impl(T* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size = true) noexcept :
 		container{ container_feature::include_size * t_include_size },
 		m_data{ t_container },
 		m_end{ t_container + Size }
@@ -266,7 +266,7 @@ private:
 };
 
 template<typename T, std::size_t Size>
-class _no_size_container_impl
+class _no_size_container_impl final
 {
 public:
 	explicit _no_size_container_impl(T(&t_container)[Size]) noexcept :
@@ -299,15 +299,15 @@ void serialize(archive& t_archive, T (&t_object)[Size])
 {
 	if constexpr (std::is_same_v<T, bool>)
 	{
-		t_archive(detail_array::_bit_set_impl{ t_object, std::integral_constant<std::size_t, Size>{}, true });
+		t_archive(detail_array::_bit_set_impl{ t_object, std::integral_constant<std::size_t, Size>{} });
 	}
 	else if constexpr (std::is_same_v<T, std::byte>)
 	{
-		t_archive(detail_array::_blob_impl{ t_object, std::integral_constant<std::size_t, Size>{}, true });
+		t_archive(detail_array::_blob_impl{ t_object, std::integral_constant<std::size_t, Size>{} });
 	}
 	else
 	{
-		t_archive(detail_array::_container_impl{ t_object, std::integral_constant<std::size_t, Size>{}, true });
+		t_archive(detail_array::_container_impl{ t_object, std::integral_constant<std::size_t, Size>{} });
 	}
 }
 

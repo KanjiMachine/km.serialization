@@ -54,7 +54,7 @@ namespace detail_enum
 {
 
 template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
-class _enumerator_provider : public enumerator_provider
+class _enumerator_provider final : public enumerator_provider
 {
 public:
 	struct info
