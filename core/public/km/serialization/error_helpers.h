@@ -60,6 +60,18 @@ logic_error cannot_resize(std::size_t t_new_size, std::size_t t_current_size);
 template<typename T>
 logic_error instance_cannot_be_resized(std::size_t t_new_size, std::size_t t_current_size);
 
+//! @brief Construct a logic error object that asserts that the factory context for a type is missing.
+//! @tparam T The object type.
+//! @return A logic error object to throw.
+template<typename T>
+logic_error missing_factory_context();
+
+//! @brief Construct a logic error object that asserts that the factory context for a type is invalid.
+//! @tparam T The object type.
+//! @return A logic error object to throw.
+template<typename T>
+logic_error invalid_factory_context();
+
 //! @brief Construct a logic error object that asserts that the factory context for elements of a index-based container is missing.
 //! @tparam Container The index-based container type.
 //! @tparam Element The element type.

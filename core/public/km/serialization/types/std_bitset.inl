@@ -52,7 +52,7 @@ public:
 			throw error_helpers::too_many_elements<type>(Size);
 		}
 
-		return m_container.test(m_index_get++);
+		return m_container[m_index_get++];
 	}
 
 	virtual void set_next_bit(bool t_value) override
@@ -62,7 +62,7 @@ public:
 			throw error_helpers::too_many_elements<type>(Size);
 		}
 
-		m_container.set(m_index_set++, t_value);
+		m_container[m_index_set++] = t_value;
 	}
 	// ~bit_set
 

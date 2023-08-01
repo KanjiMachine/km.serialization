@@ -107,6 +107,30 @@ logic_error instance_cannot_be_resized(std::size_t t_new_size, std::size_t t_cur
 	};
 }
 
+template<typename T>
+logic_error missing_factory_context()
+{
+	const_string_view const type_name = type_id::of<T>().to_string();
+	return logic_error{
+		format_string(
+			"Missing factory context for type '" KM_FMT_STRING_VIEW "'."
+			KM_FMTARG_STRING_VIEW(type_name)
+		)
+	};
+}
+
+template<typename T>
+logic_error invalid_factory_context()
+{
+	const_string_view const type_name = type_id::of<T>().to_string();
+	return logic_error{
+		format_string(
+			"Invalid factory context for type '" KM_FMT_STRING_VIEW "'."
+			KM_FMTARG_STRING_VIEW(type_name)
+		)
+	};
+}
+
 template<typename Container, typename Element>
 logic_error missing_container_element_factory_context()
 {
