@@ -285,3 +285,6 @@ KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_st
 
 template<typename T, typename Hash, typename KeyEqual, typename Allocator>
 KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_unordered_set::_restore_impl<T, Hash, KeyEqual, Allocator>), (km::serialization::container))
+
+template<typename T, typename Hash, typename KeyEqual, typename Allocator, bool IsConst>
+KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_std_unordered_set::_no_size_impl<T, Hash, KeyEqual, Allocator, IsConst>))

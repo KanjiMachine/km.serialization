@@ -356,3 +356,12 @@ KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_km
 
 template<typename T>
 KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_km_span::_container_impl<T>), (km::serialization::container))
+
+template<typename T>
+KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_km_span::_no_size_bit_set_impl<T>))
+
+template<typename T>
+KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_km_span::_no_size_blob_impl<T>))
+
+template<typename T>
+KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_km_span::_no_size_container_impl<T>))

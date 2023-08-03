@@ -441,3 +441,12 @@ KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_st
 
 template<typename T, typename Allocator>
 KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_vector::_container_impl<T, Allocator>), (km::serialization::container))
+
+template<typename Allocator, bool IsConst>
+KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_std_vector::_no_size_bit_set_impl<Allocator, IsConst>))
+
+template<typename Allocator, bool IsConst>
+KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_std_vector::_no_size_blob_impl<Allocator, IsConst>))
+
+template<typename T, typename Allocator, bool IsConst>
+KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_std_vector::_no_size_container_impl<T, Allocator, IsConst>))

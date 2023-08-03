@@ -120,42 +120,57 @@ void archive::process_object(T& t_object)
 {
 	static_assert(!std::is_const_v<T> && !std::is_reference_v<T>, "archive::operator() must strip reference and constness from the type.");
 
-	using object_process_type = traits::archive_process_type_t<std::remove_volatile_t<T>>;
-	if (!process(&static_cast<object_process_type&>(t_object), type_id::of<object_process_type>()))
+	using object_process_type = traits::archive_process_type_t<traits::pure_type_t<T>>;
+	if constexpr (!std::is_void_v<object_process_type>)
 	{
-		// The archive didn't process the object. Invoke its serialize function.
-		if constexpr (traits::has_member_serialize_v<T>)
+		// Let the archive attempt to process the object first.
+		if (process(&static_cast<object_process_type&>(t_object), type_id::of<object_process_type>()))
 		{
-			t_object.serialize(*this);
+			return;
 		}
-		else if constexpr (traits::has_non_member_serialize_v<T>)
+		// The archive didn't process the object.
+	}
+
+	// Invoke the type's serialization function.
+	if constexpr (traits::has_member_serialize_v<T>)
+	{
+		t_object.serialize(*this);
+	}
+	else if constexpr (traits::has_non_member_serialize_v<T>)
+	{
+		serialize(*this, t_object);
+	}
+	else
+	{
+		// Use save/restore functions pair.
+		if (is_input())
 		{
-			serialize(*this, t_object);
-		}
-		else
-		{
-			// Use save/restore functions pair.
-			if (is_input())
+			if constexpr (traits::has_member_restore_v<T>)
 			{
-				if constexpr (traits::has_member_restore_v<T>)
-				{
-					t_object.restore(*this);
-				}
-				else if constexpr (traits::has_non_member_restore_v<T>)
-				{
-					restore(*this, t_object);
-				}
+				t_object.restore(*this);
+			}
+			else if constexpr (traits::has_non_member_restore_v<T>)
+			{
+				restore(*this, t_object);
 			}
 			else
 			{
-				if constexpr (traits::has_member_save_v<T>)
-				{
-					static_cast<T const&>(t_object).save(*this);
-				}
-				else if constexpr (traits::has_non_member_save_v<T>)
-				{
-					save(*this, static_cast<T const&>(t_object));
-				}
+				static_assert(traits::static_error_v<T>, "Type T should have either a serialize() or a restore() function.");
+			}
+		}
+		else
+		{
+			if constexpr (traits::has_member_save_v<T>)
+			{
+				static_cast<T const&>(t_object).save(*this);
+			}
+			else if constexpr (traits::has_non_member_save_v<T>)
+			{
+				save(*this, static_cast<T const&>(t_object));
+			}
+			else
+			{
+				static_assert(traits::static_error_v<T>, "Type T should have either a serialize() or a save() function.");
 			}
 		}
 	}

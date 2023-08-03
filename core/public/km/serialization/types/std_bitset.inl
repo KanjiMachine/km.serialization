@@ -136,3 +136,6 @@ auto without_size(std::bitset<Size>&& t_object) noexcept
 
 template<std::size_t Size>
 KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_bitset::_impl<Size>), (km::serialization::bit_set))
+
+template<std::size_t Size, bool IsConst>
+KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_std_bitset::_no_size_impl<Size, IsConst>))

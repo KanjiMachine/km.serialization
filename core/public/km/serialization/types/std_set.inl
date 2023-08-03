@@ -278,3 +278,6 @@ KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_st
 
 template<typename T, typename Comparator, typename Allocator>
 KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_set::_restore_impl<T, Comparator, Allocator>), (km::serialization::container))
+
+template<typename T, typename Comparator, typename Allocator, bool IsConst>
+KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_std_set::_no_size_impl<T, Comparator, Allocator, IsConst>))

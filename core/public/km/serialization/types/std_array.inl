@@ -330,3 +330,12 @@ KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_st
 
 template<typename T, std::size_t Size>
 KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_array::_container_impl<T, Size>), (km::serialization::container))
+
+template<std::size_t Size, bool IsConst>
+KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_std_array::_no_size_bit_set_impl<Size, IsConst>))
+
+template<std::size_t Size, bool IsConst>
+KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_std_array::_no_size_blob_impl<Size, IsConst>))
+
+template<typename T, std::size_t Size, bool IsConst>
+KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_std_array::_no_size_container_impl<T, Size, IsConst>))

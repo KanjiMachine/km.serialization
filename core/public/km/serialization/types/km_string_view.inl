@@ -109,3 +109,6 @@ auto without_size(basic_string_view<T, Traits> t_object) noexcept
 
 template<typename T, typename Traits>
 KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_km_string_view::_impl<T, Traits>), (km::serialization::basic_string<std::remove_const_t<T>, Traits>))
+
+template<typename T, typename Traits>
+KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_km_string_view::_no_size_impl<T, Traits>))

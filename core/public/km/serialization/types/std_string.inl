@@ -139,3 +139,6 @@ auto without_size(std::basic_string<T, Traits, Allocator>&& t_object, std::size_
 
 template<typename T, typename Traits, typename Allocator>
 KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_string::_impl<T, Traits, Allocator>), (km::serialization::basic_string<T, Traits>))
+
+template<typename T, typename Traits, typename Allocator, bool IsConst>
+KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_std_string::_no_size_impl<T, Traits, Allocator, IsConst>))
