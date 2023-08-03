@@ -229,6 +229,9 @@ struct _stack_entry
 
 struct json_input_archive::state
 {
+	//! @brief The JSON archive owning this state.
+	json_input_archive& owner;
+
 	//! @brief Allocator instance for all the RapidJSON objects.
 	rapidjson::CrtAllocator allocator;
 
@@ -253,7 +256,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsInt64())
 		{
-			throw runtime_error{ "km::serialization::json_input_archive expected a Number, but it found something else." };
+			throw runtime_error{ owner, "km::serialization::json_input_archive expected a Number, but it found something else." };
 		}
 
 		return scope.value.GetInt64();
@@ -266,7 +269,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsUint64())
 		{
-			throw runtime_error{ "km::serialization::json_input_archive expected a Number, but it found something else." };
+			throw runtime_error{ owner, "km::serialization::json_input_archive expected a Number, but it found something else." };
 		}
 
 		return scope.value.GetUint64();
@@ -279,7 +282,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsDouble())
 		{
-			throw runtime_error{ "km::serialization::json_input_archive expected a Number, but it found something else." };
+			throw runtime_error{ owner, "km::serialization::json_input_archive expected a Number, but it found something else." };
 		}
 
 		return scope.value.GetDouble();
@@ -292,7 +295,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsBool())
 		{
-			throw runtime_error{ "km::serialization::json_input_archive expected a Boolean, but it found something else." };
+			throw runtime_error{ owner, "km::serialization::json_input_archive expected a Boolean, but it found something else." };
 		}
 
 		return scope.value.GetBool();
@@ -307,7 +310,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsString())
 		{
-			throw runtime_error{ "km::serialization::json_input_archive expected a String, but it found something else." };
+			throw runtime_error{ owner, "km::serialization::json_input_archive expected a String, but it found something else." };
 		}
 
 		if constexpr (std::is_same_v<T, char>)
@@ -325,7 +328,7 @@ struct json_input_archive::state
 			}
 			catch (std::range_error const&)
 			{
-				throw runtime_error{ "km::serialization::json_input_archive failed conversion of string from UTF-8." };
+				throw runtime_error{ owner, "km::serialization::json_input_archive failed conversion of string from UTF-8." };
 			}
 		}
 	}
@@ -337,7 +340,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsArray())
 		{
-			throw runtime_error{ "km::serialization::json_input_archive expected an Array, but it found something else." };
+			throw runtime_error{ owner, "km::serialization::json_input_archive expected an Array, but it found something else." };
 		}
 
 		return scope.value.Size();
@@ -350,7 +353,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsObject())
 		{
-			throw runtime_error{ format_string("km::serialization::json_input_archive couldn't find member '%s' in the current scope because it's not an object.", t_key) };
+			throw runtime_error{ owner, "km::serialization::json_input_archive couldn't find member '%s' in the current scope because it's not an object.", t_key };
 		}
 
 		// If data is parsed in the same order as how it's stored in the JSON, then member iteration can be achieved in O(n) instead of O(n^2).
@@ -359,7 +362,7 @@ struct json_input_archive::state
 			scope.next_object_member = scope.value.FindMember(t_key);
 			if (scope.next_object_member == scope.value.MemberEnd())
 			{
-				throw runtime_error{ format_string("km::serialization::json_input_archive couldn't find member '%s' in current scope because it doesn't contain such key.", t_key) };
+				throw runtime_error{ owner, "km::serialization::json_input_archive couldn't find member '%s' in current scope because it doesn't contain such key.", t_key };
 			}
 		}
 
@@ -377,12 +380,12 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsArray())
 		{
-			throw runtime_error{ "km::serialization::json_input_archive cannot access element of Array because the current value is not an Array." };
+			throw runtime_error{ owner, "km::serialization::json_input_archive cannot access element of Array because the current value is not an Array." };
 		}
 
 		if (scope.value.Size() <= t_index)
 		{
-			throw logic_error{ "km::serialization::json_input_archive cannot access element of Array because the index is out of bounds." };
+			throw logic_error{ owner, "km::serialization::json_input_archive cannot access element of Array because the index is out of bounds." };
 		}
 
 		stack.push_back(scope.value.Begin()[t_index]);
@@ -400,12 +403,12 @@ json_input_archive::json_input_archive(stream& t_input_stream) :
 	archive{ archive_capability::input },
 	m_state{}
 {
-	std::unique_ptr<struct state> state{ new (struct state){} };
+	std::unique_ptr<struct state> state{ new (struct state){ *this } };
 
 	// The stream must be an input stream.
 	if (!t_input_stream.is_input())
 	{
-		throw logic_error{ "km::serialization::json_input_archive requires an input stream." };
+		throw logic_error{ *this, "km::serialization::json_input_archive requires an input stream." };
 	}
 
 	// We need to feed the entire JSON string to the parser.
@@ -426,56 +429,54 @@ json_input_archive::json_input_archive(stream& t_input_stream) :
 	m_state = std::move(state);
 }
 
-json_input_archive::json_input_archive(json_input_archive&&) noexcept = default;
-
 json_input_archive::~json_input_archive() = default;
 
 bool json_input_archive::process(void* t_object, type_id t_type_id)
 {
-	if ((m_state == nullptr) || m_state->stack.empty())
+	if (m_state->stack.empty())
 	{
-		throw logic_error{ "km::serialization::json_input_archive internal state is corrupted." };
+		throw logic_error{ *this, "km::serialization::json_input_archive internal state is corrupted." };
 	}
 
 	if (t_type_id == type_id::of<signed int>())
 	{
-		*reinterpret_cast<signed int*>(t_object) = narrow_cast<signed int>(m_state->parse_signed_integer_number());
+		*reinterpret_cast<signed int*>(t_object) = narrow_cast<signed int>(m_state->parse_signed_integer_number(), *this);
 	}
 	else if (t_type_id == type_id::of<signed char>())
 	{
-		*reinterpret_cast<signed char*>(t_object) = narrow_cast<signed char>(m_state->parse_signed_integer_number());
+		*reinterpret_cast<signed char*>(t_object) = narrow_cast<signed char>(m_state->parse_signed_integer_number(), *this);
 	}
 	else if (t_type_id == type_id::of<signed short int>())
 	{
-		*reinterpret_cast<signed short int*>(t_object) = narrow_cast<signed short int>(m_state->parse_signed_integer_number());
+		*reinterpret_cast<signed short int*>(t_object) = narrow_cast<signed short int>(m_state->parse_signed_integer_number(), *this);
 	}
 	else if (t_type_id == type_id::of<signed long int>())
 	{
-		*reinterpret_cast<signed long int*>(t_object) = narrow_cast<signed long int>(m_state->parse_signed_integer_number());
+		*reinterpret_cast<signed long int*>(t_object) = narrow_cast<signed long int>(m_state->parse_signed_integer_number(), *this);
 	}
 	else if (t_type_id == type_id::of<signed long long int>())
 	{
-		*reinterpret_cast<signed long long int*>(t_object) = narrow_cast<signed long long int>(m_state->parse_signed_integer_number());
+		*reinterpret_cast<signed long long int*>(t_object) = narrow_cast<signed long long int>(m_state->parse_signed_integer_number(), *this);
 	}
 	else if (t_type_id == type_id::of<unsigned int>())
 	{
-		*reinterpret_cast<unsigned int*>(t_object) = narrow_cast<unsigned int>(m_state->parse_unsigned_integer_number());
+		*reinterpret_cast<unsigned int*>(t_object) = narrow_cast<unsigned int>(m_state->parse_unsigned_integer_number(), *this);
 	}
 	else if (t_type_id == type_id::of<unsigned char>())
 	{
-		*reinterpret_cast<unsigned char*>(t_object) = narrow_cast<unsigned char>(m_state->parse_unsigned_integer_number());
+		*reinterpret_cast<unsigned char*>(t_object) = narrow_cast<unsigned char>(m_state->parse_unsigned_integer_number(), *this);
 	}
 	else if (t_type_id == type_id::of<unsigned short int>())
 	{
-		*reinterpret_cast<unsigned short int*>(t_object) = narrow_cast<unsigned short int>(m_state->parse_unsigned_integer_number());
+		*reinterpret_cast<unsigned short int*>(t_object) = narrow_cast<unsigned short int>(m_state->parse_unsigned_integer_number(), *this);
 	}
 	else if (t_type_id == type_id::of<unsigned long int>())
 	{
-		*reinterpret_cast<unsigned long int*>(t_object) = narrow_cast<unsigned long int>(m_state->parse_unsigned_integer_number());
+		*reinterpret_cast<unsigned long int*>(t_object) = narrow_cast<unsigned long int>(m_state->parse_unsigned_integer_number(), *this);
 	}
 	else if (t_type_id == type_id::of<unsigned long long int>())
 	{
-		*reinterpret_cast<unsigned long long int*>(t_object) = narrow_cast<unsigned long long int>(m_state->parse_unsigned_integer_number());
+		*reinterpret_cast<unsigned long long int*>(t_object) = narrow_cast<unsigned long long int>(m_state->parse_unsigned_integer_number(), *this);
 	}
 	else if (t_type_id == type_id::of<float>())
 	{
@@ -499,7 +500,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		std::string const string_value = m_state->parse_string<char>();
 		if (string_value.size() != 1)
 		{
-			throw runtime_error{ "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
+			throw runtime_error{ *this, "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
 		}
 
 		*reinterpret_cast<char*>(t_object) = string_value[0];
@@ -509,7 +510,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		std::wstring const string_value = m_state->parse_string<wchar_t>();
 		if (string_value.size() != 1)
 		{
-			throw runtime_error{ "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
+			throw runtime_error{ *this, "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
 		}
 
 		*reinterpret_cast<wchar_t*>(t_object) = string_value[0];
@@ -520,7 +521,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		std::u8string const string_value = m_state->parse_string<char8_t>();
 		if (string_value.size() != 1)
 		{
-			throw runtime_error{ "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
+			throw runtime_error{ *this, "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
 		}
 
 		*reinterpret_cast<char8_t*>(t_object) = string_value[0];
@@ -531,7 +532,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		std::u16string const string_value = m_state->parse_string<char16_t>();
 		if (string_value.size() != 1)
 		{
-			throw runtime_error{ "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
+			throw runtime_error{ *this, "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
 		}
 
 		*reinterpret_cast<char16_t*>(t_object) = string_value[0];
@@ -541,14 +542,14 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		std::u32string const string_value = m_state->parse_string<char32_t>();
 		if (string_value.size() != 1)
 		{
-			throw runtime_error{ "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
+			throw runtime_error{ *this, "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
 		}
 
 		*reinterpret_cast<char32_t*>(t_object) = string_value[0];
 	}
 	else if (t_type_id == type_id::of<std::byte>())
 	{
-		*reinterpret_cast<std::byte*>(t_object) = static_cast<std::byte>(narrow_cast<unsigned char>(m_state->parse_unsigned_integer_number()));
+		*reinterpret_cast<std::byte*>(t_object) = static_cast<std::byte>(narrow_cast<unsigned char>(m_state->parse_unsigned_integer_number(), *this));
 	}
 	else if (t_type_id == type_id::of<string>())
 	{
@@ -616,8 +617,10 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		}
 
 		std::size_t const size = container_object.get_size();
+		detail_json_archives::container_element_frame current_element_frame{ *this };
 		for (std::size_t i = 0; i < size; ++i)
 		{
+			current_element_frame.set_index(i);
 			m_state->open_array_element_value(i);
 			container_object.serialize_next_element(*this);
 			m_state->close_value();
@@ -632,7 +635,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		const_string_view base64_data_view = to_const_string_view(base64_data);
 		if (!base64_data_view.starts_with(detail_json_archives::base64_prefix))
 		{
-			throw runtime_error{ "km::serialization::json_input_archive failed to decode blob data; unknown format." };
+			throw runtime_error{ *this, "km::serialization::json_input_archive failed to decode blob data; unknown format." };
 		}
 		base64_data_view = base64_data_view.substring(detail_json_archives::base64_prefix.get_length());
 
@@ -640,7 +643,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		std::size_t const decoded_length = base64_decoded_length(base64_data_view);
 		if (decoded_length == std::numeric_limits<std::size_t>::max())
 		{
-			throw runtime_error{ "km::serialization::json_input_archive failed to decode blob data; cannot compute the length of the base64 data." };
+			throw runtime_error{ *this, "km::serialization::json_input_archive failed to decode blob data; cannot compute the length of the base64 data." };
 		}
 		if (blob_object.get_size() != decoded_length)
 		{
@@ -650,7 +653,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		// Decode the data.
 		if (!from_base64(base64_data_view, { blob_object.get_data(), blob_object.get_size() }))
 		{
-			throw runtime_error{ "km::serialization::json_input_archive failed to decode blob data; invalid base64 data." };
+			throw runtime_error{ *this, "km::serialization::json_input_archive failed to decode blob data; invalid base64 data." };
 		}
 	}
 	else if (t_type_id == type_id::of<bit_set>())
@@ -662,7 +665,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		const_string_view bit_string_data_view = to_const_string_view(bit_string_data);
 		if (!bit_string_data_view.starts_with(detail_json_archives::bit_string_prefix))
 		{
-			throw runtime_error{ "km::serialization::json_input_archive failed to parse bit set data; unknown format." };
+			throw runtime_error{ *this, "km::serialization::json_input_archive failed to parse bit set data; unknown format." };
 		}
 		bit_string_data_view = bit_string_data_view.substring(detail_json_archives::bit_string_prefix.get_length());
 
@@ -689,10 +692,9 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 
 			default:
 				throw runtime_error{
-					format_string(
-						"km::serialization::json_input_archive failed to parse bit set data; found invalid character '%c' in bit string.",
-						int(bit)
-					)
+					*this,
+					"km::serialization::json_input_archive failed to parse bit set data; found invalid character '%c' in bit string.",
+					int(bit)
 				};
 			}
 		}
@@ -728,7 +730,7 @@ void json_input_archive::enter_section(char const* t_name)
 {
 	if ((m_state == nullptr) || m_state->stack.empty())
 	{
-		throw logic_error{ "km::serialization::json_input_archive internal state is corrupted." };
+		throw logic_error{ *this, "km::serialization::json_input_archive internal state is corrupted." };
 	}
 
 	m_state->open_object_member_value(t_name);
@@ -738,7 +740,7 @@ void json_input_archive::exit_section()
 {
 	if ((m_state == nullptr) || m_state->stack.empty())
 	{
-		throw logic_error{ "km::serialization::json_input_archive internal state is corrupted." };
+		throw logic_error{ *this, "km::serialization::json_input_archive internal state is corrupted." };
 	}
 
 	m_state->close_value();

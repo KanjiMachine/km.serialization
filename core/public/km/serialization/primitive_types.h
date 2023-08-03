@@ -24,7 +24,7 @@ class archive;
 //! This macro must be used only in the global namespace.
 //! @param T_TYPE The type to define as primitive serializable; incomplete types are allowed.
 #define KM_SERIALIZATION_PRIMITIVE_TYPE(T_TYPE) \
-	namespace km::serialization { inline void serialize(archive&, T_TYPE&) { throw logic_error{ "Primitive type '" #T_TYPE "' is not handled by the archive." }; } }
+	namespace km::serialization { inline void serialize(archive& t_archive, T_TYPE&) { throw logic_error{ t_archive, "Primitive type '" #T_TYPE "' is not handled by the archive." }; } }
 
 KM_SERIALIZATION_PRIMITIVE_TYPE(signed int)
 KM_SERIALIZATION_PRIMITIVE_TYPE(signed char)

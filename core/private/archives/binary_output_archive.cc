@@ -9,9 +9,6 @@
 // C++
 #include <cstddef>
 
-// km.common
-#include <km/format_string.h>
-
 #include "error.h"
 #include "interfaces/blob.h"
 #include "interfaces/string.h"
@@ -23,18 +20,17 @@ namespace km::serialization
 namespace detail_binary_output_archive
 {
 
-static void write(stream& t_stream, km::span<std::byte const> t_data)
+static void write(binary_output_archive& t_archive, stream& t_stream, km::span<std::byte const> t_data)
 {
 	std::size_t const data_size = t_data.get_size();
 	std::size_t const data_written = t_stream.write(t_data);
 	if (data_written < data_size)
 	{
 		throw runtime_error{
-			format_string(
-				"km::serialization::binary_output_archive attempted to write %zu bytes of data, but managed to write only %zu.",
-				data_size,
-				data_written
-			)
+			t_archive,
+			"km::serialization::binary_output_archive attempted to write %zu bytes of data, but managed to write only %zu.",
+			data_size,
+			data_written
 		};
 	}
 }
@@ -43,18 +39,12 @@ static void write(stream& t_stream, km::span<std::byte const> t_data)
 
 binary_output_archive::binary_output_archive(stream& t_output_stream) :
 	archive{ archive_capability::output | archive_capability::stream | archive_capability::raw },
-	m_output_stream{ &t_output_stream }
+	m_output_stream{ t_output_stream }
 {
-	if (!t_output_stream.is_output())
+	if (!m_output_stream.is_output())
 	{
-		throw logic_error{ "km::serialization::binary_output_archive requires an output stream." };
+		throw logic_error{ *this, "km::serialization::binary_output_archive requires an output stream." };
 	}
-}
-
-binary_output_archive::binary_output_archive(binary_output_archive&& t_other) noexcept :
-	archive{ archive_capability::output | archive_capability::stream | archive_capability::raw },
-	m_output_stream{ std::exchange(t_other.m_output_stream, nullptr) }
-{
 }
 
 binary_output_archive::~binary_output_archive()
@@ -63,11 +53,6 @@ binary_output_archive::~binary_output_archive()
 
 bool binary_output_archive::process(void* t_object, type_id t_type_id)
 {
-	if (m_output_stream == nullptr)
-	{
-		throw logic_error{ "km::serialization::binary_output_archive internal state is corrupted." };
-	}
-
 	std::byte const* data = reinterpret_cast<std::byte const*>(t_object);
 	std::size_t data_size = 0;
 
@@ -161,7 +146,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 		if (string_object.include_size())
 		{
 			// Write string length.
-			detail_binary_output_archive::write(*m_output_stream, { reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
+			detail_binary_output_archive::write(*this, m_output_stream, { reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
 		}
 
 		data = reinterpret_cast<std::byte const*>(string_object.get_const_data());
@@ -175,7 +160,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 		if (string_object.include_size())
 		{
 			// Write string length.
-			detail_binary_output_archive::write(*m_output_stream, { reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
+			detail_binary_output_archive::write(*this, m_output_stream, { reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
 		}
 
 		data = reinterpret_cast<std::byte const*>(string_object.get_const_data());
@@ -190,7 +175,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 		if (string_object.include_size())
 		{
 			// Write string length.
-			detail_binary_output_archive::write(*m_output_stream, { reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
+			detail_binary_output_archive::write(*this, m_output_stream, { reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
 		}
 
 		data = reinterpret_cast<std::byte const*>(string_object.get_const_data());
@@ -205,7 +190,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 		if (string_object.include_size())
 		{
 			// Write string length.
-			detail_binary_output_archive::write(*m_output_stream, { reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
+			detail_binary_output_archive::write(*this, m_output_stream, { reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
 		}
 
 		data = reinterpret_cast<std::byte const*>(string_object.get_const_data());
@@ -219,7 +204,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 		if (string_object.include_size())
 		{
 			// Write string length.
-			detail_binary_output_archive::write(*m_output_stream, { reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
+			detail_binary_output_archive::write(*this, m_output_stream, { reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
 		}
 
 		data = reinterpret_cast<std::byte const*>(string_object.get_const_data());
@@ -233,7 +218,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 		if (blob_object.include_size())
 		{
 			// Write blob length.
-			detail_binary_output_archive::write(*m_output_stream, { reinterpret_cast<std::byte const*>(&blob_size), sizeof(std::size_t) });
+			detail_binary_output_archive::write(*this, m_output_stream, { reinterpret_cast<std::byte const*>(&blob_size), sizeof(std::size_t) });
 		}
 
 		data = blob_object.get_const_data();
@@ -245,7 +230,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 		return false;
 	}
 
-	detail_binary_output_archive::write(*m_output_stream, { data, data_size });
+	detail_binary_output_archive::write(*this, m_output_stream, { data, data_size });
 
 	// Value handled.
 	return true;

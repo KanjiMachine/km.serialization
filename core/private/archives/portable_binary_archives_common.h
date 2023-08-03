@@ -14,6 +14,7 @@
 #include <km/platform.h>
 #include <km/traits.h>
 
+#include "stack_frame.h"
 #include "traits.h"
 
 #if CHAR_BIT != 8

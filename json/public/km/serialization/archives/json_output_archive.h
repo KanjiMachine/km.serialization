@@ -35,7 +35,7 @@ public:
 	//! @param t_indent_with_tabs If t_indent >= 0, then it determines whether to use tabs instead of spaces for indentation.
 	json_output_archive(stream& t_output_stream, int t_indent = -1, bool t_indent_with_tabs = false);
 	json_output_archive(json_output_archive const&) = delete;
-	json_output_archive(json_output_archive&&) noexcept;
+	json_output_archive(json_output_archive&&) noexcept = delete;
 	~json_output_archive() noexcept(false);
 
 	json_output_archive& operator=(json_output_archive const&) = delete;

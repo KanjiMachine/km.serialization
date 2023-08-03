@@ -42,7 +42,7 @@ public:
 	portable_binary_output_archive(stream& t_output_stream);
 
 	portable_binary_output_archive(portable_binary_output_archive const&) = delete;
-	portable_binary_output_archive(portable_binary_output_archive&&) noexcept;
+	portable_binary_output_archive(portable_binary_output_archive&&) noexcept = delete;
 	~portable_binary_output_archive();
 
 	portable_binary_output_archive& operator=(portable_binary_output_archive const&) = delete;
@@ -54,7 +54,7 @@ protected:
 	// ~archive
 
 private:
-	stream* m_output_stream;
+	stream& m_output_stream;
 };
 
 }

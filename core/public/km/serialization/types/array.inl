@@ -34,8 +34,9 @@ template<std::size_t Size>
 class _bit_set_impl<bool, Size> final : public bit_set
 {
 public:
-	explicit _bit_set_impl(bool* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size = true) noexcept :
+	explicit _bit_set_impl(bool* t_container, std::integral_constant<std::size_t, Size>, archive& t_archive, bool t_include_size = true) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
+		m_source_archive{ t_archive },
 		m_data_get{ t_container },
 		m_data_set{ t_container },
 		m_end{ t_container + Size }
@@ -50,14 +51,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<bool[Size]>(t_new_size, Size);
+		throw error_helpers::cannot_resize<bool[Size]>(m_source_archive, t_new_size, Size);
 	}
 
 	virtual bool get_next_bit() override
 	{
 		if (m_data_get == m_end)
 		{
-			throw error_helpers::too_many_elements<bool[Size]>(Size);
+			throw error_helpers::too_many_elements<bool[Size]>(m_source_archive, Size);
 		}
 
 		return *(m_data_get++);
@@ -67,7 +68,7 @@ public:
 	{
 		if (m_data_set == m_end)
 		{
-			throw error_helpers::too_many_elements<bool[Size]>(Size);
+			throw error_helpers::too_many_elements<bool[Size]>(m_source_archive, Size);
 		}
 
 		*(m_data_set++) = t_value;
@@ -75,6 +76,7 @@ public:
 	// ~bit_set
 
 private:
+	archive& m_source_archive;
 	bool const* m_data_get;
 	bool* m_data_set;
 	bool const* m_end;
@@ -84,8 +86,9 @@ template<std::size_t Size>
 class _bit_set_impl<bool const, Size> final : public bit_set
 {
 public:
-	explicit _bit_set_impl(bool const* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size = true) noexcept :
+	explicit _bit_set_impl(bool const* t_container, std::integral_constant<std::size_t, Size>, archive& t_archive, bool t_include_size = true) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
+		m_source_archive{ t_archive },
 		m_data{ t_container },
 		m_end{ t_container + Size }
 	{
@@ -99,14 +102,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<bool const[Size]>(t_new_size, Size);
+		throw error_helpers::cannot_resize<bool const[Size]>(m_source_archive, t_new_size, Size);
 	}
 
 	virtual bool get_next_bit() override
 	{
 		if (m_data == m_end)
 		{
-			throw error_helpers::too_many_elements<bool const[Size]>(Size);
+			throw error_helpers::too_many_elements<bool const[Size]>(m_source_archive, Size);
 		}
 
 		return *(m_data++);
@@ -115,11 +118,12 @@ public:
 	virtual void set_next_bit(bool t_value) override
 	{
 		// This throws always at the first element.
-		throw error_helpers::cannot_restore_const_object<bool>("<C-style array at index 0>");
+		throw error_helpers::cannot_restore_const_object<bool>(m_source_archive);
 	}
 	// ~bit_set
 
 private:
+	archive& m_source_archive;
 	bool const* m_data;
 	bool const* m_end;
 };
@@ -142,11 +146,11 @@ public:
 			// Prevent input serialization of const array.
 			if (t_archive.is_input())
 			{
-				throw error_helpers::cannot_restore_const_object<T[Size]>();
+				throw error_helpers::cannot_restore_const_object<T[Size]>(t_archive);
 			}
 		}
 
-		t_archive(_bit_set_impl{ const_cast<std::remove_const_t<T>*>(m_data), std::integral_constant<std::size_t, Size>{}, false });
+		t_archive(_bit_set_impl{ const_cast<std::remove_const_t<T>*>(m_data), std::integral_constant<std::size_t, Size>{}, t_archive, false });
 	}
 
 private:
@@ -160,7 +164,8 @@ class _blob_impl final : public blob
 	static_assert(std::is_same_v<std::remove_const_t<T>, bool>, "_blob_impl must be used only with std::byte.");
 
 public:
-	explicit _blob_impl(T* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size = true) noexcept :
+	explicit _blob_impl(T* t_container, std::integral_constant<std::size_t, Size>, archive& t_archive, bool t_include_size = true) noexcept :
+		m_source_archive{ t_archive },
 		blob{ blob_feature::include_size * t_include_size },
 		m_data{ t_container }
 	{
@@ -174,14 +179,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<T[Size]>(t_new_size, Size);
+		throw error_helpers::cannot_resize<T[Size]>(m_source_archive, t_new_size, Size);
 	}
 
 	virtual std::byte* get_data() const noexcept override
 	{
 		if constexpr (std::is_const_v<T>)
 		{
-			return nullptr;
+			throw error_helpers::cannot_restore_const_object<T[Size]>(m_source_archive);
 		}
 		else
 		{
@@ -196,6 +201,7 @@ public:
 	// ~blob
 
 private:
+	archive& m_source_archive;
 	T* m_data;
 };
 
@@ -215,11 +221,11 @@ public:
 			// Prevent input serialization of const array.
 			if (t_archive.is_input())
 			{
-				throw error_helpers::cannot_restore_const_object<T[Size]>();
+				throw error_helpers::cannot_restore_const_object<T[Size]>(t_archive);
 			}
 		}
 
-		t_archive(_blob_impl{ const_cast<std::remove_const_t<T>*>(m_data), std::integral_constant<std::size_t, Size>{}, false });
+		t_archive(_blob_impl{ const_cast<std::remove_const_t<T>*>(m_data), std::integral_constant<std::size_t, Size>{}, t_archive, false });
 	}
 
 private:
@@ -231,8 +237,9 @@ template<typename T, std::size_t Size>
 class _container_impl final : public container
 {
 public:
-	explicit _container_impl(T* t_container, std::integral_constant<std::size_t, Size>, bool t_include_size = true) noexcept :
+	explicit _container_impl(T* t_container, std::integral_constant<std::size_t, Size>, archive& t_archive, bool t_include_size = true) noexcept :
 		container{ container_feature::include_size * t_include_size },
+		m_source_archive{ t_archive },
 		m_data{ t_container },
 		m_end{ t_container + Size }
 	{
@@ -246,14 +253,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<T[Size]>(t_new_size, Size);
+		throw error_helpers::cannot_resize<T[Size]>(m_source_archive, t_new_size, Size);
 	}
 
 	virtual void serialize_next_element(archive& t_archive) override
 	{
 		if (m_data == m_end)
 		{
-			throw error_helpers::too_many_elements<T[Size]>(Size);
+			throw error_helpers::too_many_elements<T[Size]>(m_source_archive, Size);
 		}
 
 		t_archive(*(m_data++));
@@ -261,6 +268,7 @@ public:
 	// ~container
 
 private:
+	archive& m_source_archive;
 	T* m_data;
 	T* m_end;
 };
@@ -281,11 +289,11 @@ public:
 			// Prevent input serialization of const array.
 			if (t_archive.is_input())
 			{
-				throw error_helpers::cannot_restore_const_object<T[Size]>();
+				throw error_helpers::cannot_restore_const_object<T[Size]>(t_archive);
 			}
 		}
 
-		t_archive(_container_impl{ const_cast<std::remove_const_t<T>*>(m_data), std::integral_constant<std::size_t, Size>{}, false });
+		t_archive(_container_impl{ const_cast<std::remove_const_t<T>*>(m_data), std::integral_constant<std::size_t, Size>{}, t_archive, false });
 	}
 
 private:
@@ -299,15 +307,15 @@ void serialize(archive& t_archive, T (&t_object)[Size])
 {
 	if constexpr (std::is_same_v<T, bool>)
 	{
-		t_archive(detail_array::_bit_set_impl{ t_object, std::integral_constant<std::size_t, Size>{} });
+		t_archive(detail_array::_bit_set_impl{ t_object, std::integral_constant<std::size_t, Size>{}, t_archive });
 	}
 	else if constexpr (std::is_same_v<T, std::byte>)
 	{
-		t_archive(detail_array::_blob_impl{ t_object, std::integral_constant<std::size_t, Size>{} });
+		t_archive(detail_array::_blob_impl{ t_object, std::integral_constant<std::size_t, Size>{}, t_archive });
 	}
 	else
 	{
-		t_archive(detail_array::_container_impl{ t_object, std::integral_constant<std::size_t, Size>{} });
+		t_archive(detail_array::_container_impl{ t_object, std::integral_constant<std::size_t, Size>{}, t_archive });
 	}
 }
 

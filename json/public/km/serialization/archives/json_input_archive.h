@@ -33,7 +33,7 @@ public:
 	//! @param t_input_stream The stream from which JSON input will be read.
 	json_input_archive(stream& t_input_stream);
 	json_input_archive(json_input_archive const&) = delete;
-	json_input_archive(json_input_archive&&) noexcept;
+	json_input_archive(json_input_archive&&) noexcept = delete;
 	~json_input_archive();
 
 	json_input_archive& operator=(json_input_archive const&) = delete;

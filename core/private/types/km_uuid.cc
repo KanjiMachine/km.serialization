@@ -25,28 +25,28 @@ namespace detail_km_uuid
 {
 
 //! @brief Create an error object denoting that the parsed string is not a valid UUID.
+//! @param t_archive The archive used for serialization.
 //! @param t_uuid_string The parsed string.
 //! @return A run-time error object to throw.
-static runtime_error _invalid_uuid_string(const_string_view t_uuid_string)
+static runtime_error _invalid_uuid_string(archive& t_archive, const_string_view t_uuid_string)
 {
 	return runtime_error{
-		format_string(
-			"'" KM_FMT_STRING_VIEW "' is not a valid UUID.",
-			KM_FMTARG_STRING_VIEW(t_uuid_string)
-		)
+		t_archive,
+		"'" KM_FMT_STRING_VIEW "' is not a valid UUID.",
+		KM_FMTARG_STRING_VIEW(t_uuid_string)
 	};
 }
 
 //! @brief Create a serialization error object denoting a fault in the serialization logic for km::uuid (wrong buffer size).
+//! @param t_archive The archive used for serialization.
 //! @param t_size The size of the buffer as assumed by the serialization logic.
 //! @return A logic error object to throw.
-static logic_error _wrong_uuid_buffer_size(std::size_t t_size)
+static logic_error _wrong_uuid_buffer_size(archive& t_archive, std::size_t t_size)
 {
 	return logic_error{
-		format_string(
-			"Serialization logic for km::uuid uses a buffer with wrong size (%zu).",
-			t_size
-		)
+		t_archive,
+		"Serialization logic for km::uuid uses a buffer with wrong size (%zu).",
+		t_size
 	};
 }
 
@@ -62,7 +62,7 @@ void serialize(archive& t_archive, uuid& t_object)
 		span<std::byte> uuid_span{ uuid_buffer };
 		if (!t_object.to_byte_array(uuid_span))
 		{
-			throw detail_km_uuid::_wrong_uuid_buffer_size(uuid_length);
+			throw detail_km_uuid::_wrong_uuid_buffer_size(t_archive, uuid_length);
 		}
 
 		t_archive(without_size(uuid_span));
@@ -76,7 +76,7 @@ void serialize(archive& t_archive, uuid& t_object)
 			}
 			catch (std::bad_optional_access const&)
 			{
-				throw detail_km_uuid::_wrong_uuid_buffer_size(uuid_length);
+				throw detail_km_uuid::_wrong_uuid_buffer_size(t_archive, uuid_length);
 			}
 		}
 	}
@@ -88,7 +88,7 @@ void serialize(archive& t_archive, uuid& t_object)
 		string_view uuid_string{ uuid_string_buffer, uuid_string_length };
 		if (!t_object.to_string(uuid_string))
 		{
-			throw detail_km_uuid::_wrong_uuid_buffer_size(uuid_string_length);
+			throw detail_km_uuid::_wrong_uuid_buffer_size(t_archive, uuid_string_length);
 		}
 
 		t_archive(uuid_string);
@@ -102,7 +102,7 @@ void serialize(archive& t_archive, uuid& t_object)
 			}
 			catch (std::bad_optional_access const&)
 			{
-				throw detail_km_uuid::_invalid_uuid_string(uuid_string);
+				throw detail_km_uuid::_invalid_uuid_string(t_archive, uuid_string);
 			}
 		}
 	}

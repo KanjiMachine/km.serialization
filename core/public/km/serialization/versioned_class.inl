@@ -53,12 +53,11 @@
 				{ \
 					::km::const_string_view const versioned_class_name = ::km::type_id::of<decltype(*this)>().to_string(); \
 					throw ::km::serialization::runtime_error{ \
-						::km::format_string( \
-							"The restored data's version (%zu) for the object of type '" KM_FMT_STRING_VIEW "' is too old (< %zu) ; data cannot be restored.", \
-							t_version, \
-							KM_FMTARG_STRING_VIEW(versioned_class_name), \
-							_members_oldest_version \
-						) \
+						t_archive, \
+						"The restored data's version (%zu) for the object of type '" KM_FMT_STRING_VIEW "' is too old (< %zu) ; data cannot be restored.", \
+						t_version, \
+						KM_FMTARG_STRING_VIEW(versioned_class_name), \
+						_members_oldest_version \
 					}; \
 				} \
 			} \
@@ -92,12 +91,11 @@
 			{ \
 				::km::const_string_view const versioned_class_name = ::km::type_id::of<decltype(*this)>().to_string(); \
 				throw ::km::serialization::runtime_error{ \
-					::km::format_string( \
-						"The restored data's version (%zu) for the object of type '" KM_FMT_STRING_VIEW "' is greater than the current one (%zu); data cannot be restored.", \
-						t_version, \
-						KM_FMTARG_STRING_VIEW(versioned_class_name), \
-						_members_current_version \
-					) \
+					t_archive, \
+					"The restored data's version (%zu) for the object of type '" KM_FMT_STRING_VIEW "' is greater than the current one (%zu); data cannot be restored.", \
+					t_version, \
+					KM_FMTARG_STRING_VIEW(versioned_class_name), \
+					_members_current_version \
 				}; \
 			} \
 			this->_serialize_members_from_version(T_CURRENT_MEMBERS_NAME, t_version, t_archive); \

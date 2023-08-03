@@ -11,7 +11,6 @@
 #include <km/math_utils.h>
 #include <km/span_utils.h>
 
-#include "error.h"
 #include "streams/common.h"
 
 namespace km::serialization
@@ -69,7 +68,7 @@ std::size_t buffer_view_stream::tell() const noexcept
 	return m_cursor;
 }
 
-std::size_t buffer_view_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
+std::size_t buffer_view_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode) noexcept
 {
 	switch (t_mode)
 	{
@@ -86,7 +85,8 @@ std::size_t buffer_view_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
 		break;
 
 	default:
-		throw logic_error{ format_string("km::serialization::buffer_view_stream received invalid seek_mode value (%d).", static_cast<int>(t_mode)) };
+		// Ignore the request.
+		return m_cursor;
 	}
 
 	// Don't move the cursor past the end of the buffer.
@@ -155,7 +155,7 @@ std::size_t const_buffer_view_stream::tell() const noexcept
 	return m_cursor;
 }
 
-std::size_t const_buffer_view_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
+std::size_t const_buffer_view_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode) noexcept
 {
 	switch (t_mode)
 	{
@@ -172,7 +172,8 @@ std::size_t const_buffer_view_stream::seek(std::ptrdiff_t t_offset, seek_mode t_
 		break;
 
 	default:
-		throw logic_error{ format_string("km::serialization::const_buffer_view_stream received invalid seek_mode value (%d).", static_cast<int>(t_mode)) };
+		// Ignore the request.
+		return m_cursor;
 	}
 
 	// Don't move the cursor past the end of the buffer.

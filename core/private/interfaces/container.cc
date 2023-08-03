@@ -12,12 +12,14 @@
 
 // km.common
 #include <km/constexpr_utils.h>
+#include <km/format_string.h>
 #include <km/platform.h>
 
 #include "archive.h"
 #include "narrow_cast.h"
 #include "primitive_types.h"
 #include "section.h"
+#include "stack_frame.h"
 
 #if !KM_HAS_UINT32
 #error "Default serialization of km::serialization::container requires 32-bit fixed-width integer type, but the target platform doesn't define it."
@@ -28,6 +30,33 @@ namespace km::serialization
 
 namespace detail_container
 {
+
+//! @brief Custom stack frame for container elements used for raw serialization.
+class element_frame : public stack_frame
+{
+public:
+	element_frame(archive& t_archive) noexcept :
+		stack_frame{ t_archive },
+		m_index{}
+	{
+	}
+
+	void set_index(std::size_t t_index)
+	{
+		m_index = t_index;
+	}
+
+protected:
+	// stack_frame
+	virtual void append_frame_name(std::string& t_path) const override
+	{
+		t_path.append(format_string("[%zu]", m_index));
+	}
+	// ~stack_frame
+
+private:
+	std::size_t m_index;
+};
 
 //! @brief Fixed-width integer type used for serializing the container's size.
 //! std::size_t could have a different bit size in different platforms, so it's not good for raw (binary) serialization.
@@ -51,9 +80,9 @@ void serialize(archive& t_archive, container& t_container)
 		if (t_archive.is_input())
 		{
 			// Restore the size and resize the container if necessary.
-			auto serialized_size = narrow_cast<detail_container::size_t>(size);
+			auto serialized_size = narrow_cast<detail_container::size_t>(size, t_archive);
 			t_archive(serialized_size, detail_container::size_name);
-			auto const new_size = narrow_cast<std::size_t>(serialized_size);
+			auto const new_size = narrow_cast<std::size_t>(serialized_size, t_archive);
 			if (new_size != size)
 			{
 				t_container.resize(new_size);
@@ -62,7 +91,7 @@ void serialize(archive& t_archive, container& t_container)
 		}
 		else
 		{
-			t_archive(narrow_cast<detail_container::size_t>(size), detail_container::size_name);
+			t_archive(narrow_cast<detail_container::size_t>(size, t_archive), detail_container::size_name);
 		}
 	}
 
@@ -70,9 +99,11 @@ void serialize(archive& t_archive, container& t_container)
 	{
 		if (t_archive.is_raw())
 		{
-			// We don't need named sections.
+			// We don't need named sections, but we can still provide nice info.
+			detail_container::element_frame current_element_frame{ t_archive };
 			for (std::size_t i = 0; i < size; ++i)
 			{
+				current_element_frame.set_index(i);
 				t_container.serialize_next_element(t_archive);
 			}
 		}

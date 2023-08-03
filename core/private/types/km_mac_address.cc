@@ -25,28 +25,28 @@ namespace detail_km_mac_address
 {
 
 //! @brief Create an error object denoting that the parsed string is not a valid MAC address.
+//! @param t_archive The archive used for serialization.
 //! @param t_mac_address_string The parsed string.
 //! @return A run-time error object to throw.
-static runtime_error _invalid_mac_address_string(const_string_view t_mac_address_string)
+static runtime_error _invalid_mac_address_string(archive& t_archive, const_string_view t_mac_address_string)
 {
 	return runtime_error{
-		format_string(
-			"'" KM_FMT_STRING_VIEW "' is not a valid MAC address.",
-			KM_FMTARG_STRING_VIEW(t_mac_address_string)
-		)
+		t_archive,
+		"'" KM_FMT_STRING_VIEW "' is not a valid MAC address.",
+		KM_FMTARG_STRING_VIEW(t_mac_address_string)
 	};
 }
 
 //! @brief Create a serialization error object denoting a fault in the serialization logic for km::mac_address (wrong buffer size).
+//! @param t_archive The archive used for serialization.
 //! @param t_size The size of the buffer as assumed by the serialization logic.
 //! @return A logic error object to throw.
-static logic_error _wrong_mac_address_buffer_size(std::size_t t_size)
+static logic_error _wrong_mac_address_buffer_size(archive& t_archive, std::size_t t_size)
 {
 	return logic_error{
-		format_string(
-			"Serialization logic for km::mac_address uses a buffer with wrong size (%zu).",
-			t_size
-		)
+		t_archive,
+		"Serialization logic for km::mac_address uses a buffer with wrong size (%zu).",
+		t_size
 	};
 }
 
@@ -91,7 +91,7 @@ void serialize(archive& t_archive, mac_address& t_object)
 		string_view mac_address_string{ mac_address_string_buffer, mac_address_string_length };
 		if (!t_object.to_string(mac_address_string))
 		{
-			throw detail_km_mac_address::_wrong_mac_address_buffer_size(mac_address_string_length);
+			throw detail_km_mac_address::_wrong_mac_address_buffer_size(t_archive, mac_address_string_length);
 		}
 
 		t_archive(mac_address_string);
@@ -105,7 +105,7 @@ void serialize(archive& t_archive, mac_address& t_object)
 			}
 			catch (std::bad_optional_access const&)
 			{
-				throw detail_km_mac_address::_invalid_mac_address_string(mac_address_string);
+				throw detail_km_mac_address::_invalid_mac_address_string(t_archive, mac_address_string);
 			}
 		}
 	}

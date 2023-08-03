@@ -37,7 +37,7 @@ public:
 	virtual std::size_t read(span<std::byte> t_buffer) noexcept override;
 	virtual std::size_t write(span<std::byte const> t_buffer) noexcept override;
 	virtual std::size_t tell() const noexcept override;
-	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) override;
+	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) noexcept override;
 	virtual span<std::byte> map(std::size_t t_offset, std::size_t t_length) noexcept override;
 	virtual span<std::byte const> map_read_only(std::size_t t_offset, std::size_t t_length) noexcept override;
 	virtual bool unmap(span<std::byte const> t_buffer) noexcept override;
@@ -67,7 +67,7 @@ public:
 	// stream
 	virtual std::size_t read(span<std::byte> t_buffer) noexcept override;
 	virtual std::size_t tell() const noexcept override;
-	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) override;
+	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) noexcept override;
 	virtual span<std::byte const> map_read_only(std::size_t t_offset, std::size_t t_length) noexcept override;
 	virtual bool unmap(span<std::byte const> t_buffer) noexcept override;
 	// ~stream

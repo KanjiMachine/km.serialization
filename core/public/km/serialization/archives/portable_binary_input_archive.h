@@ -29,7 +29,7 @@ public:
 	portable_binary_input_archive(stream& t_input_stream);
 
 	portable_binary_input_archive(portable_binary_input_archive const&) = delete;
-	portable_binary_input_archive(portable_binary_input_archive&&) noexcept;
+	portable_binary_input_archive(portable_binary_input_archive&&) noexcept = delete;
 	~portable_binary_input_archive();
 
 	portable_binary_input_archive& operator=(portable_binary_input_archive const&) = delete;
@@ -41,7 +41,7 @@ protected:
 	// ~archive
 
 private:
-	stream* m_input_stream;
+	stream& m_input_stream;
 };
 
 }

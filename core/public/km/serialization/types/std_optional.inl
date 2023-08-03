@@ -35,6 +35,7 @@ public:
 public:
 	_impl(type& t_object, archive& t_archive) noexcept :
 		optional{},
+		m_source_archive{ t_archive },
 		m_object{ t_object },
 		m_factory_context{},
 		m_factory{}
@@ -47,14 +48,14 @@ public:
 				m_factory_context.emplace(t_archive);
 				if (!m_factory_context.has_value())
 				{
-					throw error_helpers::missing_factory_context<T>();
+					throw error_helpers::missing_factory_context<T>(m_source_archive);
 				}
 
 				// Ensure that we got a valid factory context. We won't check this again.
 				m_factory = (*m_factory_context).get_context();
 				if ((m_factory == nullptr) || !m_factory->is_valid())
 				{
-					throw error_helpers::invalid_factory_context<T>();
+					throw error_helpers::invalid_factory_context<T>(m_source_archive);
 				}
 			}
 		}
@@ -90,10 +91,9 @@ public:
 			{
 				const_string_view const type_name = type_id::of<type>().to_string();
 				throw logic_error{
-					format_string(
-						"Cannot output serialize value of an empty optional of type '" KM_FMT_STRING_VIEW "'.",
-						KM_FMTARG_STRING_VIEW(type_name)
-					)
+					m_source_archive,
+					"Cannot output serialize value of an empty optional of type '" KM_FMT_STRING_VIEW "'.",
+					KM_FMTARG_STRING_VIEW(type_name)
 				};
 			}
 		}
@@ -103,6 +103,7 @@ public:
 	// ~optional
 
 private:
+	archive& m_source_archive;
 	type& m_object;
 	std::optional<exclusive_context_access<factory<T> const>> m_factory_context;
 	factory<T> const* m_factory;

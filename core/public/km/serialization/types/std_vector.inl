@@ -38,6 +38,7 @@ public:
 public:
 	_bit_set_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size = true) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
+		m_source_archive{ t_archive },
 		m_container{ t_container },
 		m_can_resize{ t_include_size && t_archive.is_input() },
 		m_it_get{ t_container.cbegin() },
@@ -60,7 +61,7 @@ public:
 	{
 		if (!m_can_resize)
 		{
-			throw error_helpers::instance_cannot_be_resized<type>(t_new_size, m_container.size());
+			throw error_helpers::instance_cannot_be_resized<type>(m_source_archive, t_new_size, m_container.size());
 		}
 
 		set_size(t_new_size);
@@ -70,7 +71,7 @@ public:
 	{
 		if (m_it_get == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_container.size());
+			throw error_helpers::too_many_elements<type>(m_source_archive, m_container.size());
 		}
 
 		return *(m_it_get++);
@@ -80,7 +81,7 @@ public:
 	{
 		if (m_it_set == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_container.size());
+			throw error_helpers::too_many_elements<type>(m_source_archive, m_container.size());
 		}
 
 		*(m_it_set++) = t_value;
@@ -100,6 +101,7 @@ private:
 	}
 
 private:
+	archive& m_source_archive;
 	type& m_container;
 	bool m_can_resize;
 	const_iterator m_it_get;
@@ -128,7 +130,7 @@ public:
 			// Prevent input serialization of const vector.
 			if (t_archive.is_input())
 			{
-				throw error_helpers::cannot_restore_const_object<type>();
+				throw error_helpers::cannot_restore_const_object<type>(t_archive);
 			}
 		}
 
@@ -150,6 +152,7 @@ public:
 public:
 	_blob_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size = true) noexcept :
 		blob{ blob_feature::include_size * t_include_size },
+		m_source_archive{ t_archive },
 		m_container{ t_container },
 		m_can_resize{ t_include_size && t_archive.is_input() }
 	{
@@ -170,7 +173,7 @@ public:
 	{
 		if (!m_can_resize)
 		{
-			throw error_helpers::instance_cannot_be_resized<type>(t_new_size, m_container.size());
+			throw error_helpers::instance_cannot_be_resized<type>(m_source_archive, t_new_size, m_container.size());
 		}
 
 		set_size(t_new_size);
@@ -198,6 +201,7 @@ private:
 	}
 
 private:
+	archive& m_source_archive;
 	type& m_container;
 	bool m_can_resize;
 };
@@ -224,7 +228,7 @@ public:
 			// Prevent input serialization of const vector.
 			if (t_archive.is_input())
 			{
-				throw error_helpers::cannot_restore_const_object<type>();
+				throw error_helpers::cannot_restore_const_object<type>(t_archive);
 			}
 		}
 
@@ -247,6 +251,7 @@ public:
 public:
 	explicit _container_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size = true) :
 		container{ container_feature::include_size * t_include_size },
+		m_source_archive{ t_archive },
 		m_container{ t_container },
 		m_can_resize{ t_include_size && t_archive.is_input() },
 		m_it{ t_container.begin() },
@@ -261,14 +266,14 @@ public:
 				m_factory_context.emplace(t_archive);
 				if (!m_factory_context.has_value())
 				{
-					throw error_helpers::missing_container_element_factory_context<type, T>();
+					throw error_helpers::missing_container_element_factory_context<type, T>(m_source_archive);
 				}
 
 				// Ensure that we got a valid factory context. We won't check this again.
 				m_factory = (*m_factory_context).get_context();
 				if ((m_factory == nullptr) || !m_factory->is_valid())
 				{
-					throw error_helpers::invalid_container_element_factory_context<type, T>();
+					throw error_helpers::invalid_container_element_factory_context<type, T>(m_source_archive);
 				}
 			}
 
@@ -287,7 +292,7 @@ public:
 	{
 		if (!m_can_resize)
 		{
-			throw error_helpers::instance_cannot_be_resized<type>(t_new_size, m_container.size());
+			throw error_helpers::instance_cannot_be_resized<type>(m_source_archive, t_new_size, m_container.size());
 		}
 
 		set_size(t_new_size);
@@ -297,7 +302,7 @@ public:
 	{
 		if (m_it == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_container.size());
+			throw error_helpers::too_many_elements<type>(m_source_archive, m_container.size());
 		}
 
 		t_archive(*(m_it++));
@@ -325,6 +330,7 @@ private:
 	}
 
 private:
+	archive& m_source_archive;
 	type& m_container;
 	bool m_can_resize;
 	iterator m_it;
@@ -354,7 +360,7 @@ public:
 			// Prevent input serialization of const vector.
 			if (t_archive.is_input())
 			{
-				throw error_helpers::cannot_restore_const_object<type>();
+				throw error_helpers::cannot_restore_const_object<type>(t_archive);
 			}
 		}
 

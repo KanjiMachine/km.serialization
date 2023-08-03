@@ -21,7 +21,7 @@ namespace km::serialization
 {
 
 template<typename T, typename U, typename>
-constexpr T narrow_cast(U t_value)
+constexpr T narrow_cast(U t_value, archive const& t_archive)
 {
 	if constexpr (traits::is_non_narrowing_conversion_v<T, U>)
 	{
@@ -40,23 +40,21 @@ constexpr T narrow_cast(U t_value)
 			if constexpr (std::is_signed_v<U>)
 			{
 				throw runtime_error{
-					format_string(
-						"km::serialization::narrow_cast() from '" KM_FMT_STRING_VIEW  "' to '" KM_FMT_STRING_VIEW  "' failed for value %jd.",
-						KM_FMTARG_STRING_VIEW(source_type_name),
-						KM_FMTARG_STRING_VIEW(destination_type_name),
-						static_cast<std::intmax_t>(t_value)
-					)
+					t_archive,
+					"km::serialization::narrow_cast() from '" KM_FMT_STRING_VIEW  "' to '" KM_FMT_STRING_VIEW  "' failed for value %jd.",
+					KM_FMTARG_STRING_VIEW(source_type_name),
+					KM_FMTARG_STRING_VIEW(destination_type_name),
+					static_cast<std::intmax_t>(t_value)
 				};
 			}
 			else
 			{
 				throw runtime_error{
-					format_string(
-						"km::serialization::narrow_cast() from '" KM_FMT_STRING_VIEW  "' to '" KM_FMT_STRING_VIEW  "' failed for value %ju.",
-						KM_FMTARG_STRING_VIEW(source_type_name),
-						KM_FMTARG_STRING_VIEW(destination_type_name),
-						static_cast<std::uintmax_t>(t_value)
-					)
+					t_archive,
+					"km::serialization::narrow_cast() from '" KM_FMT_STRING_VIEW  "' to '" KM_FMT_STRING_VIEW  "' failed for value %ju.",
+					KM_FMTARG_STRING_VIEW(source_type_name),
+					KM_FMTARG_STRING_VIEW(destination_type_name),
+					static_cast<std::uintmax_t>(t_value)
 				};
 			}
 		}

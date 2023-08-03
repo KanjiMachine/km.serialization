@@ -36,8 +36,9 @@ public:
 	using const_iterator = typename type::const_iterator;
 
 public:
-	explicit _save_impl(type const& t_container, bool t_include_size = true) noexcept :
+	explicit _save_impl(type const& t_container, archive& t_archive, bool t_include_size = true) noexcept :
 		container{ (container_feature::include_size * t_include_size) | container_feature::key_based },
+		m_source_archive{ t_archive },
 		m_container{ t_container },
 		m_it{ t_container.cbegin() }
 	{
@@ -51,14 +52,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(t_new_size, m_container.size());
+		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, m_container.size());
 	}
 
 	virtual void serialize_next_element(archive& t_archive) override
 	{
 		if (m_it == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_container.size());
+			throw error_helpers::too_many_elements<type>(m_source_archive, m_container.size());
 		}
 
 		t_archive(as_key_value_pair(m_it->first, m_it->second));
@@ -67,6 +68,7 @@ public:
 	// ~container
 
 private:
+	archive& m_source_archive;
 	type const& m_container;
 	const_iterator m_it;
 };
@@ -81,6 +83,7 @@ public:
 public:
 	explicit _restore_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size = true) :
 		container{ (container_feature::include_size * t_include_size) | container_feature::key_based },
+		m_source_archive{ t_archive },
 		m_container{ t_container },
 		m_size{},
 		m_current_index{},
@@ -98,14 +101,14 @@ public:
 			m_key_factory_context.emplace(t_archive);
 			if (!m_key_factory_context.has_value())
 			{
-				throw error_helpers::missing_container_key_factory_context<type, Key>();
+				throw error_helpers::missing_container_key_factory_context<type, Key>(m_source_archive);
 			}
 
 			// Ensure that we got a valid factory context. We won't check this again.
 			m_key_factory = (*m_key_factory_context).get_context();
 			if ((m_key_factory == nullptr) || !m_key_factory->is_valid())
 			{
-				throw error_helpers::invalid_container_key_factory_context<type, Key>();
+				throw error_helpers::invalid_container_key_factory_context<type, Key>(m_source_archive);
 			}
 		}
 		if constexpr (!std::is_default_constructible_v<Value>)
@@ -114,14 +117,14 @@ public:
 			m_value_factory_context.emplace(t_archive);
 			if (!m_value_factory_context.has_value())
 			{
-				throw error_helpers::missing_container_value_factory_context<type, Value>();
+				throw error_helpers::missing_container_value_factory_context<type, Value>(m_source_archive);
 			}
 
 			// Ensure that we got a valid factory context. We won't check this again.
 			m_value_factory = (*m_value_factory_context).get_context();
 			if ((m_value_factory == nullptr) || !m_value_factory->is_valid())
 			{
-				throw error_helpers::invalid_container_value_factory_context<type, Value>();
+				throw error_helpers::invalid_container_value_factory_context<type, Value>(m_source_archive);
 			}
 		}
 	}
@@ -178,7 +181,7 @@ public:
 	{
 		if (!m_can_resize)
 		{
-			throw error_helpers::instance_cannot_be_resized<type>(t_new_size, m_size);
+			throw error_helpers::instance_cannot_be_resized<type>(m_source_archive, t_new_size, m_size);
 		}
 
 		set_size(t_new_size);
@@ -188,7 +191,7 @@ public:
 	{
 		if (m_current_index >= m_size)
 		{
-			throw error_helpers::too_many_elements<type>(m_size);
+			throw error_helpers::too_many_elements<type>(m_source_archive, m_size);
 		}
 		++m_current_index;
 
@@ -223,12 +226,13 @@ public:
 		if (size_after_insert != (size_before_insert + 1))
 		{
 			// Insertion failed.
-			throw error_helpers::duplicate_key<type>();
+			throw error_helpers::duplicate_key<type>(m_source_archive);
 		}
 	}
 	// ~container
 
 private:
+	archive& m_source_archive;
 	type& m_container;
 	std::size_t m_size;
 	std::size_t m_current_index;
@@ -259,10 +263,10 @@ public:
 	{
 		if (m_size != m_container.size())
 		{
-			throw error_helpers::wrong_size_on_save<type>(m_container.size(), m_size);
+			throw error_helpers::wrong_size_on_save<type>(t_archive, m_container.size(), m_size);
 		}
 
-		t_archive(detail_std_unordered_map::_save_impl{ m_container, false });
+		t_archive(detail_std_unordered_map::_save_impl{ m_container, t_archive, false });
 	}
 
 	void restore(archive& t_archive)
@@ -270,7 +274,7 @@ public:
 		if constexpr (IsConst)
 		{
 			// Prevent input serialization of const map.
-			throw error_helpers::cannot_restore_const_object<type>();
+			throw error_helpers::cannot_restore_const_object<type>(t_archive);
 		}
 		else
 		{
@@ -288,7 +292,7 @@ private:
 template<typename Key, typename Value, typename Hash, typename KeyEqual, typename Allocator>
 void save(archive& t_archive, std::unordered_map<Key, Value, Hash, KeyEqual, Allocator> const& t_object)
 {
-	t_archive(detail_std_unordered_map::_save_impl{ t_object });
+	t_archive(detail_std_unordered_map::_save_impl{ t_object, t_archive });
 }
 
 template<typename Key, typename Value, typename Hash, typename KeyEqual, typename Allocator>

@@ -31,7 +31,7 @@ public:
 	// ~stream
 	virtual std::size_t write(span<std::byte const> t_buffer) noexcept override;
 	virtual std::size_t tell() const noexcept override;
-	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) override;
+	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) noexcept override;
 	// ~stream
 
 private:

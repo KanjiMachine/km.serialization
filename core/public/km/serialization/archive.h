@@ -7,6 +7,7 @@
 #pragma once
 
 // C++
+#include <string>
 #include <type_traits>
 
 // km.common
@@ -23,6 +24,7 @@ class context;
 template<typename T>
 class exclusive_context_access;
 class section;
+class stack_frame;
 }
 
 namespace km::serialization
@@ -58,6 +60,9 @@ class archive
 	template<typename T>
 	friend class exclusive_context_access;
 	friend class section;
+	friend class stack_frame;
+
+	class active_scope;
 
 public:
 	virtual ~archive() noexcept(false);
@@ -139,6 +144,9 @@ protected:
 	virtual void exit_section();
 
 private:
+	archive(archive const&) = delete;
+	archive(archive&&) noexcept = delete;
+
 	//! @brief Process an object with this archive, either directly or through its serialize function.
 	//! Any exception thrown by process() or the serialize function of the type will pass through this method.
 	//! @param t_object The object to process.
@@ -150,9 +158,13 @@ private:
 	//! @return A pointer to the first context of the given type on success; nullptr otherwise.
 	context* find_context(cvr_type_id t_type_id) const noexcept;
 
+	archive& operator=(archive const&) = delete;
+	archive& operator=(archive&&) noexcept = delete;
+
 private:
 	archive_capabilities m_capabilities;
 	context* m_context_list_head;
+	stack_frame* m_stack_frame_list_head;
 };
 
 }

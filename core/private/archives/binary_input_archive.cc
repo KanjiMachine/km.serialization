@@ -9,9 +9,6 @@
 // C++
 #include <cstddef>
 
-// km.common
-#include <km/format_string.h>
-
 #include "error.h"
 #include "interfaces/blob.h"
 #include "interfaces/string.h"
@@ -23,18 +20,17 @@ namespace km::serialization
 namespace detail_binary_input_archive
 {
 
-static void read(stream& t_stream, km::span<std::byte> t_data)
+static void read(binary_input_archive& t_archive, stream& t_stream, km::span<std::byte> t_data)
 {
 	std::size_t const data_size = t_data.get_size();
 	std::size_t const data_read = t_stream.read(t_data);
 	if (data_read < data_size)
 	{
 		throw runtime_error{
-			format_string(
-				"km::serialization::binary_input_archive attempted to read %zu bytes of data, but managed to read only %zu.",
-				data_size,
-				data_read
-			)
+			t_archive,
+			"km::serialization::binary_input_archive attempted to read %zu bytes of data, but managed to read only %zu.",
+			data_size,
+			data_read
 		};
 	}
 }
@@ -43,18 +39,12 @@ static void read(stream& t_stream, km::span<std::byte> t_data)
 
 binary_input_archive::binary_input_archive(stream& t_input_stream) :
 	archive{ archive_capability::input | archive_capability::stream | archive_capability::raw },
-	m_input_stream{ &t_input_stream }
+	m_input_stream{ t_input_stream }
 {
-	if (!t_input_stream.is_input())
+	if (!m_input_stream.is_input())
 	{
-		throw logic_error{ "km::serialization::binary_input_archive requires an input stream." };
+		throw logic_error{ *this, "km::serialization::binary_input_archive requires an input stream." };
 	}
-}
-
-binary_input_archive::binary_input_archive(binary_input_archive&& t_other) noexcept :
-	archive{ archive_capability::input | archive_capability::stream | archive_capability::raw },
-	m_input_stream{ std::exchange(t_other.m_input_stream, nullptr) }
-{
 }
 
 binary_input_archive::~binary_input_archive()
@@ -63,11 +53,6 @@ binary_input_archive::~binary_input_archive()
 
 bool binary_input_archive::process(void* t_object, type_id t_type_id)
 {
-	if (m_input_stream == nullptr)
-	{
-		throw logic_error{ "km::serialization::binary_input_archive internal state is corrupted." };
-	}
-
 	std::byte* data = reinterpret_cast<std::byte*>(t_object);
 	std::size_t data_size = 0;
 
@@ -162,7 +147,7 @@ bool binary_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			// Read string length.
 			std::size_t new_string_length{};
-			detail_binary_input_archive::read(*m_input_stream, { reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
+			detail_binary_input_archive::read(*this, m_input_stream, { reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
 			if (new_string_length != string_length)
 			{
 				string_object.resize(new_string_length);
@@ -182,7 +167,7 @@ bool binary_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			// Read string length.
 			std::size_t new_string_length{};
-			detail_binary_input_archive::read(*m_input_stream, { reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
+			detail_binary_input_archive::read(*this, m_input_stream, { reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
 			if (new_string_length != string_length)
 			{
 				string_object.resize(new_string_length);
@@ -203,7 +188,7 @@ bool binary_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			// Read string length.
 			std::size_t new_string_length{};
-			detail_binary_input_archive::read(*m_input_stream, { reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
+			detail_binary_input_archive::read(*this, m_input_stream, { reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
 			if (new_string_length != string_length)
 			{
 				string_object.resize(new_string_length);
@@ -224,7 +209,7 @@ bool binary_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			// Read string length.
 			std::size_t new_string_length{};
-			detail_binary_input_archive::read(*m_input_stream, { reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
+			detail_binary_input_archive::read(*this, m_input_stream, { reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
 			if (new_string_length != string_length)
 			{
 				string_object.resize(new_string_length);
@@ -244,7 +229,7 @@ bool binary_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			// Read string length.
 			std::size_t new_string_length{};
-			detail_binary_input_archive::read(*m_input_stream, { reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
+			detail_binary_input_archive::read(*this, m_input_stream, { reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
 			if (new_string_length != string_length)
 			{
 				string_object.resize(new_string_length);
@@ -259,19 +244,12 @@ bool binary_input_archive::process(void* t_object, type_id t_type_id)
 	{
 		auto& blob_object = *reinterpret_cast<blob*>(t_object);
 
-		if (blob_object.include_size())
-		{
-			// Read blob length.
-			std::size_t blob_length{};
-			detail_binary_input_archive::read(*m_input_stream, { reinterpret_cast<std::byte*>(&blob_length), sizeof(std::size_t) });
-			blob_object.resize(blob_length);
-		}
 		std::size_t blob_length = blob_object.get_size();
 		if (blob_object.include_size())
 		{
 			// Read blob length.
 			std::size_t new_blob_length{};
-			detail_binary_input_archive::read(*m_input_stream, { reinterpret_cast<std::byte*>(&new_blob_length), sizeof(std::size_t) });
+			detail_binary_input_archive::read(*this, m_input_stream, { reinterpret_cast<std::byte*>(&new_blob_length), sizeof(std::size_t) });
 			if (new_blob_length != blob_length)
 			{
 				blob_object.resize(new_blob_length);
@@ -288,7 +266,7 @@ bool binary_input_archive::process(void* t_object, type_id t_type_id)
 		return false;
 	}
 
-	detail_binary_input_archive::read(*m_input_stream, { data, data_size });
+	detail_binary_input_archive::read(*this, m_input_stream, { data, data_size });
 
 	// Value handled.
 	return true;

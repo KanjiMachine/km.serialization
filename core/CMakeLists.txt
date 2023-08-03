@@ -40,6 +40,7 @@ set(
 	"context.h"
 	"context.inl"
 	"error.h"
+	"error.inl"
 	"error_helpers.h"
 	"error_helpers.inl"
 	"narrow_cast.h"
@@ -47,6 +48,8 @@ set(
 	"primitive_types.h"
 	"section.h"
 	"section.inl"
+	"stack_frame.h"
+	"stack_frame.inl"
 	"stream.h"
 	"stream.inl"
 	"traits.h"
@@ -120,6 +123,7 @@ set(
 	PRIVATE_SOURCES
 	# Generic serialization API.
 	"error.cc"
+	"stack_frame.cc"
 	# Serialization archives.
 	"archives/binary_input_archive.cc"
 	"archives/binary_output_archive.cc"

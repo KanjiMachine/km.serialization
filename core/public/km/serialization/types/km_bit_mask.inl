@@ -112,21 +112,19 @@ void save(archive& t_archive, bit_mask<T> const& t_object)
 				if constexpr (std::is_signed_v<detail_enum::corrected_underlying_type_t<T>>)
 				{
 					throw runtime_error{
-						format_string(
-							"Failed to convert value of bitmask type '" KM_FMT_STRING_VIEW "' to string; the underlying value '%jd' could not be converted to string.",
-							KM_FMTARG_STRING_VIEW(bit_mask_type_name),
-							static_cast<std::intmax_t>(value)
-						)
+						t_archive,
+						"Failed to convert value of bitmask type '" KM_FMT_STRING_VIEW "' to string; the underlying value '%jd' could not be converted to string.",
+						KM_FMTARG_STRING_VIEW(bit_mask_type_name),
+						static_cast<std::intmax_t>(value)
 					};
 				}
 				else
 				{
 					throw runtime_error{
-						format_string(
-							"Failed to convert value of bitmask type '" KM_FMT_STRING_VIEW "' to string; the underlying value '%ju' could not be converted to string.",
-							KM_FMTARG_STRING_VIEW(bit_mask_type_name),
-							static_cast<std::uintmax_t>(value)
-						)
+						t_archive,
+						"Failed to convert value of bitmask type '" KM_FMT_STRING_VIEW "' to string; the underlying value '%ju' could not be converted to string.",
+						KM_FMTARG_STRING_VIEW(bit_mask_type_name),
+						static_cast<std::uintmax_t>(value)
 					};
 				}
 			}
@@ -188,12 +186,11 @@ void restore(archive& t_archive, bit_mask<T>& t_object)
 				const_string_view const trimmed_value = trim(string_value);
 				const_string_view const bit_mask_type_name = type_id::of<bit_mask<T>>().to_string();
 				throw runtime_error{
-					format_string(
-						"Failed to parse flag string '" KM_FMT_STRING_VIEW "' for bitmask type '" KM_FMT_STRING_VIEW "'; the enumerator '" KM_FMT_STRING_VIEW "' is not recognized.",
-						KM_FMTARG_STRING_VIEW(trimmed_value),
-						KM_FMTARG_STRING_VIEW(bit_mask_type_name),
-						KM_FMTARG_STRING_VIEW(unprocessed_enumerator)
-					)
+					t_archive,
+					"Failed to parse flag string '" KM_FMT_STRING_VIEW "' for bitmask type '" KM_FMT_STRING_VIEW "'; the enumerator '" KM_FMT_STRING_VIEW "' is not recognized.",
+					KM_FMTARG_STRING_VIEW(trimmed_value),
+					KM_FMTARG_STRING_VIEW(bit_mask_type_name),
+					KM_FMTARG_STRING_VIEW(unprocessed_enumerator)
 				};
 			}
 

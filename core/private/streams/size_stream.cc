@@ -11,7 +11,6 @@
 #include <km/math_utils.h>
 #include <km/span.h>
 
-#include "error.h"
 #include "streams/common.h"
 
 namespace km::serialization
@@ -49,7 +48,7 @@ std::size_t size_stream::tell() const noexcept
 	return m_cursor;
 }
 
-std::size_t size_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
+std::size_t size_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode) noexcept
 {
 	std::size_t new_cursor;
 	switch (t_mode)
@@ -67,7 +66,8 @@ std::size_t size_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
 		break;
 
 	default:
-		throw logic_error{ format_string("km::serialization::size_stream received invalid seek_mode value (%d).", static_cast<int>(t_mode)) };
+		// Ignore the request.
+		return m_cursor;
 	}
 
 	set_cursor(new_cursor);

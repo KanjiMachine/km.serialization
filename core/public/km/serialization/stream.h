@@ -48,8 +48,7 @@ KM_DEFINE_BIT_MASK_TYPE(stream_capabilities, stream_capability)
 //! Seekable bidirectional streams share the stream "cursor" for their read and write operations.
 //! Streams optionally support memory-mapped I/O, which allows to map a range of the stream's data into memory for direct access, as if it was part of the program's memory.
 //! Streams are not concerned with HOW the data is stored (the format), as the data is fed from higher logic levels (e.g. archives).
-//! Stream implementations MUST re-implement the methods that correspond to the capabilities they specify on construction. Calling a method that is not supported by the stream
-//! according to its capabilities will result in a logic_error exception being thrown.
+//! Stream implementations MUST re-implement the methods that correspond to the capabilities they specify on construction.
 class stream
 {
 public:
@@ -74,24 +73,24 @@ public:
 	bool is_mappable() const noexcept;
 
 	//! @brief Read data from this input stream.
-	//! This operation is supported only for input streams.
+	//! For non-input streams, the behavior of this function is undefined.
 	//! @param t_buffer Where to write the data; the size of the span specifies how many bytes will be read.
 	//! @return The amount of bytes effectively read.
 	virtual std::size_t read(span<std::byte> t_buffer);
 
 	//! @brief Write data into this output stream.
-	//! This operation is supported only for output streams.
+	//! For non-output streams, the behavior of this function is undefined.
 	//! @param t_buffer The data to write; the size of the span specifies how many bytes will be written.
 	//! @return The amount of bytes effectively written.
 	virtual std::size_t write(span<std::byte const> t_buffer);
 
 	//! @brief Get the current position of the seekable stream's cursor.
-	//! This operation is supported only for seekable streams.
+	//! For non-seekable streams, the behavior of this function is undefined.
 	//! @return An integral value representing the offset of the cursor from the beginning of the stream.
 	virtual std::size_t tell() const;
 
 	//! @brief Change the current position of the seekable stream's cursor.
-	//! This operation is supported only for seekable streams.
+	//! For non-seekable streams, the behavior of this function is undefined.
 	//! @param t_offset The offset to apply after the cursor's position has been manipulated according to the seek mode.
 	//! @param t_mode How to manipulate the cursor's position before applying the offset.
 	//! @return The new position of the stream's cursor (same as tell() after this seek()).
@@ -99,7 +98,7 @@ public:
 
 	//! @brief Map a specific range of the mappable stream into program memory for direct read/write access (memory-mapped I/O).
 	//! The resulting mapped range might be smaller than the requested one.
-	//! This operation is supported only for mappable streams.
+	//! For non-mappable streams, the behavior of this function is undefined.
 	//! @param t_offset The start of the range to map.
 	//! @param t_length The length of the range to map.
 	//! @return A span representing the mapped range on success; an empty span on failure.
@@ -107,7 +106,7 @@ public:
 
 	//! @brief Map a specific range of the mappable stream into program memory for direct read-only access (memory-mapped I/O).
 	//! The resulting mapped range might be smaller than the requested one.
-	//! This operation is supported only for mappable streams.
+	//! For non-mappable streams, the behavior of this function is undefined.
 	//! @param t_offset The start of the range to map.
 	//! @param t_length The length of the range to map.
 	//! @return A const span representing the mapped range on success; an empty span on failure.
@@ -116,14 +115,13 @@ public:
 	//! @brief Unmap a previosly memory-mapped I/O range for this mappable stream.
 	//! Calling unmap() is not necessary, as the stream is required to release all the mappings when destroyed;
 	//! it's recommended to use it to free resources while keeping the stream open.
-	//! This operation is supported only for mappable streams.
+	//! For non-mappable streams, the behavior of this function is undefined.
 	//! @param t_buffer A span representing a range previously mapped by this stream.
 	//! @return true if the range was unmapped successfully; false otherwise.
 	virtual bool unmap(span<std::byte const> t_buffer);
 
 protected:
 	//! @brief Initialize the stream with the given capabilities.
-	//! At least one between input and output must be specified, otherwise an exception of type logic_error will be thrown.
 	//! @param t_capabilities The capabilities of this stream.
 	stream(stream_capabilities t_capabilities);
 

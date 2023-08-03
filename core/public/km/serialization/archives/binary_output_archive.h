@@ -27,7 +27,7 @@ public:
 	binary_output_archive(stream& t_output_stream);
 
 	binary_output_archive(binary_output_archive const&) = delete;
-	binary_output_archive(binary_output_archive&&) noexcept;
+	binary_output_archive(binary_output_archive&&) noexcept = delete;
 	~binary_output_archive();
 
 	binary_output_archive& operator=(binary_output_archive const&) = delete;
@@ -39,7 +39,7 @@ protected:
 	// ~archive
 
 private:
-	stream* m_output_stream;
+	stream& m_output_stream;
 };
 
 }

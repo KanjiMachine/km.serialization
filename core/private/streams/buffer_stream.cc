@@ -12,7 +12,6 @@
 #include <km/span.h>
 #include <km/span_utils.h>
 
-#include "error.h"
 #include "streams/common.h"
 
 namespace km::serialization
@@ -123,7 +122,8 @@ std::size_t buffer_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
 		break;
 
 	default:
-		throw logic_error{ format_string("km::serialization::buffer_stream received invalid seek_mode value (%d).", static_cast<int>(t_mode)) };
+		// Ignore the request.
+		return m_cursor;
 	}
 
 	if (m_buffer.size() < m_cursor)

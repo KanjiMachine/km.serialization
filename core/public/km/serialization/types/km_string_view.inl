@@ -29,8 +29,9 @@ public:
 	using char_type = typename base::char_type;
 
 public:
-	explicit _impl(type t_object, bool t_include_size = true) noexcept :
+	explicit _impl(type t_object, archive& t_archive, bool t_include_size = true) noexcept :
 		base{ string_feature::include_size * t_include_size },
+		m_source_archive{ t_archive },
 		m_object{ t_object }
 	{
 	}
@@ -43,14 +44,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(t_new_size, m_object.get_length());
+		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, m_object.get_length());
 	}
 
 	virtual char_type* get_data() override
 	{
 		if constexpr (std::is_const_v<T>)
 		{
-			throw error_helpers::cannot_restore_const_object<T>("<string view data>");
+			throw error_helpers::cannot_restore_const_object<T>(m_source_archive);
 		}
 		else
 		{
@@ -65,6 +66,7 @@ public:
 	// ~basic_string
 
 private:
+	archive& m_source_archive;
 	type m_object;
 };
 
@@ -82,7 +84,7 @@ public:
 
 	void serialize(archive& t_archive)
 	{
-		t_archive(_impl{ m_string_view, false });
+		t_archive(_impl{ m_string_view, t_archive, false });
 	}
 
 private:
@@ -94,7 +96,7 @@ private:
 template<typename T, typename Traits>
 void serialize(archive& t_archive, basic_string_view<T, Traits>& t_object)
 {
-	t_archive(detail_km_string_view::_impl{ t_object });
+	t_archive(detail_km_string_view::_impl{ t_object, t_archive });
 }
 
 template<typename T, typename Traits>

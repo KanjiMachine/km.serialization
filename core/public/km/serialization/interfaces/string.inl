@@ -51,7 +51,7 @@ public:
 	{
 		if (m_index == m_size)
 		{
-			throw error_helpers::too_many_elements<type>(m_size);
+			throw error_helpers::too_many_elements<type>(t_archive, m_size);
 		}
 
 		if (t_archive.is_input())

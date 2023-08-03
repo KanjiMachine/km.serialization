@@ -30,8 +30,9 @@ public:
 	using const_iterator = typename type::const_iterator;
 
 public:
-	_bit_set_impl(type& t_container, bool t_include_size = true) noexcept :
+	_bit_set_impl(type& t_container, archive& t_archive, bool t_include_size = true) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
+		m_source_archive{ t_archive },
 		m_container{ t_container },
 		m_it_get{ t_container.cbegin() },
 		m_it_set{ t_container.begin() }
@@ -46,14 +47,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(t_new_size, Size);
+		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, Size);
 	}
 
 	virtual bool get_next_bit() override
 	{
 		if (m_it_get == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(Size);
+			throw error_helpers::too_many_elements<type>(m_source_archive, Size);
 		}
 
 		return *(m_it_get++);
@@ -63,7 +64,7 @@ public:
 	{
 		if (m_it_set == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(Size);
+			throw error_helpers::too_many_elements<type>(m_source_archive, Size);
 		}
 
 		*(m_it_set++) = t_value;
@@ -71,6 +72,7 @@ public:
 	// ~bit_set
 
 private:
+	archive& m_source_archive;
 	type& m_container;
 	const_iterator m_it_get;
 	iterator m_it_set;
@@ -97,11 +99,11 @@ public:
 			// Prevent input serialization of const span.
 			if (t_archive.is_input())
 			{
-				throw error_helpers::cannot_restore_const_object<type>();
+				throw error_helpers::cannot_restore_const_object<type>(t_archive);
 			}
 		}
 
-		t_archive(_bit_set_impl{ const_cast<_type&>(m_container), false });
+		t_archive(_bit_set_impl{ const_cast<_type&>(m_container), t_archive, false });
 	}
 
 private:
@@ -116,8 +118,9 @@ public:
 	using type = std::array<std::byte, Size>;
 
 public:
-	_blob_impl(type& t_container, bool t_include_size = true) noexcept :
+	_blob_impl(type& t_container, archive& t_archive, bool t_include_size = true) noexcept :
 		blob{ blob_feature::include_size * t_include_size },
+		m_source_archive{ t_archive },
 		m_container{ t_container }
 	{
 	}
@@ -130,7 +133,7 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(t_new_size, Size);
+		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, Size);
 	}
 
 	virtual std::byte* get_data() noexcept override
@@ -145,6 +148,7 @@ public:
 	// ~blob
 
 private:
+	archive& m_source_archive;
 	type& m_container;
 };
 
@@ -169,11 +173,11 @@ public:
 			// Prevent input serialization of const span.
 			if (t_archive.is_input())
 			{
-				throw error_helpers::cannot_restore_const_object<type>();
+				throw error_helpers::cannot_restore_const_object<type>(t_archive);
 			}
 		}
 
-		t_archive(_blob_impl{ const_cast<_type&>(m_container), false });
+		t_archive(_blob_impl{ const_cast<_type&>(m_container), t_archive, false });
 	}
 
 private:
@@ -189,8 +193,9 @@ public:
 	using iterator = typename type::iterator;
 
 public:
-	explicit _container_impl(type& t_container, bool t_include_size = true) noexcept :
+	explicit _container_impl(type& t_container, archive& t_archive, bool t_include_size = true) noexcept :
 		container{ container_feature::include_size * t_include_size },
+		m_source_archive{ t_archive },
 		m_container{ t_container },
 		m_it{ t_container.begin() }
 	{
@@ -204,14 +209,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(t_new_size, Size);
+		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, Size);
 	}
 
 	virtual void serialize_next_element(archive& t_archive) override
 	{
 		if (m_it == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(Size);
+			throw error_helpers::too_many_elements<type>(m_source_archive, Size);
 		}
 
 		return t_archive(*(m_it++));
@@ -219,6 +224,7 @@ public:
 	// ~container
 
 private:
+	archive& m_source_archive;
 	type& m_container;
 	iterator m_it;
 };
@@ -244,11 +250,11 @@ public:
 			// Prevent input serialization of const array.
 			if (t_archive.is_input())
 			{
-				throw error_helpers::cannot_restore_const_object<type>();
+				throw error_helpers::cannot_restore_const_object<type>(t_archive);
 			}
 		}
 
-		t_archive(_container_impl{ const_cast<_type&>(m_container), false });
+		t_archive(_container_impl{ const_cast<_type&>(m_container), t_archive, false });
 	}
 
 private:
@@ -262,15 +268,15 @@ void serialize(archive& t_archive, std::array<T, Size>& t_object)
 {
 	if constexpr (std::is_same_v<T, bool>)
 	{
-		t_archive(detail_std_array::_bit_set_impl{ t_object });
+		t_archive(detail_std_array::_bit_set_impl{ t_object, t_archive });
 	}
 	else if constexpr (std::is_same_v<T, std::byte>)
 	{
-		t_archive(detail_std_array::_blob_impl{ t_object });
+		t_archive(detail_std_array::_blob_impl{ t_object, t_archive });
 	}
 	else
 	{
-		t_archive(detail_std_array::_container_impl{ t_object });
+		t_archive(detail_std_array::_container_impl{ t_object, t_archive });
 	}
 }
 

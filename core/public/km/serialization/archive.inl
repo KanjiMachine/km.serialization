@@ -8,6 +8,9 @@
 
 #include "archive.h"
 
+// C++
+#include <cstddef>
+
 // km.common
 #include <km/traits.h>
 
@@ -16,18 +19,25 @@
 #include "error_helpers.h"
 #include "primitive_types.h"
 #include "section.h"
+#include "stack_frame.h"
 
 namespace km::serialization
 {
 
 inline archive::archive(archive_capabilities t_capabilities) noexcept :
 	m_capabilities{ t_capabilities },
-	m_context_list_head{}
+	m_context_list_head{},
+	m_stack_frame_list_head{}
 {
 }
 
 inline archive::~archive() noexcept(false)
 {
+	if (m_stack_frame_list_head)
+	{
+		// Something went wrong.
+		throw logic_error{ *this, "The archive was destroyed with a non-empty serialization stack." };
+	}
 }
 
 inline bool archive::is_output() const noexcept
@@ -59,7 +69,7 @@ void archive::operator()(T&& t_object)
 	{
 		if (is_input())
 		{
-			throw error_helpers::cannot_restore_const_object<T>();
+			throw error_helpers::cannot_restore_const_object<T>(*this);
 		}
 	}
 
@@ -74,7 +84,7 @@ void archive::operator()(T&& t_object, char const* t_key)
 	{
 		if (is_input())
 		{
-			throw error_helpers::cannot_restore_const_object<T>(t_key);
+			throw error_helpers::cannot_restore_const_object<T>(*this, t_key);
 		}
 	}
 
@@ -97,12 +107,12 @@ T* archive::find_context() const noexcept
 
 inline void archive::enter_section(char const* /*t_name*/)
 {
-	throw logic_error{ "enter_section() not implemented by the archive." };
+	throw logic_error{ *this, "enter_section() not implemented by the archive." };
 }
 
 inline void archive::exit_section()
 {
-	throw logic_error{ "exit_section() not implemented by the archive." };
+	throw logic_error{ *this, "exit_section() not implemented by the archive." };
 }
 
 template<typename T>

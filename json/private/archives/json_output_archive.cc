@@ -54,7 +54,8 @@ public:
 	using Ch = char;
 
 public:
-	_rapidjson_stream(stream& t_stream) :
+	_rapidjson_stream(stream& t_stream, json_output_archive& t_archive) :
+		m_archive{ t_archive },
 		m_stream{ t_stream },
 		m_temp_buffer{}
 	{
@@ -116,11 +117,10 @@ private:
 			if (data_written < data_size)
 			{
 				throw runtime_error{
-					format_string(
-						"km::serialization::json_output_archive attempted to write %zu bytes of data, but managed to write only %zu.",
-						data_size,
-						data_written
-					)
+					m_archive,
+					"km::serialization::json_output_archive attempted to write %zu bytes of data, but managed to write only %zu.",
+					data_size,
+					data_written
 				};
 			}
 
@@ -129,6 +129,8 @@ private:
 	}
 
 private:
+	//! @brief The JSON archive associated to this RapidJSON stream.
+	json_output_archive& m_archive;
 	//! @brief The serialization stream object where the data will be written.
 	stream& m_stream;
 	//! @brief An intermediate buffer that stores the data received from the writer before being written into the serialization stream object.
@@ -140,6 +142,9 @@ private:
 //! @brief Struct storing the internal state of the JSON output archive.
 struct json_output_archive::state
 {
+	//! @brief The JSON archive owning this state.
+	json_output_archive& owner;
+
 	//! @brief The output stream.
 	stream& output_stream;
 
@@ -170,7 +175,7 @@ struct json_output_archive::state
 		detail_json_archives::rapidjson_value& value = stack.back();
 		if (!value.IsNull())
 		{
-			throw logic_error{ "km::serialization::json_output_archive cannot set more than one value in the same scope." };
+			throw logic_error{ owner, "km::serialization::json_output_archive cannot set more than one value in the same scope." };
 		}
 	}
 
@@ -247,7 +252,7 @@ struct json_output_archive::state
 			}
 			catch (std::range_error const&)
 			{
-				throw runtime_error{ "km::serialization::json_output_archive failed conversion of string to UTF-8." };
+				throw runtime_error{ owner, "km::serialization::json_output_archive failed conversion of string to UTF-8." };
 			}
 			value.SetString(result.c_str(), result.size(), document.GetAllocator());
 		}
@@ -276,7 +281,7 @@ struct json_output_archive::state
 		detail_json_archives::rapidjson_value& scope = stack.back();
 		if (scope.HasMember(t_key))
 		{
-			throw runtime_error{ format_string("km::serialization::json_output_archive cannot add value with duplicate key '%s'.", t_key) };
+			throw runtime_error{ owner, "km::serialization::json_output_archive cannot add value with duplicate key '%s'.", t_key };
 		}
 
 		scope.AddMember(detail_json_archives::rapidjson_value(t_key, document.GetAllocator()), detail_json_archives::rapidjson_value{}, document.GetAllocator());
@@ -320,11 +325,11 @@ json_output_archive::json_output_archive(stream& t_output_stream, int t_indent, 
 	archive{ archive_capability::output },
 	m_state{}
 {
-	std::unique_ptr<struct state> state{ new (struct state){ t_output_stream } };
+	std::unique_ptr<struct state> state{ new (struct state){ *this, t_output_stream } };
 	// The stream must be an input stream.
 	if (!state->output_stream.is_output())
 	{
-		throw logic_error{ "km::serialization::json_output_archive requires an output stream." };
+		throw logic_error{ *this, "km::serialization::json_output_archive requires an output stream." };
 	}
 
 	// The document value is the root scope.
@@ -333,8 +338,6 @@ json_output_archive::json_output_archive(stream& t_output_stream, int t_indent, 
 	state->stack.push_back(std::ref<detail_json_archives::rapidjson_value>(state->document));
 	m_state = std::move(state);
 }
-
-json_output_archive::json_output_archive(json_output_archive&&) noexcept = default;
 
 json_output_archive::~json_output_archive() noexcept(false)
 try
@@ -350,7 +353,7 @@ try
 		bool succeeded;
 		{
 			// Finalize the document and write it in the output stream.
-			detail_json_output_archive::_rapidjson_stream stream{ m_state->output_stream };
+			detail_json_output_archive::_rapidjson_stream stream{ m_state->output_stream, *this };
 			if (m_state->indent >= 0)
 			{
 				// Generate indented output.
@@ -368,7 +371,7 @@ try
 
 		if (!succeeded)
 		{
-			throw runtime_error{ "km::serialization::json_output_archive failed to finalize JSON document." };
+			throw runtime_error{ *this, "km::serialization::json_output_archive failed to finalize JSON document." };
 		}
 	}
 }
@@ -385,50 +388,50 @@ catch (...)
 
 bool json_output_archive::process(void* t_object, type_id t_type_id)
 {
-	if ((m_state == nullptr) || (m_state->stack.empty()))
+	if (m_state->stack.empty())
 	{
-		throw logic_error{ "km::serialization::json_output_archive internal state is corrupted." };
+		throw logic_error{ *this, "km::serialization::json_output_archive internal state is corrupted." };
 	}
 
 	if (t_type_id == type_id::of<signed int>())
 	{
-		m_state->set_signed_integer_number(narrow_cast<std::int64_t>(*reinterpret_cast<signed int const*>(t_object)));
+		m_state->set_signed_integer_number(narrow_cast<std::int64_t>(*reinterpret_cast<signed int const*>(t_object), *this));
 	}
 	else if (t_type_id == type_id::of<signed char>())
 	{
-		m_state->set_signed_integer_number(narrow_cast<std::int64_t>(*reinterpret_cast<signed char const*>(t_object)));
+		m_state->set_signed_integer_number(narrow_cast<std::int64_t>(*reinterpret_cast<signed char const*>(t_object), *this));
 	}
 	else if (t_type_id == type_id::of<signed short int>())
 	{
-		m_state->set_signed_integer_number(narrow_cast<std::int64_t>(*reinterpret_cast<signed short int const*>(t_object)));
+		m_state->set_signed_integer_number(narrow_cast<std::int64_t>(*reinterpret_cast<signed short int const*>(t_object), *this));
 	}
 	else if (t_type_id == type_id::of<signed long int>())
 	{
-		m_state->set_signed_integer_number(narrow_cast<std::int64_t>(*reinterpret_cast<signed long int const*>(t_object)));
+		m_state->set_signed_integer_number(narrow_cast<std::int64_t>(*reinterpret_cast<signed long int const*>(t_object), *this));
 	}
 	else if (t_type_id == type_id::of<signed long long int>())
 	{
-		m_state->set_signed_integer_number(narrow_cast<std::int64_t>(*reinterpret_cast<signed long long int const*>(t_object)));
+		m_state->set_signed_integer_number(narrow_cast<std::int64_t>(*reinterpret_cast<signed long long int const*>(t_object), *this));
 	}
 	else if (t_type_id == type_id::of<unsigned int>())
 	{
-		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<unsigned int const*>(t_object)));
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<unsigned int const*>(t_object), *this));
 	}
 	else if (t_type_id == type_id::of<unsigned char>())
 	{
-		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<unsigned char const*>(t_object)));
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<unsigned char const*>(t_object), *this));
 	}
 	else if (t_type_id == type_id::of<unsigned short int>())
 	{
-		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<unsigned short int const*>(t_object)));
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<unsigned short int const*>(t_object), *this));
 	}
 	else if (t_type_id == type_id::of<unsigned long int>())
 	{
-		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<unsigned long int const*>(t_object)));
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<unsigned long int const*>(t_object), *this));
 	}
 	else if (t_type_id == type_id::of<unsigned long long int>())
 	{
-		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<unsigned long long int const*>(t_object)));
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<unsigned long long int const*>(t_object), *this));
 	}
 	else if (t_type_id == type_id::of<float>())
 	{
@@ -505,8 +508,10 @@ bool json_output_archive::process(void* t_object, type_id t_type_id)
 		auto& container_object = *reinterpret_cast<container*>(t_object);
 		m_state->set_array();
 		std::size_t const container_size = container_object.get_size();
+		detail_json_archives::container_element_frame current_element_frame{ *this };
 		for (std::size_t i = 0; i < container_size; ++i)
 		{
+			current_element_frame.set_index(i);
 			m_state->add_array_element_value();
 			container_object.serialize_next_element(*this);
 			m_state->close_value();
@@ -525,7 +530,7 @@ bool json_output_archive::process(void* t_object, type_id t_type_id)
 
 		if (!to_base64(blob_span, { base64_data.data() + detail_json_archives::base64_prefix.get_length(), base64_data.length() - detail_json_archives::base64_prefix.get_length() }))
 		{
-			throw runtime_error{ "km::serialization::json_output_archive failed base64 encoding of data." };
+			throw runtime_error{ *this, "km::serialization::json_output_archive failed base64 encoding of data." };
 		}
 
 		m_state->set_string(to_const_string_view(base64_data));
@@ -581,7 +586,7 @@ void json_output_archive::enter_section(char const* t_name)
 {
 	if ((m_state == nullptr) || (m_state->stack.empty()))
 	{
-		throw logic_error{ "km::serialization::json_output_archive internal stack is corrupted." };
+		throw logic_error{ *this, "km::serialization::json_output_archive internal stack is corrupted." };
 	}
 
 	// The enclosing section is a JSON object.
@@ -600,7 +605,7 @@ void json_output_archive::exit_section()
 {
 	if ((m_state == nullptr) || (m_state->stack.empty()))
 	{
-		throw logic_error{ "km::serialization::json_output_archive internal stack is corrupted." };
+		throw logic_error{ *this, "km::serialization::json_output_archive internal stack is corrupted." };
 	}
 
 	// Close the current scope.

@@ -270,21 +270,19 @@ void save(archive& t_archive, T const& t_enum_object)
 				if constexpr (std::is_signed_v<detail_enum::corrected_underlying_type_t<T>>)
 				{
 					throw runtime_error{
-						format_string(
-							"The enumerator value '%jd' of enum type '" KM_FMT_STRING_VIEW "' could not be converted to string.",
-							static_cast<std::intmax_t>(t_enum_object),
-							KM_FMTARG_STRING_VIEW(enum_type_name)
-						)
+						t_archive,
+						"The enumerator value '%jd' of enum type '" KM_FMT_STRING_VIEW "' could not be converted to string.",
+						static_cast<std::intmax_t>(t_enum_object),
+						KM_FMTARG_STRING_VIEW(enum_type_name)
 					};
 				}
 				else
 				{
 					throw runtime_error{
-						format_string(
-							"The enumerator value '%ju' of enum type '" KM_FMT_STRING_VIEW "' could not be converted to string.",
-							static_cast<std::uintmax_t>(t_enum_object),
-							KM_FMTARG_STRING_VIEW(enum_type_name)
-						)
+						t_archive,
+						"The enumerator value '%ju' of enum type '" KM_FMT_STRING_VIEW "' could not be converted to string.",
+						static_cast<std::uintmax_t>(t_enum_object),
+						KM_FMTARG_STRING_VIEW(enum_type_name)
 					};
 				}
 			}
@@ -335,11 +333,10 @@ void restore(archive& t_archive, T& t_enum_object)
 				// Parsing failed.
 				const_string_view const enum_type_name = type_id::of<T>().to_string();
 				throw runtime_error{
-					format_string(
-						"Unrecognized enumerator '" KM_FMT_STRING_VIEW "' for enum type '" KM_FMT_STRING_VIEW "'.",
-						KM_FMTARG_STRING_VIEW(trimmed_string_value),
-						KM_FMTARG_STRING_VIEW(enum_type_name)
-					)
+					t_archive,
+					"Unrecognized enumerator '" KM_FMT_STRING_VIEW "' for enum type '" KM_FMT_STRING_VIEW "'.",
+					KM_FMTARG_STRING_VIEW(trimmed_string_value),
+					KM_FMTARG_STRING_VIEW(enum_type_name)
 				};
 			}
 

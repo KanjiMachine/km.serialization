@@ -28,7 +28,7 @@ public:
 	binary_input_archive(stream& t_input_stream);
 
 	binary_input_archive(binary_input_archive const&) = delete;
-	binary_input_archive(binary_input_archive&&) noexcept;
+	binary_input_archive(binary_input_archive&&) noexcept = delete;
 	~binary_input_archive();
 
 	binary_input_archive& operator=(binary_input_archive const&) = delete;
@@ -40,7 +40,7 @@ protected:
 	// ~archive
 
 private:
-	stream* m_input_stream;
+	stream& m_input_stream;
 };
 
 }
