@@ -81,6 +81,8 @@ set(
 	# Serialization streams.
 	"streams/buffer_stream.h"
 	"streams/buffer_view_stream.h"
+	"streams/hash_stream.h"
+	"streams/hash_stream.inl"
 	"streams/size_stream.h"
 	"streams/tee_stream.h"
 	# Serialization functions for STL and KM.Common.

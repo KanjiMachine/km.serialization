@@ -47,7 +47,7 @@ public:
 	tee_stream(tee_stream const&) = delete;
 	tee_stream(tee_stream&&) noexcept = delete;
 
-	// ~stream
+	// stream
 	virtual std::size_t read(span<std::byte> t_buffer) override;
 	virtual std::size_t write(span<std::byte const> t_buffer) override;
 	virtual std::size_t tell() const override;
