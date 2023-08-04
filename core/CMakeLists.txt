@@ -82,6 +82,7 @@ set(
 	"streams/buffer_stream.h"
 	"streams/buffer_view_stream.h"
 	"streams/size_stream.h"
+	"streams/tee_stream.h"
 	# Serialization functions for STL and KM.Common.
 	"types/array.h"
 	"types/array.inl"
@@ -143,6 +144,7 @@ set(
 	"streams/common.h"
 	"streams/common.inl"
 	"streams/size_stream.cc"
+	"streams/tee_stream.cc"
 	# Serialization functions for STL and KM.Common.
 	"types/enum.cc"
 	"types/km_mac_address.cc"

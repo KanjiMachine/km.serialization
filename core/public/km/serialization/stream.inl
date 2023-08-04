@@ -20,6 +20,11 @@ inline stream::~stream() noexcept
 {
 }
 
+inline bool stream::is_valid() const noexcept
+{
+	return m_capabilities.has_any(stream_capability::input | stream_capability::output);
+}
+
 inline bool stream::is_input() const noexcept
 {
 	return m_capabilities.has_any(stream_capability::input | stream_capability::map);

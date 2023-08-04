@@ -54,6 +54,10 @@ class stream
 public:
 	virtual ~stream() noexcept = 0;
 
+	//! @brief Check if this stream is valid (it has a valid set of capabilities).
+	//! @return true if it's valid; false otherwise.
+	bool is_valid() const noexcept;
+
 	//! @brief Test if this stream is an input stream or not.
 	//! Mappable streams are implicitly input streams.
 	//! @return true if this stream is an input stream; false otherwise.
