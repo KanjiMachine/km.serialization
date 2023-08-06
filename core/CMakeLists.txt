@@ -81,6 +81,8 @@ set(
 	# Serialization streams.
 	"streams/buffer_stream.h"
 	"streams/buffer_view_stream.h"
+	"streams/file_stream.h"
+	"streams/file_stream.inl"
 	"streams/hash_stream.h"
 	"streams/hash_stream.inl"
 	"streams/multiplex_stream.h"
@@ -146,6 +148,7 @@ set(
 	"streams/buffer_view_stream.cc"
 	"streams/common.h"
 	"streams/common.inl"
+	"streams/file_stream.cc"
 	"streams/multiplex_stream.cc"
 	"streams/size_stream.cc"
 	"streams/tee_stream.cc"
