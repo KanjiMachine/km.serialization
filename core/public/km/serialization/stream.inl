@@ -22,7 +22,7 @@ inline stream::~stream() noexcept
 
 inline bool stream::is_valid() const noexcept
 {
-	return m_capabilities.has_any(stream_capability::input | stream_capability::output);
+	return m_capabilities.has_any(stream_capability::input | stream_capability::output | stream_capability::map);
 }
 
 inline bool stream::is_input() const noexcept

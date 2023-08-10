@@ -31,6 +31,47 @@ target_link_libraries(
 		km::type_id
 )
 
+# Determine how to implement km::serialization::file_stream.
+set(_FILE_STREAM_IMPLEMENTATIONS "ISO-C")
+set(_FILE_STREAM_PREFERRED_IMPLEMENTATION "ISO-C")
+
+include(CheckIncludeFileCXX)
+check_include_file_cxx("unistd.h" _HAS_UNISTD_H)
+if(_HAS_UNISTD_H)
+	# POSIX system.
+	list(APPEND _FILE_STREAM_IMPLEMENTATIONS "POSIX")
+	set(_FILE_STREAM_PREFERRED_IMPLEMENTATION "POSIX")
+endif()
+unset(_HAS_UNISTD_H)
+
+# Let the user choose the implementation.
+set(
+	OPTION_KM_SERIALIZATION_FILE_STREAM_IMPLEMENTATION
+	"${_FILE_STREAM_PREFERRED_IMPLEMENTATION}"
+	CACHE STRING
+	"Which implementation to use for km::serialization::file_stream. The list of available implementations is determined based on what the target platform offers."
+)
+set_property(
+	CACHE OPTION_KM_SERIALIZATION_FILE_STREAM_IMPLEMENTATION
+	PROPERTY STRINGS "${_FILE_STREAM_IMPLEMENTATIONS}"
+)
+# Limit the choice to what has been discovered.
+if(NOT "${OPTION_KM_SERIALIZATION_FILE_STREAM_IMPLEMENTATION}" IN_LIST _FILE_STREAM_IMPLEMENTATIONS)
+	message(FATAL_ERROR "KM_SERIALIZATION_FILE_STREAM_IMPLEMENTATION: Value '${OPTION_KM_SERIALIZATION_FILE_STREAM_IMPLEMENTATION}' is not a valid value for the current target platform.")
+endif()
+unset(_FILE_STREAM_PREFERRED_IMPLEMENTATION)
+unset(_FILE_STREAM_IMPLEMENTATIONS)
+
+if ("${OPTION_KM_SERIALIZATION_FILE_STREAM_IMPLEMENTATION}" STREQUAL "ISO-C")
+	target_compile_definitions(km_serialization PRIVATE "KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API=1")
+	message(STATUS "km::serialization::file_stream: Using generic ISO-C implementation.")
+elseif(${OPTION_KM_SERIALIZATION_FILE_STREAM_IMPLEMENTATION} STREQUAL "POSIX")
+	target_compile_definitions(km_serialization PRIVATE "KM_SERIALIZATION_FILE_STREAM_USE_POSIX_API=1")
+	message(STATUS "km::serialization::file_stream: Using POSIX implementation.")
+else()
+	message(FATAL_ERROR "KM_SERIALIZATION_FILE_STREAM_IMPLEMENTATION: Value '${OPTION_KM_SERIALIZATION_FILE_STREAM_IMPLEMENTATION}' is not a valid value.")
+endif()
+
 # Public sources.
 set(
 	PUBLIC_SOURCES
