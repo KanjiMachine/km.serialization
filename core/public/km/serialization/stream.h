@@ -108,6 +108,12 @@ public:
 	//! @return A span representing the mapped range on success; an empty span on failure.
 	virtual span<std::byte> map(std::size_t t_offset, std::size_t t_length);
 
+	//! @brief Map the entire content of the file into program memory for direct read/write access (memory-mapped I/O).
+	//! This function is equivalent to map(0, std::numeric_limits<std::size_t>::max()).
+	//! For non-mappable streams, the behavior of this function is undefined.
+	//! @return A span representing the entire content of the file on success; an empty span otherwise.
+	span<std::byte> map_all();
+
 	//! @brief Map a specific range of the mappable stream into program memory for direct read-only access (memory-mapped I/O).
 	//! The resulting mapped range might be smaller than the requested one.
 	//! For non-mappable streams, the behavior of this function is undefined.
@@ -115,6 +121,12 @@ public:
 	//! @param t_length The length of the range to map.
 	//! @return A const span representing the mapped range on success; an empty span on failure.
 	virtual span<std::byte const> map_read_only(std::size_t t_offset, std::size_t t_length);
+
+	//! @brief Map the entire content of the file into program memory for direct read-only access (memory-mapped I/O).
+	//! This function is equivalent to map_read_only(0, std::numeric_limits<std::size_t>::max()).
+	//! For non-mappable streams, the behavior of this function is undefined.
+	//! @return A const span representing the entire content of the file on success; an empty span otherwise.
+	span<std::byte const> map_all_read_only();
 
 	//! @brief Unmap a previosly memory-mapped I/O range for this mappable stream.
 	//! Calling unmap() is not necessary, as the stream is required to release all the mappings when destroyed;

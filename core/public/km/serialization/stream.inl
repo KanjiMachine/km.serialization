@@ -8,6 +8,9 @@
 
 #include "stream.h"
 
+// C++
+#include <limits>
+
 namespace km::serialization
 {
 
@@ -70,9 +73,19 @@ inline span<std::byte> stream::map(std::size_t /*t_offset*/, std::size_t /*t_len
 	return {};
 }
 
+inline span<std::byte> stream::map_all()
+{
+	return map(0, std::numeric_limits<std::size_t>::max());
+}
+
 inline span<std::byte const> stream::map_read_only(std::size_t /*t_offset*/, std::size_t /*t_length*/)
 {
 	return {};
+}
+
+inline span<std::byte const> stream::map_all_read_only()
+{
+	return map_read_only(0, std::numeric_limits<std::size_t>::max());
 }
 
 inline bool stream::unmap(span<std::byte const> /*t_buffer*/)

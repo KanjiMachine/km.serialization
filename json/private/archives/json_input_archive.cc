@@ -43,7 +43,7 @@ namespace km::serialization
 namespace detail_json_input_archive
 {
 
-//! @brief Custom RapidJSON stream class that reads from the km::serialization::stream object via memory mapped I/O (map_read_only()).
+//! @brief Custom RapidJSON stream class that reads from the km::serialization::stream object via memory-mapped I/O.
 //! Check the RapidJSON documentation for more details about the implemented member functions.
 //! This class might follow a different naming convention for its members in order to meet the requirements for RapidJSON streams.
 class _rapidjson_map_stream
@@ -54,23 +54,22 @@ public:
 public:
 	_rapidjson_map_stream(stream& t_stream) :
 		m_stream{ t_stream },
-		m_cursor{},
-		m_data{}
+		m_data{ m_stream.map_all_read_only() },
+		m_current{ reinterpret_cast<char const*>(m_data.get_data()) },
+		m_end{ m_current + m_data.get_size() }
 	{
-		span<std::byte const> stream_span = m_stream.map_read_only(0, std::numeric_limits<std::size_t>::max());
-		m_data = { reinterpret_cast<char const*>(stream_span.get_data()), stream_span.get_size() };
 	}
 
 	~_rapidjson_map_stream()
 	{
-		m_stream.unmap({ reinterpret_cast<std::byte const*>(m_data.get_data()), m_data.get_size() });
+		m_stream.unmap(m_data);
 	}
 
 	Ch Peek() const
 	{
-		if (m_cursor < m_data.get_size())
+		if (m_current < m_end)
 		{
-			return m_data[m_cursor];
+			return *m_current;
 		}
 
 		// End of data.
@@ -79,9 +78,9 @@ public:
 
 	Ch Take()
 	{
-		if (m_cursor < m_data.get_size())
+		if (m_current < m_end)
 		{
-			return m_data[m_cursor++];
+			return *(m_current++);
 		}
 
 		// End of data.
@@ -90,7 +89,7 @@ public:
 
 	std::size_t Tell() const
 	{
-		return m_cursor;
+		return m_current - reinterpret_cast<char const*>(m_data.get_data());
 	}
 
 	Ch* PutBegin()
@@ -117,8 +116,9 @@ public:
 
 private:
 	stream& m_stream;
-	std::size_t m_cursor;
-	span<char const> m_data;
+	span<std::byte const> m_data;
+	char const* m_current;
+	char const* m_end;
 };
 
 //! @brief Custom RapidJSON stream class that reads from the km::serialization::stream object via read().
