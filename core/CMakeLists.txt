@@ -38,11 +38,21 @@ set(_FILE_STREAM_PREFERRED_IMPLEMENTATION "ISO-C")
 include(CheckIncludeFileCXX)
 check_include_file_cxx("unistd.h" _HAS_UNISTD_H)
 if(_HAS_UNISTD_H)
-	# POSIX system.
+	# POSIX API is available.
 	list(APPEND _FILE_STREAM_IMPLEMENTATIONS "POSIX")
 	set(_FILE_STREAM_PREFERRED_IMPLEMENTATION "POSIX")
 endif()
 unset(_HAS_UNISTD_H)
+check_include_file_cxx("Windows.h" _HAS_WINDOWS_H)
+if(_HAS_WINDOWS_H)
+	# Windows API is available.
+	list(APPEND _FILE_STREAM_IMPLEMENTATIONS "WINDOWS")
+	# Windows API can be used in Cygwin, but it bypasses the POSIX emulation layer. It might open some special files incorrectly or fail to open them at all.
+	if(NOT "${CMAKE_SYSTEM_NAME}" STREQUAL "Cygwin")
+		set(_FILE_STREAM_PREFERRED_IMPLEMENTATION "WINDOWS")
+	endif()
+endif()
+unset(_HAS_WINDOWS_H)
 
 # Let the user choose the implementation.
 set(
@@ -68,6 +78,9 @@ if ("${OPTION_KM_SERIALIZATION_FILE_STREAM_IMPLEMENTATION}" STREQUAL "ISO-C")
 elseif(${OPTION_KM_SERIALIZATION_FILE_STREAM_IMPLEMENTATION} STREQUAL "POSIX")
 	target_compile_definitions(km_serialization PRIVATE "KM_SERIALIZATION_FILE_STREAM_USE_POSIX_API=1")
 	message(STATUS "km::serialization::file_stream: Using POSIX implementation.")
+elseif(${OPTION_KM_SERIALIZATION_FILE_STREAM_IMPLEMENTATION} STREQUAL "WINDOWS")
+	target_compile_definitions(km_serialization PRIVATE "KM_SERIALIZATION_FILE_STREAM_USE_WINDOWS_API=1")
+	message(STATUS "km::serialization::file_stream: Using Windows implementation.")
 else()
 	message(FATAL_ERROR "KM_SERIALIZATION_FILE_STREAM_IMPLEMENTATION: Value '${OPTION_KM_SERIALIZATION_FILE_STREAM_IMPLEMENTATION}' is not a valid value.")
 endif()
@@ -187,6 +200,8 @@ set(
 	# Serialization streams.
 	"streams/buffer_stream.cc"
 	"streams/buffer_view_stream.cc"
+	"streams/buffered_file.h"
+	"streams/buffered_file.inl"
 	"streams/common.h"
 	"streams/common.inl"
 	"streams/file_stream.cc"
