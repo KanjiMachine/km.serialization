@@ -21,8 +21,8 @@ inline section::section(archive& t_archive, char const* t_key) :
 	m_key{},
 	m_exceptions_count{}
 {
-	// No section calls for raw archives.
-	if (!t_archive.is_raw() && t_key && t_key[0])
+	// No section calls for flat archives.
+	if (!t_archive.is_flat() && t_key && t_key[0])
 	{
 		t_archive.enter_section(t_key);
 		// Remember that we created a named section.

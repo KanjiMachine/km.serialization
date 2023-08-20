@@ -245,13 +245,14 @@ enumerator_provider_registration::enumerator_provider_registration(traits::type_
 template<typename T, typename>
 void save(archive& t_archive, T const& t_enum_object)
 {
-	if (t_archive.is_raw())
+	if (t_archive.is_binary())
 	{
-		// For raw archives, serialize the underlying value.
+		// Binary serialization.
 		t_archive(static_cast<std::underlying_type_t<T>>(t_enum_object));
 	}
 	else
 	{
+		// Text serialization.
 		// Convert the value to string; use an enumerator name if possible.
 		enumerator_provider_proxy<T> const provider;
 		std::string string_value = to_std_string(provider.value_to_name(t_enum_object));
@@ -298,15 +299,16 @@ void save(archive& t_archive, T const& t_enum_object)
 template<typename T, typename>
 void restore(archive& t_archive, T& t_enum_object)
 {
-	if (t_archive.is_raw())
+	if (t_archive.is_binary())
 	{
-		// For raw archives, serialize the underlying value.
+		// Binary serialization.
 		auto value = static_cast<std::underlying_type_t<T>>(t_enum_object);
 		t_archive(value);
 		t_enum_object = static_cast<T>(value);
 	}
 	else
 	{
+		// Text serialization.
 		using underlying_type = detail_enum::corrected_underlying_type_t<T>;
 
 		// Convert the string to value; match an enumerator name if possible.

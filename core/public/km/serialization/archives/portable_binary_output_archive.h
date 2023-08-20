@@ -16,7 +16,7 @@ class stream;
 namespace km::serialization
 {
 
-//! @brief Raw output serialization archive that serializes data in a compact binary format.
+//! @brief Flat output serialization archive that serializes data in a compact binary format.
 //! The resulting binary data satisfies the following properties:
 //! - Bytes are 8-bit; multi-byte values are serialized as little-endian.
 //! - Signed integral types are serialized using 2's complement, without padding bits.

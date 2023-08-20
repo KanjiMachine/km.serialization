@@ -16,7 +16,7 @@ class stream;
 namespace km::serialization
 {
 
-//! @brief Raw input serialization archive that deserializes data encoded in a compact binary format.
+//! @brief Flat input serialization archive that deserializes data encoded in a compact binary format.
 //! This class can deserialize data produced by portable_binary_output_archive.
 //! The same requirements and guidelines specified for portable_binary_output_archive apply to this archive as well.
 //! Like with portable_binary_output_archive, some primitive serializable types might not be supported at all (like wchar_t), and some types might be conditionally supported (usually depending on the platform).

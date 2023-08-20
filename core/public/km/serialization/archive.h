@@ -39,9 +39,13 @@ enum class archive_capability
 	input = bit(0),
 	//! @brief The archive is a stream archive.
 	stream = bit(1),
-	//! @brief The archive is a raw archive.
-	//! enter_section() and exit_section() are never called for such archives.
-	raw = bit(2)
+	//! @brief The archive is a flat archive.
+	//! 'archive::enter_section()' and 'archive::exit_section()' is never called for such archives, even if a named section is created explicitly.
+	//! Flat archives are implicitly stream archives, so specifying 'stream' is not required.
+	flat = bit(2),
+	//! @brief The archive is a binary archive.
+	//! If this capability is absent, then the archive is a text archive.
+	binary = bit(3)
 };
 KM_DEFINE_BIT_MASK_TYPE(archive_capabilities, archive_capability)
 
@@ -52,7 +56,8 @@ KM_DEFINE_BIT_MASK_TYPE(archive_capabilities, archive_capability)
 //! serialized doesn't matter, as long as the names are unique within the same section and they match between input and output serialization.
 //! Archives can either handle data types directly or delegate to the serialize function for the data type.
 //! Archives can be optionally stream-based, where order of sections actually matters. Such archives are suitable for non-seekable stream-oriented channels like network sockets.
-//! Archives can be optionally raw archives, where sections are ignored completely, organizing the data in a flat structure. Such archives usually define compact binary formats.
+//! Archives can be optionally flat archives, where sections are ignored completely, organizing the data in a flat structure.
+//! Archives are either text archives or binary archives; some types can use this information to decide whether to serialize using a text format or a binary format.
 //! Usually, archive implementations aren't responsible of WHERE the data is stored, and they delegate such responsibility to the associated stream object.
 class archive
 {
@@ -80,17 +85,20 @@ public:
 	bool is_input() const noexcept;
 
 	//! @brief Check whether this archive is a stream archive or not.
-	//! Stream archives requires data to be serialized in the exact same order between input
-	//! and output (that is, the order of sections and values must match), so re-arranging
-	//! fields is not possible.
+	//! Stream archives requires data to be serialized in the exact same order between input and output (that is, the order of sections and values must match); re-arranging fields is not possible.
 	//! @return true if this archive is a stream archive; false otherwise.
 	bool is_stream() const noexcept;
 
-	//! @brief Check whether this archive is a raw archive or not.
-	//! Raw archives are almost identical to stream archives, with the only difference that
-	//! sections are completely ignored (they have no effect).
-	//! @return true if this archive is a raw archive; false otherwise.
-	bool is_raw() const noexcept;
+	//! @brief Check whether this archive is a flat archive or not.
+	//! Flat archives are stream archives that flatten the data hierarchy, ignoring section names.
+	//! @return true if this archive is a flat archive; false otherwise.
+	bool is_flat() const noexcept;
+
+	//! @brief Check whether this archive is a binary archive or not.
+	//! Serialization functions can use this info to decide whether to serialize data using a binary format or a text format.
+	//! @note This info is purely a hint, and serialization functions are not required to behave differently based on this information.
+	//! @return true if this archive is a binary archive; false if it's a text archive.
+	bool is_binary() const noexcept;
 
 	//! @brief Serialize an object through this archive, inside the current section.
 	//! Objects of const type can be serialized only by output archives; with input archives it will fail with an exception of type km::serialization::logic_error.

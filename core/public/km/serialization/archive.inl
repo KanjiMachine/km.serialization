@@ -52,13 +52,18 @@ inline bool archive::is_input() const noexcept
 
 inline bool archive::is_stream() const noexcept
 {
-	// Raw archives are implicitly stream archives.
-	return m_capabilities.has_any(archive_capability::stream | archive_capability::raw);
+	// Flat archives are implicitly stream archives.
+	return m_capabilities.has_any(archive_capability::stream | archive_capability::flat);
 }
 
-inline bool archive::is_raw() const noexcept
+inline bool archive::is_flat() const noexcept
 {
-	return m_capabilities.has(archive_capability::raw);
+	return m_capabilities.has(archive_capability::flat);
+}
+
+inline bool archive::is_binary() const noexcept
+{
+	return m_capabilities.has(archive_capability::binary);
 }
 
 template<typename T, typename>

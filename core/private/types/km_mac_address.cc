@@ -54,9 +54,9 @@ static logic_error _wrong_mac_address_buffer_size(archive& t_archive, std::size_
 
 void serialize(archive& t_archive, mac_address& t_object)
 {
-	if (t_archive.is_raw())
+	if (t_archive.is_binary())
 	{
-		// Save as fixed-size blob.
+		// Binary serialization.
 		static_assert(sizeof(std::uint8_t) == 1, "Blob-based serialization assumes 1 byte is 8 bits.");
 		static_assert(mac_address::octets_count == 6, "Blob-based serialization assumes mac_address has 6 octets.");
 		std::byte mac_address_bytes[] = {
@@ -72,7 +72,6 @@ void serialize(archive& t_archive, mac_address& t_object)
 
 		if (t_archive.is_input())
 		{
-			// Restore from fixed-size blob.
 			t_object = mac_address{
 				static_cast<std::uint8_t>(mac_address_bytes[0]),
 				static_cast<std::uint8_t>(mac_address_bytes[1]),
@@ -85,7 +84,7 @@ void serialize(archive& t_archive, mac_address& t_object)
 	}
 	else
 	{
-		// Save as string.
+		// Text serialization.
 		constexpr std::size_t mac_address_string_length = mac_address::string_length();
 		char mac_address_string_buffer[mac_address_string_length];
 		string_view mac_address_string{ mac_address_string_buffer, mac_address_string_length };
@@ -98,7 +97,6 @@ void serialize(archive& t_archive, mac_address& t_object)
 
 		if (t_archive.is_input())
 		{
-			// Restore from string.
 			try
 			{
 				t_object = mac_address::from_string(mac_address_string).value();

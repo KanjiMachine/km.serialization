@@ -38,7 +38,7 @@ static void write(binary_output_archive& t_archive, stream& t_stream, km::span<s
 }
 
 binary_output_archive::binary_output_archive(stream& t_output_stream) :
-	archive{ archive_capability::output | archive_capability::stream | archive_capability::raw },
+	archive{ archive_capability::output | archive_capability::stream | archive_capability::flat | archive_capability::binary },
 	m_output_stream{ t_output_stream }
 {
 	if (!m_output_stream.is_output())

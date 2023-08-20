@@ -38,7 +38,7 @@ static void read(binary_input_archive& t_archive, stream& t_stream, km::span<std
 }
 
 binary_input_archive::binary_input_archive(stream& t_input_stream) :
-	archive{ archive_capability::input | archive_capability::stream | archive_capability::raw },
+	archive{ archive_capability::input | archive_capability::stream | archive_capability::flat | archive_capability::binary },
 	m_input_stream{ t_input_stream }
 {
 	if (!m_input_stream.is_input())

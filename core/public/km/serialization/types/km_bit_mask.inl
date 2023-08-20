@@ -38,13 +38,14 @@ constexpr const_string_view _bit_mask_enumerator_separator_input = _bit_mask_enu
 template<typename T>
 void save(archive& t_archive, bit_mask<T> const& t_object)
 {
-	if (t_archive.is_raw())
+	if (t_archive.is_binary())
 	{
-		// For raw archives, serialize the underlying value.
+		// Binary serialization.
 		t_archive(static_cast<std::underlying_type_t<T>>(t_object));
 	}
 	else
 	{
+		// Text serialization.
 		using underlying_type = detail_enum::corrected_underlying_type_t<T>;
 
 		// Convert the bitmask to a string obtained by concatenating all the enumerators that make the bitmask's value.
@@ -140,15 +141,16 @@ void save(archive& t_archive, bit_mask<T> const& t_object)
 template<typename T>
 void restore(archive& t_archive, bit_mask<T>& t_object)
 {
-	if (t_archive.is_raw())
+	if (t_archive.is_binary())
 	{
-		// For raw archives, serialize the underlying value.
+		// Binary serialization.
 		auto value = static_cast<std::underlying_type_t<T>>(t_object);
 		t_archive(value);
 		t_object = static_cast<T>(value);
 	}
 	else
 	{
+		// Text serialization.
 		using underlying_type = detail_enum::corrected_underlying_type_t<T>;
 
 		// Parse the bitmask string and convert it to the corresponding value.

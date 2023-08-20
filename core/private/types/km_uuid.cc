@@ -54,9 +54,9 @@ static logic_error _wrong_uuid_buffer_size(archive& t_archive, std::size_t t_siz
 
 void serialize(archive& t_archive, uuid& t_object)
 {
-	if (t_archive.is_raw())
+	if (t_archive.is_binary())
 	{
-		// Save as fixed-size blob.
+		// Binary serialization.
 		constexpr std::size_t uuid_length = uuid::byte_array_length();
 		std::byte uuid_buffer[uuid_length];
 		span<std::byte> uuid_span{ uuid_buffer };
@@ -69,7 +69,6 @@ void serialize(archive& t_archive, uuid& t_object)
 
 		if (t_archive.is_input())
 		{
-			// Restore from fixed-size blob.
 			try
 			{
 				t_object = uuid::from_byte_array(uuid_span).value();
@@ -82,7 +81,7 @@ void serialize(archive& t_archive, uuid& t_object)
 	}
 	else
 	{
-		// Save as string.
+		// Text serialization.
 		constexpr std::size_t uuid_string_length = uuid::canonical_string_length();
 		char uuid_string_buffer[uuid_string_length];
 		string_view uuid_string{ uuid_string_buffer, uuid_string_length };
@@ -95,7 +94,6 @@ void serialize(archive& t_archive, uuid& t_object)
 
 		if (t_archive.is_input())
 		{
-			// Restore from string.
 			try
 			{
 				t_object = uuid::from_string(uuid_string).value();

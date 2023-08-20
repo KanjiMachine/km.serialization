@@ -16,7 +16,7 @@ class stream;
 namespace km::serialization
 {
 
-//! @brief Raw output serialization archive that serializes data in a compact binary format.
+//! @brief Flat output serialization archive that serializes data in a compact binary format.
 //! The data format is system-dependent without any guarantee of portability, so it's not suited for sharing data among different systems.
 //! @see binary_input_archive.
 class KM_SERIALIZATION_API binary_output_archive final : public archive
