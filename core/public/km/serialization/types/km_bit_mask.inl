@@ -35,7 +35,7 @@ constexpr const_string_view _bit_mask_enumerator_separator_output = " | "_sv;
 constexpr const_string_view _bit_mask_enumerator_separator_input = _bit_mask_enumerator_separator_output.trim();
 }
 
-template<typename T>
+template<typename T, typename>
 void save(archive& t_archive, bit_mask<T> const& t_object)
 {
 	if (t_archive.is_binary())
@@ -52,7 +52,19 @@ void save(archive& t_archive, bit_mask<T> const& t_object)
 		auto value = static_cast<T>(t_object);
 
 		enumerator_provider_proxy<T> const provider;
-		std::vector<const_string_view> const enumerators = provider.value_to_names(value);
+		std::vector<const_string_view> enumerators;
+		const_string_view const enumerator = provider.value_to_name(value);
+		if (enumerator.is_empty())
+		{
+			// Parse the value as a combination of enumerators.
+			enumerators = provider.value_to_names(value);
+		}
+		else
+		{
+			// Found an exact match.
+			enumerators = { enumerator };
+			value = T{};
+		}
 		std::size_t total_length = std::accumulate(
 			enumerators.cbegin(),
 			enumerators.cend(),
@@ -138,7 +150,7 @@ void save(archive& t_archive, bit_mask<T> const& t_object)
 	}
 }
 
-template<typename T>
+template<typename T, typename>
 void restore(archive& t_archive, bit_mask<T>& t_object)
 {
 	if (t_archive.is_binary())

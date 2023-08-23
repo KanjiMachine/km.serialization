@@ -20,6 +20,8 @@
 // km.type_id
 #include <km/type_id.h>
 
+#include "../traits.h"
+
 namespace km::serialization
 {
 class archive;
@@ -46,8 +48,41 @@ class archive;
 #define KM_SERIALIZATION_ENUMERATION_END() \
 	KM_SERIALIZATION_ENUMERATION_END_()
 
+//! @brief Macro that disables serialization via the default serialization function for a specific enum type.
+//! Such types must define their own serialization function in order to be serializable.
+#define KM_SERIALIZATION_DISABLE_DEFAULT_ENUM_SERIALIZATION(T_ENUM_TYPE) \
+	KM_SERIALIZATION_DISABLE_DEFAULT_ENUM_SERIALIZATION_(T_ENUM_TYPE)
+
 namespace km::serialization
 {
+
+namespace detail_enum
+{
+
+template<typename T>
+struct allow_default_enum_serialization : std::true_type {};
+
+}
+
+namespace traits
+{
+
+//! @brief Trait class that tells if an enum type should be serialized using the default serialization function for enums or not.
+//! By default, all the enum types use the default serialization function for enums.
+//! Use KM_SERIALIZATION_DISABLE_DEFAULT_ENUM_SERIALIZATION() to disable it, then provide your own serialization function for the enum type.
+//! @tparam T The type.
+template<typename T>
+struct is_default_serializable_enum_type : std::conjunction<
+	std::is_enum<T>,
+	detail_enum::allow_default_enum_serialization<pure_type_t<T>>
+> {};
+
+//! @brief Compile-time constant equal to true if the enum type should be serialized using the default serialization function for enums.
+//! @tparam T The type.
+template<typename T>
+constexpr bool is_default_serializable_enum_type_v = is_default_serializable_enum_type<T>::value;
+
+}
 
 //! @brief The priority used by enum providers registered with KM_SERIALIZATION_ENUMERATION_BEGIN().
 static constexpr std::size_t default_enum_provider_priority = 1000;
@@ -142,11 +177,25 @@ private:
 	std::size_t m_priority;
 };
 
-template<typename T, typename = std::enable_if_t<std::conjunction_v<std::is_enum<T>, std::negation<std::is_same<T, std::byte>>>>>
-void save(archive& t_archive, T const& t_enum_object);
+//! @brief Save an object of enumerated type.
+//! For binary archives, enum values are serialized in the same way as the enum's underlying type.
+//! For non-binary archives, enum values are serialized as string, using the following logic:
+//! - If there's a registered enumerator whose value matches the enum object's value, then the name of the enumerator is used.
+//! - Otherwise, the numeric representation of the enum object's value is used.
+//! This method participates in overload resolution for any enum type unless explicitly disabled with KM_SERIALIZATION_DISABLE_DEFAULT_ENUM_SERIALIZATION().
+//! @see km::serialization::enumerator_provider
+//! @param t_archive The archive to serialize through.
+//! @param t_object The enum object to save.
+template<typename T, typename = std::enable_if_t<traits::is_default_serializable_enum_type_v<T>>>
+void save(archive& t_archive, T const& t_object);
 
-template<typename T, typename = std::enable_if_t<std::conjunction_v<std::is_enum<T>, std::negation<std::is_same<T, std::byte>>>>>
-void restore(archive& t_archive, T& t_enum_object);
+//! @brief Restore an object of enumerated type.
+//! The object must have been saved using the default save function for enums.
+//! This method participates in overload resolution for any enum type unless explicitly disabled with KM_SERIALIZATION_DISABLE_DEFAULT_ENUM_SERIALIZATION().
+//! @param t_archive The archive to serialize through.
+//! @param t_object The enum object to restore.
+template<typename T, typename = std::enable_if_t<traits::is_default_serializable_enum_type_v<T>>>
+void restore(archive& t_archive, T& t_object);
 
 }
 

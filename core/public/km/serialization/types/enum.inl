@@ -47,6 +47,10 @@
 		::km::serialization::default_enum_provider_priority \
 	}; \
 
+#define KM_SERIALIZATION_DISABLE_DEFAULT_ENUM_SERIALIZATION_(T_ENUM_TYPE) \
+	template<> \
+	struct km::serialization::detail_enum::allow_default_enum_serialization<KM_UNPACK T_ENUM_TYPE> : std::false_type {};
+
 namespace km::serialization
 {
 
@@ -133,12 +137,16 @@ enumerator_provider_proxy<T, E>::enumerator_provider_proxy() noexcept :
 template<typename T, typename E>
 const_string_view enumerator_provider_proxy<T, E>::value_to_name(T t_value) const noexcept
 {
+	using underlying_type = std::underlying_type_t<T>;
+
 	if (m_provider)
 	{
-		for (std::size_t i = 0, count = m_provider->get_enumerators_count(); i < count; ++i)
+		auto const value = static_cast<underlying_type>(t_value);
+		std::size_t const enumerators_count = m_provider->get_enumerators_count();
+		for (std::size_t i = 0; i < enumerators_count; ++i)
 		{
 			enumerator_info const info = m_provider->get_enumerator_info(i);
-			if (info.is_valid() && (*static_cast<T const*>(info.value) == t_value))
+			if (info.is_valid() && (static_cast<underlying_type>(*static_cast<T const*>(info.value)) == value))
 			{
 				return info.name;
 			}
@@ -153,7 +161,8 @@ std::optional<T> enumerator_provider_proxy<T, E>::name_to_value(const_string_vie
 {
 	if (m_provider && !t_name.is_empty())
 	{
-		for (std::size_t i = 0, count = m_provider->get_enumerators_count(); i < count; ++i)
+		std::size_t const enumerators_count = m_provider->get_enumerators_count();
+		for (std::size_t i = 0; i < enumerators_count; ++i)
 		{
 			enumerator_info const info = m_provider->get_enumerator_info(i);
 			if (info.is_valid() && (info.name == t_name))
@@ -175,25 +184,17 @@ std::vector<const_string_view> enumerator_provider_proxy<T, E>::value_to_names(T
 
 	if (m_provider)
 	{
+		// Iterate through the enumerators.
 		auto value = static_cast<underlying_type>(t_value);
-		// Iterate through the enumerators from the end in order to give higher priority to compound enumerators (they're usually listed at the end).
-		for (std::size_t i = m_provider->get_enumerators_count(); i > 0;)
+		std::size_t const enumerators_count = m_provider->get_enumerators_count();
+		for (std::size_t i = enumerators_count; i > 0;)
 		{
 			--i;
 			enumerator_info const info = m_provider->get_enumerator_info(i);
 			if (info.is_valid())
 			{
 				auto const enumerator_value = static_cast<underlying_type>(*static_cast<T const*>(info.value));
-				if (enumerator_value == static_cast<underlying_type>(t_value))
-				{
-					// Exact match that uses all the bits (including a value of 0).
-					// We early out here.
-					value = underlying_type{};
-					result = { info.name };
-					break;
-				}
-
-				if ((enumerator_value != underlying_type{}) && (enumerator_value & value) == enumerator_value)
+				if ((enumerator_value != underlying_type{}) && ((enumerator_value & value) == enumerator_value))
 				{
 					// Remove the bits from value;
 					value &= ~enumerator_value;
@@ -348,3 +349,6 @@ void restore(archive& t_archive, T& t_enum_object)
 }
 
 }
+
+// std::byte is a primitive serializable type.
+KM_SERIALIZATION_DISABLE_DEFAULT_ENUM_SERIALIZATION((std::byte))

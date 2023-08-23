@@ -74,6 +74,7 @@ class archive;
 namespace km::serialization
 {
 
+//! @brief Namespace with custom trait types and constants for km.serialization.
 namespace traits
 {
 
@@ -268,7 +269,7 @@ using archive_process_type_t = typename archive_process_type<T>::type;
 template<typename T>
 using has_member_serialize = _traits::has_member_serialize<T>;
 
-//! @brief Compile-time constant equal to true if the type provides a visible member serialize function or not.
+//! @brief Compile-time constant equal to true if the type provides a visible member serialize function.
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool has_member_serialize_v = has_member_serialize<T>::value;
@@ -278,7 +279,7 @@ constexpr bool has_member_serialize_v = has_member_serialize<T>::value;
 template<typename T>
 using has_non_member_serialize = _traits::has_non_member_serialize<T>;
 
-//! @brief Compile-time constant equal to true if the type has a non-member serialize function or not.
+//! @brief Compile-time constant equal to true if the type has a non-member serialize function.
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool has_non_member_serialize_v = has_non_member_serialize<T>::value;
@@ -288,7 +289,7 @@ constexpr bool has_non_member_serialize_v = has_non_member_serialize<T>::value;
 template<typename T>
 using has_member_save = _traits::has_member_save<T>;
 
-//! @brief Compile-time constant equal to true if the type provides a visible member save function or not.
+//! @brief Compile-time constant equal to true if the type provides a visible member save function.
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool has_member_save_v = has_member_save<T>::value;
@@ -298,7 +299,7 @@ constexpr bool has_member_save_v = has_member_save<T>::value;
 template<typename T>
 using has_non_member_save = _traits::has_non_member_save<T>;
 
-//! @brief Compile-time constant equal to true if the type has a non-member save function or not.
+//! @brief Compile-time constant equal to true if the type has a non-member save function.
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool has_non_member_save_v = has_non_member_save<T>::value;
@@ -308,7 +309,7 @@ constexpr bool has_non_member_save_v = has_non_member_save<T>::value;
 template<typename T>
 using has_member_restore = _traits::has_member_restore<T>;
 
-//! @brief Compile-time constant equal to true if the type provides a visible member restore function or not.
+//! @brief Compile-time constant equal to true if the type provides a visible member restore function.
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool has_member_restore_v = has_member_restore<T>::value;
@@ -318,7 +319,7 @@ constexpr bool has_member_restore_v = has_member_restore<T>::value;
 template<typename T>
 using has_non_member_restore = _traits::has_non_member_restore<T>;
 
-//! @brief Compile-time constant equal to true if the type has a non-member restore function or not.
+//! @brief Compile-time constant equal to true if the type has a non-member restore function.
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool has_non_member_restore_v = has_non_member_restore<T>::value;
@@ -333,7 +334,7 @@ constexpr bool has_non_member_restore_v = has_non_member_restore<T>::value;
 template<typename T>
 using is_serializable = _traits::is_serializable<T>;
 
-//! @brief Compile-time constant equal to true if the type is serializable or not.
+//! @brief Compile-time constant equal to true if the type is serializable.
 //! Type T must meet the following requirements in order to be serializable:
 //! - It has a valid archive process type.
 //! - If T is const, then it must be serializable as const.
