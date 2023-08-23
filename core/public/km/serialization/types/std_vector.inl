@@ -9,7 +9,6 @@
 #include "std_vector.h"
 
 // C++
-#include <optional>
 #include <type_traits>
 
 #include "../archive.h"
@@ -26,6 +25,54 @@ namespace km::serialization
 namespace detail_std_vector
 {
 
+//! @brief Class that manages factory contexts for the vector's element type.
+//! The factory context is stored and used only if the type is non-default-constructible.
+//! @tparam Vector The vector type.
+template<typename Vector, typename = void>
+class _context_holder
+{
+public:
+	using type = typename Vector::value_type;
+
+public:
+	_context_holder(archive& t_archive)
+	{
+	}
+
+	type create() const
+	{
+		return type{};
+	}
+};
+
+template<typename Vector>
+class _context_holder<Vector, std::enable_if_t<!std::is_default_constructible_v<typename Vector::value_type>>>
+{
+public:
+	using type = typename Vector::value_type;
+
+public:
+	_context_holder(archive& t_archive) :
+		m_context{ t_archive },
+		m_factory{ m_context.get_context() }
+	{
+		// Ensure that we got a valid factory context. We won't check this again.
+		if ((m_factory == nullptr) || !m_factory->is_valid())
+		{
+			throw error_helpers::no_container_element_factory_context<Vector, type>(t_archive);
+		}
+	}
+
+	type create() const
+	{
+		return m_factory->create();
+	}
+
+private:
+	exclusive_context_access<factory<type> const> m_context;
+	factory<type> const* m_factory;
+};
+
 //! @brief Serialization of std::vector as bit set (bool only).
 template<typename Allocator>
 class _bit_set_impl final : public bit_set
@@ -38,7 +85,7 @@ public:
 public:
 	_bit_set_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size = true) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
-		m_source_archive{ t_archive },
+		m_archive{ t_archive },
 		m_container{ t_container },
 		m_can_resize{ t_include_size && t_archive.is_input() },
 		m_it_get{ t_container.cbegin() },
@@ -61,7 +108,7 @@ public:
 	{
 		if (!m_can_resize)
 		{
-			throw error_helpers::instance_cannot_be_resized<type>(m_source_archive, t_new_size, m_container.size());
+			throw error_helpers::instance_cannot_be_resized<type>(m_archive, t_new_size, m_container.size());
 		}
 
 		set_size(t_new_size);
@@ -71,7 +118,7 @@ public:
 	{
 		if (m_it_get == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, m_container.size());
+			throw error_helpers::too_many_elements<type>(m_archive, m_container.size());
 		}
 
 		return *(m_it_get++);
@@ -81,7 +128,7 @@ public:
 	{
 		if (m_it_set == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, m_container.size());
+			throw error_helpers::too_many_elements<type>(m_archive, m_container.size());
 		}
 
 		*(m_it_set++) = t_value;
@@ -101,7 +148,7 @@ private:
 	}
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type& m_container;
 	bool m_can_resize;
 	const_iterator m_it_get;
@@ -152,7 +199,7 @@ public:
 public:
 	_blob_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size = true) noexcept :
 		blob{ blob_feature::include_size * t_include_size },
-		m_source_archive{ t_archive },
+		m_archive{ t_archive },
 		m_container{ t_container },
 		m_can_resize{ t_include_size && t_archive.is_input() }
 	{
@@ -173,7 +220,7 @@ public:
 	{
 		if (!m_can_resize)
 		{
-			throw error_helpers::instance_cannot_be_resized<type>(m_source_archive, t_new_size, m_container.size());
+			throw error_helpers::instance_cannot_be_resized<type>(m_archive, t_new_size, m_container.size());
 		}
 
 		set_size(t_new_size);
@@ -201,7 +248,7 @@ private:
 	}
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type& m_container;
 	bool m_can_resize;
 };
@@ -242,41 +289,26 @@ private:
 
 //! @brief Serialization of std::vector as generic container.
 template<typename T, typename Allocator>
-class _container_impl final : public container
+class _container_impl final : public container, private _context_holder<std::vector<T, Allocator>>
 {
 public:
 	using type = std::vector<T, Allocator>;
 	using iterator = typename type::iterator;
 
+private:
+	using _context_holder = _context_holder<type>;
+
 public:
 	explicit _container_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size = true) :
 		container{ container_feature::include_size * t_include_size },
-		m_source_archive{ t_archive },
+		_context_holder{ t_archive },
+		m_archive{ t_archive },
 		m_container{ t_container },
 		m_can_resize{ t_include_size && t_archive.is_input() },
-		m_it{ t_container.begin() },
-		m_factory_context{},
-		m_factory{}
+		m_it{ t_container.begin() }
 	{
 		if (t_archive.is_input())
 		{
-			if constexpr (!std::is_default_constructible_v<T>)
-			{
-				// We need a factory context in order to construct the new elements upon resize.
-				m_factory_context.emplace(t_archive);
-				if (!m_factory_context.has_value())
-				{
-					throw error_helpers::missing_container_element_factory_context<type, T>(m_source_archive);
-				}
-
-				// Ensure that we got a valid factory context. We won't check this again.
-				m_factory = (*m_factory_context).get_context();
-				if ((m_factory == nullptr) || !m_factory->is_valid())
-				{
-					throw error_helpers::invalid_container_element_factory_context<type, T>(m_source_archive);
-				}
-			}
-
 			// Apply the requested size.
 			set_size(t_size);
 		}
@@ -292,7 +324,7 @@ public:
 	{
 		if (!m_can_resize)
 		{
-			throw error_helpers::instance_cannot_be_resized<type>(m_source_archive, t_new_size, m_container.size());
+			throw error_helpers::instance_cannot_be_resized<type>(m_archive, t_new_size, m_container.size());
 		}
 
 		set_size(t_new_size);
@@ -302,7 +334,7 @@ public:
 	{
 		if (m_it == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, m_container.size());
+			throw error_helpers::too_many_elements<type>(t_archive, m_container.size());
 		}
 
 		t_archive(*(m_it++));
@@ -315,27 +347,17 @@ private:
 		// Skip if the vector has the correct size.
 		if (m_container.size() != t_new_size)
 		{
-			if constexpr (std::is_default_constructible_v<T>)
-			{
-				m_container.resize(t_new_size);
-			}
-			else
-			{
-				m_container.resize(t_new_size, m_factory->create());
-			}
-
+			m_container.resize(t_new_size, static_cast<_context_holder*>(this)->create());
 			// The iterator might have been invalidated, so get a fresh one.
 			m_it = m_container.begin();
 		}
 	}
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type& m_container;
 	bool m_can_resize;
 	iterator m_it;
-	std::optional<exclusive_context_access<factory<T> const>> m_factory_context;
-	factory<T> const* m_factory;
 };
 
 template<typename T, typename Allocator, bool IsConst>

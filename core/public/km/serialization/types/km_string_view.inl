@@ -31,7 +31,7 @@ public:
 public:
 	explicit _impl(type t_object, archive& t_archive, bool t_include_size = true) noexcept :
 		base{ string_feature::include_size * t_include_size },
-		m_source_archive{ t_archive },
+		m_archive{ t_archive },
 		m_object{ t_object }
 	{
 	}
@@ -44,14 +44,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, m_object.get_length());
+		throw error_helpers::cannot_resize<type>(m_archive, t_new_size, m_object.get_length());
 	}
 
 	virtual char_type* get_data() override
 	{
 		if constexpr (std::is_const_v<T>)
 		{
-			throw error_helpers::cannot_restore_const_object<T>(m_source_archive);
+			throw error_helpers::cannot_restore_const_object<T>(m_archive);
 		}
 		else
 		{
@@ -66,7 +66,7 @@ public:
 	// ~basic_string
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type m_object;
 };
 

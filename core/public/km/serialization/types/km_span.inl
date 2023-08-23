@@ -41,7 +41,7 @@ public:
 public:
 	_bit_set_impl(type t_container, archive& t_archive, bool t_include_size = true) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
-		m_source_archive{ t_archive },
+		m_archive{ t_archive },
 		m_container{ t_container },
 		m_it_get{ t_container.cbegin() },
 		m_it_set{ t_container.begin() }
@@ -56,14 +56,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, m_container.get_size());
+		throw error_helpers::cannot_resize<type>(m_archive, t_new_size, m_container.get_size());
 	}
 
 	virtual bool get_next_bit() override
 	{
 		if (m_it_get == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, m_container.get_size());
+			throw error_helpers::too_many_elements<type>(m_archive, m_container.get_size());
 		}
 
 		return *(m_it_get++);
@@ -73,7 +73,7 @@ public:
 	{
 		if (m_it_set == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, m_container.get_size());
+			throw error_helpers::too_many_elements<type>(m_archive, m_container.get_size());
 		}
 
 		*(m_it_set++) = t_value;
@@ -81,7 +81,7 @@ public:
 	// ~bit_set
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type m_container;
 	const_iterator m_it_get;
 	iterator m_it_set;
@@ -97,7 +97,7 @@ public:
 public:
 	_bit_set_impl(type t_container, archive& t_archive, bool t_include_size = true) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
-		m_source_archive{ t_archive },
+		m_archive{ t_archive },
 		m_container{ t_container },
 		m_it{ t_container.cbegin() }
 	{
@@ -111,14 +111,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, m_container.get_size());
+		throw error_helpers::cannot_resize<type>(m_archive, t_new_size, m_container.get_size());
 	}
 
 	virtual bool get_next_bit() override
 	{
 		if (m_it == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, m_container.get_size());
+			throw error_helpers::too_many_elements<type>(m_archive, m_container.get_size());
 		}
 
 		return *(m_it++);
@@ -127,12 +127,12 @@ public:
 	virtual void set_next_bit(bool t_value) override
 	{
 		// This throws always at the first element.
-		throw error_helpers::cannot_restore_const_object<bool>(m_source_archive);
+		throw error_helpers::cannot_restore_const_object<bool>(m_archive);
 	}
 	// ~bit_set
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type m_container;
 	const_iterator m_it;
 };
@@ -172,7 +172,7 @@ public:
 public:
 	_blob_impl(type t_container, archive& t_archive, bool t_include_size = true) noexcept :
 		blob{ blob_feature::include_size * t_include_size },
-		m_source_archive{ t_archive },
+		m_archive{ t_archive },
 		m_container{ t_container }
 	{
 	}
@@ -185,14 +185,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, m_container.get_size());
+		throw error_helpers::cannot_resize<type>(m_archive, t_new_size, m_container.get_size());
 	}
 
 	virtual std::byte* get_data() noexcept override
 	{
 		if constexpr (std::is_const_v<T>)
 		{
-			throw error_helpers::cannot_restore_const_object<type>(m_source_archive);
+			throw error_helpers::cannot_restore_const_object<type>(m_archive);
 		}
 		else
 		{
@@ -207,7 +207,7 @@ public:
 	// ~block
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type m_container;
 };
 
@@ -245,7 +245,7 @@ public:
 public:
 	explicit _container_impl(type t_container, archive& t_archive, bool t_include_size = true) noexcept :
 		container{ container_feature::include_size * t_include_size },
-		m_source_archive{ t_archive },
+		m_archive{ t_archive },
 		m_container{ t_container },
 		m_it{ t_container.begin() }
 	{
@@ -259,7 +259,7 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, m_container.get_size());
+		throw error_helpers::cannot_resize<type>(m_archive, t_new_size, m_container.get_size());
 	}
 
 	virtual void serialize_next_element(archive& t_archive) override
@@ -270,13 +270,13 @@ public:
 			if (t_archive.is_input())
 			{
 				// This will always trigger on the first element of the span.
-				throw error_helpers::cannot_restore_const_object<std::remove_const_t<T>>(m_source_archive);
+				throw error_helpers::cannot_restore_const_object<std::remove_const_t<T>>(t_archive);
 			}
 		}
 
 		if (m_it == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, m_container.get_size());
+			throw error_helpers::too_many_elements<type>(t_archive, m_container.get_size());
 		}
 
 		t_archive(const_cast<std::remove_const_t<T>&>(*(m_it++)));
@@ -284,7 +284,7 @@ public:
 	// ~container
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type m_container;
 	iterator m_it;
 };

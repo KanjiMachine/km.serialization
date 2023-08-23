@@ -71,67 +71,36 @@ logic_error cannot_resize(archive const& t_archive, std::size_t t_new_size, std:
 template<typename T>
 logic_error instance_cannot_be_resized(archive const& t_archive, std::size_t t_new_size, std::size_t t_current_size);
 
-//! @brief Construct a logic error object that asserts that the factory context for a type is missing.
+//! @brief Construct a logic error object that asserts that the factory context for a type is either missing or invalid.
 //! @tparam T The object type.
 //! @param t_archive The archive used for serialization.
 //! @return A logic error object to throw.
 template<typename T>
-logic_error missing_factory_context(archive const& t_archive);
+logic_error no_factory_context(archive const& t_archive);
 
-//! @brief Construct a logic error object that asserts that the factory context for a type is invalid.
-//! @tparam T The object type.
-//! @param t_archive The archive used for serialization.
-//! @return A logic error object to throw.
-template<typename T>
-logic_error invalid_factory_context(archive const& t_archive);
-
-//! @brief Construct a logic error object that asserts that the factory context for elements of a index-based container is missing.
+//! @brief Construct a logic error object that asserts that the factory context for elements of a index-based container is either missing or invalid.
 //! @tparam Container The index-based container type.
 //! @tparam Element The element type.
 //! @param t_archive The archive used for serialization.
 //! @return A logic error object to throw.
 template<typename Container, typename Element>
-logic_error missing_container_element_factory_context(archive const& t_archive);
+logic_error no_container_element_factory_context(archive const& t_archive);
 
-//! @brief Construct a logic error object that asserts that the factory context for elements of a index-based container is invalid.
-//! @tparam Container The index-based container type.
-//! @tparam Element The element type.
-//! @param t_archive The archive used for serialization.
-//! @return A logic error object to throw.
-template<typename Container, typename Element>
-logic_error invalid_container_element_factory_context(archive const& t_archive);
-
-//! @brief Construct a logic error object that asserts that the factory context for keys of a key-based container is missing.
+//! @brief Construct a logic error object that asserts that the factory context for keys of a key-based container is either missing or invalid.
 //! @tparam Container The key-based container type.
 //! @tparam Key The key type.
 //! @param t_archive The archive used for serialization.
 //! @return A logic error object to throw.
 template<typename Container, typename Key>
-logic_error missing_container_key_factory_context(archive const& t_archive);
+logic_error no_container_key_factory_context(archive const& t_archive);
 
-//! @brief Construct a logic error object that asserts that the factory context for keys of a key-based container is invalid.
-//! @tparam Container The key-based container type.
-//! @tparam Key The key type.
-//! @param t_archive The archive used for serialization.
-//! @return A logic error object to throw.
-template<typename Container, typename Key>
-logic_error invalid_container_key_factory_context(archive const& t_archive);
-
-//! @brief Construct a logic error object that asserts that the factory context for values of a key-based container is missing.
+//! @brief Construct a logic error object that asserts that the factory context for values of a key-based container is either missing or invalid.
 //! @tparam Container The key-based container type.
 //! @tparam Value The value type.
 //! @param t_archive The archive used for serialization.
 //! @return A logic error object to throw.
 template<typename Container, typename Value>
-logic_error missing_container_value_factory_context(archive const& t_archive);
-
-//! @brief Construct a logic error object that asserts that the factory context for values of a key-based container is invalid.
-//! @tparam Container The key-based container type.
-//! @tparam Value The value type.
-//! @param t_archive The archive used for serialization.
-//! @return A logic error object to throw.
-template<typename Container, typename Value>
-logic_error invalid_container_value_factory_context(archive const& t_archive);
+logic_error no_container_value_factory_context(archive const& t_archive);
 
 //! @brief Construct a logic error object that asserts that the specified size of the container on save doesn't match the actual one.
 //! This error is usually thrown by decorators that serialize resizable containers without size information.

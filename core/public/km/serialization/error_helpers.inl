@@ -101,100 +101,50 @@ logic_error instance_cannot_be_resized(archive const& t_archive, std::size_t t_n
 }
 
 template<typename T>
-logic_error missing_factory_context(archive const& t_archive)
+logic_error no_factory_context(archive const& t_archive)
 {
 	const_string_view const type_name = type_id::of<T>().to_string();
 	return logic_error{
 		t_archive,
-		"Missing factory context for type '" KM_FMT_STRING_VIEW "'.",
-		KM_FMTARG_STRING_VIEW(type_name)
-	};
-}
-
-template<typename T>
-logic_error invalid_factory_context(archive const& t_archive)
-{
-	const_string_view const type_name = type_id::of<T>().to_string();
-	return logic_error{
-		t_archive,
-		"Invalid factory context for type '" KM_FMT_STRING_VIEW "'.",
+		"Missing or invalid factory context for type '" KM_FMT_STRING_VIEW "'.",
 		KM_FMTARG_STRING_VIEW(type_name)
 	};
 }
 
 template<typename Container, typename Element>
-logic_error missing_container_element_factory_context(archive const& t_archive)
+logic_error no_container_element_factory_context(archive const& t_archive)
 {
 	const_string_view const container_type_name = type_id::of<Container>().to_string();
 	const_string_view const element_type_name = type_id::of<Element>().to_string();
 	return logic_error{
 		t_archive,
-		"Cannot restore a container of type '" KM_FMT_STRING_VIEW "' without a factory context for element type '" KM_FMT_STRING_VIEW "'.",
-		KM_FMTARG_STRING_VIEW(container_type_name),
-		KM_FMTARG_STRING_VIEW(element_type_name)
-	};
-}
-
-template<typename Container, typename Element>
-logic_error invalid_container_element_factory_context(archive const& t_archive)
-{
-	const_string_view const container_type_name = type_id::of<Container>().to_string();
-	const_string_view const element_type_name = type_id::of<Element>().to_string();
-	return logic_error{
-		t_archive,
-		"A container of type '" KM_FMT_STRING_VIEW "' requires a valid factory context for element type '" KM_FMT_STRING_VIEW "', but the provided one is invalid.",
+		"Cannot serialize a container of type '" KM_FMT_STRING_VIEW "' because the factory context for element type '" KM_FMT_STRING_VIEW "' is either missing or invalid.",
 		KM_FMTARG_STRING_VIEW(container_type_name),
 		KM_FMTARG_STRING_VIEW(element_type_name)
 	};
 }
 
 template<typename Container, typename Key>
-logic_error missing_container_key_factory_context(archive const& t_archive)
+logic_error no_container_key_factory_context(archive const& t_archive)
 {
 	const_string_view const container_type_name = type_id::of<Container>().to_string();
 	const_string_view const key_type_name = type_id::of<Key>().to_string();
 	return logic_error{
 		t_archive,
-		"Cannot restore a container of type '" KM_FMT_STRING_VIEW "' without a factory context for key type '" KM_FMT_STRING_VIEW "'.",
-		KM_FMTARG_STRING_VIEW(container_type_name),
-		KM_FMTARG_STRING_VIEW(key_type_name)
-	};
-}
-
-template<typename Container, typename Key>
-logic_error invalid_container_key_factory_context(archive const& t_archive)
-{
-	const_string_view const container_type_name = type_id::of<Container>().to_string();
-	const_string_view const key_type_name = type_id::of<Key>().to_string();
-	return logic_error{
-		t_archive,
-		"A container of type '" KM_FMT_STRING_VIEW "' requires a valid factory context for key type '" KM_FMT_STRING_VIEW "', but the provided one is invalid.",
+		"Cannot serialize a container of type '" KM_FMT_STRING_VIEW "' because the factory context for key type '" KM_FMT_STRING_VIEW "' is either missing or invalid.",
 		KM_FMTARG_STRING_VIEW(container_type_name),
 		KM_FMTARG_STRING_VIEW(key_type_name)
 	};
 }
 
 template<typename Container, typename Value>
-logic_error missing_container_value_factory_context(archive const& t_archive)
+logic_error no_container_value_factory_context(archive const& t_archive)
 {
 	const_string_view const container_type_name = type_id::of<Container>().to_string();
 	const_string_view const value_type_name = type_id::of<Value>().to_string();
 	return logic_error{
 		t_archive,
-		"Cannot restore a container of type '" KM_FMT_STRING_VIEW "' without a factory context for value type '" KM_FMT_STRING_VIEW "'.",
-		KM_FMTARG_STRING_VIEW(container_type_name),
-		KM_FMTARG_STRING_VIEW(value_type_name)
-	};
-}
-
-template<typename Container, typename Value>
-logic_error invalid_container_value_factory_context(archive const& t_archive)
-{
-	const_string_view const container_type_name = type_id::of<Container>().to_string();
-	const_string_view const value_type_name = type_id::of<Value>().to_string();
-	return logic_error{
-		t_archive,
-		"A container of type '" KM_FMT_STRING_VIEW "' requires a valid factory context for value type '" KM_FMT_STRING_VIEW "', but the provided one is invalid.",
+		"Cannot serialize a container of type '" KM_FMT_STRING_VIEW "' because the factory context for value type '" KM_FMT_STRING_VIEW "' is either missing or invalid.",
 		KM_FMTARG_STRING_VIEW(container_type_name),
 		KM_FMTARG_STRING_VIEW(value_type_name)
 	};

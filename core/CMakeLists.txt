@@ -119,6 +119,7 @@ set(
 	"contexts/factory.h"
 	"contexts/factory.inl"
 	# Serialization interfaces.
+	"interfaces/any.h"
 	"interfaces/bit_set.h"
 	"interfaces/bit_set.inl"
 	"interfaces/blob.h"
@@ -173,6 +174,8 @@ set(
 	"types/std_unordered_map.inl"
 	"types/std_unordered_set.h"
 	"types/std_unordered_set.inl"
+	"types/std_variant.h"
+	"types/std_variant.inl"
 	"types/std_vector.h"
 	"types/std_vector.inl"
 )
@@ -191,6 +194,7 @@ set(
 	"archives/portable_binary_input_archive.cc"
 	"archives/portable_binary_output_archive.cc"
 	# Serialization interfaces.
+	"interfaces/any.cc"
 	"interfaces/bit_set.cc"
 	"interfaces/blob.cc"
 	"interfaces/container.cc"

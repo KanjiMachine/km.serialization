@@ -28,7 +28,7 @@ public:
 public:
 	_impl(type& t_container, archive& t_archive, bool t_include_size = true) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
-		m_source_archive{ t_archive },
+		m_archive{ t_archive },
 		m_container{ t_container },
 		m_index_get{},
 		m_index_set{}
@@ -43,14 +43,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, Size);
+		throw error_helpers::cannot_resize<type>(m_archive, t_new_size, Size);
 	}
 
 	virtual bool get_next_bit() override
 	{
 		if (m_index_get == Size)
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, Size);
+			throw error_helpers::too_many_elements<type>(m_archive, Size);
 		}
 
 		return m_container[m_index_get++];
@@ -60,7 +60,7 @@ public:
 	{
 		if (m_index_set == Size)
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, Size);
+			throw error_helpers::too_many_elements<type>(m_archive, Size);
 		}
 
 		m_container[m_index_set++] = t_value;
@@ -68,7 +68,7 @@ public:
 	// ~bit_set
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type& m_container;
 	std::size_t m_index_get;
 	std::size_t m_index_set;

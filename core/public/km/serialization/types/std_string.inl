@@ -31,7 +31,7 @@ public:
 public:
 	explicit _impl(type& t_object, std::size_t t_length, archive& t_archive, bool t_include_size = true) noexcept :
 		base{ string_feature::include_size * t_include_size },
-		m_source_archive{ t_archive },
+		m_archive{ t_archive },
 		m_object{ t_object },
 		m_can_resize{ t_include_size && t_archive.is_input() }
 	{
@@ -52,7 +52,7 @@ public:
 	{
 		if (!m_can_resize)
 		{
-			throw error_helpers::instance_cannot_be_resized<type>(m_source_archive, t_new_size, m_object.length());
+			throw error_helpers::instance_cannot_be_resized<type>(m_archive, t_new_size, m_object.length());
 		}
 
 		m_object.resize(t_new_size);
@@ -70,7 +70,7 @@ public:
 	// ~basic_string
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type& m_object;
 	bool m_can_resize;
 };

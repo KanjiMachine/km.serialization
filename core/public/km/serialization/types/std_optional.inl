@@ -25,40 +25,64 @@ namespace km::serialization
 namespace detail_std_optional
 {
 
+//! @brief Class that manages factory contexts for the optional's value type.
+//! The factory context is stored and used only if the type is non-default-constructible.
+//! @tparam T The optional's value type.
+template<typename T, typename = void>
+class _context_holder
+{
+public:
+	_context_holder(archive& t_archive)
+	{
+	}
+
+	void emplace(std::optional<T>& t_value)
+	{
+		t_value.emplace();
+	}
+};
+
+template<typename T>
+class _context_holder<T, std::enable_if_t<!std::is_default_constructible_v<T>>>
+{
+public:
+	_context_holder(archive& t_archive) :
+		m_context{ t_archive },
+		m_factory{ m_context.get_context() }
+	{
+		// Ensure that we got a valid factory context. We won't check this again.
+		if ((m_factory == nullptr) || !m_factory->is_valid())
+		{
+			throw error_helpers::no_factory_context<T>(t_archive);
+		}
+	}
+
+	void emplace(std::optional<T>& t_value)
+	{
+		t_value.emplace(m_factory->create());
+	}
+
+private:
+	exclusive_context_access<factory<T> const> m_context;
+	factory<T> const* m_factory;
+};
+
 //! @brief Serialization of std::optional as optional.
 template<typename T>
-class _impl final : public optional
+class _impl final : public optional, private _context_holder<T>
 {
 public:
 	using type = std::optional<T>;
 
+private:
+	using _base_context_holder = _context_holder<T>;
+
 public:
 	_impl(type& t_object, archive& t_archive) noexcept :
 		optional{},
-		m_source_archive{ t_archive },
-		m_object{ t_object },
-		m_factory_context{},
-		m_factory{}
+		_base_context_holder{ t_archive },
+		m_object{ t_object }
 	{
-		if (t_archive.is_input())
-		{
-			if constexpr (!std::is_default_constructible_v<T>)
-			{
-				// We need a factory context in order to construct the new elements upon resize.
-				m_factory_context.emplace(t_archive);
-				if (!m_factory_context.has_value())
-				{
-					throw error_helpers::missing_factory_context<T>(m_source_archive);
-				}
-
-				// Ensure that we got a valid factory context. We won't check this again.
-				m_factory = (*m_factory_context).get_context();
-				if ((m_factory == nullptr) || !m_factory->is_valid())
-				{
-					throw error_helpers::invalid_factory_context<T>(m_source_archive);
-				}
-			}
-		}
 	}
 
 	// optional
@@ -78,20 +102,13 @@ public:
 		{
 			if (t_archive.is_input())
 			{
-				if constexpr (std::is_default_constructible_v<T>)
-				{
-					m_object.emplace();
-				}
-				else
-				{
-					m_object.emplace(m_factory->create());
-				}
+				static_cast<_base_context_holder*>(this)->emplace(m_object);
 			}
 			else
 			{
 				const_string_view const type_name = type_id::of<type>().to_string();
 				throw logic_error{
-					m_source_archive,
+					t_archive,
 					"Cannot output serialize value of an empty optional of type '" KM_FMT_STRING_VIEW "'.",
 					KM_FMTARG_STRING_VIEW(type_name)
 				};
@@ -103,10 +120,7 @@ public:
 	// ~optional
 
 private:
-	archive& m_source_archive;
 	type& m_object;
-	std::optional<exclusive_context_access<factory<T> const>> m_factory_context;
-	factory<T> const* m_factory;
 };
 
 }

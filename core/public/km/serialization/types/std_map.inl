@@ -9,7 +9,6 @@
 #include "std_map.h"
 
 // C++
-#include <optional>
 #include <type_traits>
 
 // km.common
@@ -28,17 +27,95 @@ namespace km::serialization
 namespace detail_std_map
 {
 
+template<typename Map, bool IsKeyType>
+using _key_or_value_type = std::conditional_t<
+	IsKeyType,
+	typename Map::key_type,
+	typename Map::mapped_type
+>;
+
+//! @brief Class that manages factory contexts for the map's key or value type.
+//! The factory context is stored and used only if the type is non-default-constructible.
+//! @tparam Map The map type.
+//! @tparam IsKeyType If true, then the managed type is the map's key type; if false, then it's the value type.
+template<typename Map, bool IsKeyType, typename = void>
+class _context_holder
+{
+public:
+	using type = _key_or_value_type<Map, IsKeyType>;
+
+public:
+	_context_holder(archive& t_archive)
+	{
+	}
+
+	type create() const
+	{
+		return type{};
+	}
+};
+
+template<typename Map, bool IsKeyType>
+class _context_holder<Map, IsKeyType, std::enable_if_t<!std::is_default_constructible_v<_key_or_value_type<Map, IsKeyType>>>>
+{
+public:
+	using type = _key_or_value_type<Map, IsKeyType>;
+
+public:
+	_context_holder(archive& t_archive) :
+		m_context{ t_archive },
+		m_factory{ m_context.get_context() }
+	{
+		// Ensure that we got a valid factory context. We won't check this again.
+		if ((m_factory == nullptr) || !m_factory->is_valid())
+		{
+			if constexpr (IsKeyType)
+			{
+				throw error_helpers::no_container_key_factory_context<Map, type>(t_archive);
+			}
+			else
+			{
+				throw error_helpers::no_container_value_factory_context<Map, type>(t_archive);
+			}
+		}
+	}
+
+	type create() const
+	{
+		return m_factory->create();
+	}
+
+private:
+	exclusive_context_access<factory<type> const> m_context;
+	factory<type> const* m_factory;
+};
+
+template<typename Map>
+using _key_context_holder = _context_holder<Map, true>;
+
+template<typename Map>
+using _value_context_holder = _context_holder<Map, false>;
+
 template<typename Key, typename Value, typename Comparator, typename Allocator>
-class _save_impl final : public container
+class _save_impl final :
+	public container,
+	private _key_context_holder<std::map<Key, Value, Comparator, Allocator>>,
+	private _value_context_holder<std::map<Key, Value, Comparator, Allocator>>
 {
 public:
 	using type = std::map<Key, Value, Comparator, Allocator>;
 	using const_iterator = typename type::const_iterator;
 
+private:
+	using _key_context_holder = _key_context_holder<type>;
+	using _value_context_holder = _value_context_holder<type>;
+
 public:
 	explicit _save_impl(type const& t_container, archive& t_archive, bool t_include_size = true) noexcept :
 		container{ (container_feature::include_size * t_include_size) | container_feature::key_based },
-		m_source_archive{ t_archive },
+		_key_context_holder{ t_archive },
+		_value_context_holder{ t_archive },
+		m_archive{ t_archive },
 		m_container{ t_container },
 		m_it{ t_container.cbegin() }
 	{
@@ -52,14 +129,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, m_container.size());
+		throw error_helpers::cannot_resize<type>(m_archive, t_new_size, m_container.size());
 	}
 
 	virtual void serialize_next_element(archive& t_archive) override
 	{
 		if (m_it == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, m_container.size());
+			throw error_helpers::too_many_elements<type>(t_archive, m_container.size());
 		}
 
 		t_archive(as_key_value_pair(m_it->first, m_it->second));
@@ -68,65 +145,38 @@ public:
 	// ~container
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type const& m_container;
 	const_iterator m_it;
 };
 
 template<typename Key, typename Value, typename Comparator, typename Allocator>
-class _restore_impl final : public container
+class _restore_impl final :
+	public container,
+	private _key_context_holder<std::map<Key, Value, Comparator, Allocator>>,
+	private _value_context_holder<std::map<Key, Value, Comparator, Allocator>>
 {
 public:
 	using type = std::map<Key, Value, Comparator, Allocator>;
 	using iterator = typename type::iterator;
 
+private:
+	using _key_context_holder = _key_context_holder<type>;
+	using _value_context_holder = _value_context_holder<type>;
+
 public:
 	explicit _restore_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size = true) :
 		container{ (container_feature::include_size * t_include_size) | container_feature::key_based },
-		m_source_archive{ t_archive },
+		_key_context_holder{ t_archive },
+		_value_context_holder{ t_archive },
+		m_archive{ t_archive },
 		m_container{ t_container },
 		m_size{},
 		m_current_index{},
 		m_can_resize{ t_include_size },
-		m_it{},
-		m_key_factory_context{},
-		m_value_factory_context{},
-		m_key_factory{},
-		m_value_factory{}
+		m_it{}
 	{
 		set_size(t_size);
-		if constexpr (!std::is_default_constructible_v<Key>)
-		{
-			// We need a factory context in order to construct the new keys upon resize.
-			m_key_factory_context.emplace(t_archive);
-			if (!m_key_factory_context.has_value())
-			{
-				throw error_helpers::missing_container_key_factory_context<type, Key>(m_source_archive);
-			}
-
-			// Ensure that we got a valid factory context. We won't check this again.
-			m_key_factory = (*m_key_factory_context).get_context();
-			if ((m_key_factory == nullptr) || !m_key_factory->is_valid())
-			{
-				throw error_helpers::invalid_container_key_factory_context<type, Key>(m_source_archive);
-			}
-		}
-		if constexpr (!std::is_default_constructible_v<Value>)
-		{
-			// We need a factory context in order to construct the new values upon resize.
-			m_value_factory_context.emplace(t_archive);
-			if (!m_value_factory_context.has_value())
-			{
-				throw error_helpers::missing_container_value_factory_context<type, Value>(m_source_archive);
-			}
-
-			// Ensure that we got a valid factory context. We won't check this again.
-			m_value_factory = (*m_value_factory_context).get_context();
-			if ((m_value_factory == nullptr) || !m_value_factory->is_valid())
-			{
-				throw error_helpers::invalid_container_value_factory_context<type, Value>(m_source_archive);
-			}
-		}
 	}
 
 	//! @brief Set the size of the container.
@@ -141,34 +191,6 @@ public:
 		m_it = m_container.begin();
 	}
 
-	//! @brief Create a new key to be serialized and placed in the map.
-	//! @return A new key.
-	Key create_key()
-	{
-		if constexpr (std::is_default_constructible_v<Key>)
-		{
-			return Key{};
-		}
-		else
-		{
-			return m_key_factory->create();
-		}
-	}
-
-	//! @brief Create a new value to be serialized and placed in the map.
-	//! @return A new value.
-	Value create_value()
-	{
-		if constexpr (std::is_default_constructible_v<Value>)
-		{
-			return Value{};
-		}
-		else
-		{
-			return m_value_factory->create();
-		}
-	}
-
 	// container
 	virtual std::size_t get_size() const noexcept override
 	{
@@ -179,7 +201,7 @@ public:
 	{
 		if (!m_can_resize)
 		{
-			throw error_helpers::instance_cannot_be_resized<type>(m_source_archive, t_new_size, m_size);
+			throw error_helpers::instance_cannot_be_resized<type>(m_archive, t_new_size, m_size);
 		}
 
 		set_size(t_new_size);
@@ -189,13 +211,13 @@ public:
 	{
 		if (m_current_index >= m_size)
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, m_size);
+			throw error_helpers::too_many_elements<type>(t_archive, m_size);
 		}
 		++m_current_index;
 
 		// Restore the key and value.
-		Key new_key = create_key();
-		Value new_value = create_value();
+		Key new_key = static_cast<_key_context_holder*>(this)->create();
+		Value new_value = static_cast<_value_context_holder*>(this)->create();
 		t_archive(as_key_value_pair(new_key, new_value));
 
 		// Add it to the map.
@@ -224,22 +246,18 @@ public:
 		if (size_after_insert != (size_before_insert + 1))
 		{
 			// Insertion failed.
-			throw error_helpers::duplicate_key<type>(m_source_archive);
+			throw error_helpers::duplicate_key<type>(t_archive);
 		}
 	}
 	// ~container
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type& m_container;
 	std::size_t m_size;
 	std::size_t m_current_index;
 	bool m_can_resize;
 	iterator m_it;
-	std::optional<exclusive_context_access<factory<Key> const>> m_key_factory_context;
-	std::optional<exclusive_context_access<factory<Value> const>> m_value_factory_context;
-	factory<Key> const* m_key_factory;
-	factory<Value> const* m_value_factory;
 };
 
 template<typename Key, typename Value, typename Comparator, typename Allocator, bool IsConst>

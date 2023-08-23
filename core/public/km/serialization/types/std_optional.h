@@ -18,6 +18,7 @@ namespace km::serialization
 {
 
 //! @brief Serialize an optional through the optional interface (km::serialization::optional).
+//! If the optional's value type is not default-constructible, then a factory context (km::serialization::factory) for that type is required.
 //! @param t_archive The archive to serialize through.
 //! @param t_object The optional object to serialize.
 template<typename T>

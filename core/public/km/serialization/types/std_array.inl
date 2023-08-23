@@ -32,7 +32,7 @@ public:
 public:
 	_bit_set_impl(type& t_container, archive& t_archive, bool t_include_size = true) noexcept :
 		bit_set{ bit_set_feature::include_size * t_include_size },
-		m_source_archive{ t_archive },
+		m_archive{ t_archive },
 		m_container{ t_container },
 		m_it_get{ t_container.cbegin() },
 		m_it_set{ t_container.begin() }
@@ -47,14 +47,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, Size);
+		throw error_helpers::cannot_resize<type>(m_archive, t_new_size, Size);
 	}
 
 	virtual bool get_next_bit() override
 	{
 		if (m_it_get == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, Size);
+			throw error_helpers::too_many_elements<type>(m_archive, Size);
 		}
 
 		return *(m_it_get++);
@@ -64,7 +64,7 @@ public:
 	{
 		if (m_it_set == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, Size);
+			throw error_helpers::too_many_elements<type>(m_archive, Size);
 		}
 
 		*(m_it_set++) = t_value;
@@ -72,7 +72,7 @@ public:
 	// ~bit_set
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type& m_container;
 	const_iterator m_it_get;
 	iterator m_it_set;
@@ -120,7 +120,7 @@ public:
 public:
 	_blob_impl(type& t_container, archive& t_archive, bool t_include_size = true) noexcept :
 		blob{ blob_feature::include_size * t_include_size },
-		m_source_archive{ t_archive },
+		m_archive{ t_archive },
 		m_container{ t_container }
 	{
 	}
@@ -133,7 +133,7 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, Size);
+		throw error_helpers::cannot_resize<type>(m_archive, t_new_size, Size);
 	}
 
 	virtual std::byte* get_data() noexcept override
@@ -148,7 +148,7 @@ public:
 	// ~blob
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type& m_container;
 };
 
@@ -195,7 +195,7 @@ public:
 public:
 	explicit _container_impl(type& t_container, archive& t_archive, bool t_include_size = true) noexcept :
 		container{ container_feature::include_size * t_include_size },
-		m_source_archive{ t_archive },
+		m_archive{ t_archive },
 		m_container{ t_container },
 		m_it{ t_container.begin() }
 	{
@@ -209,14 +209,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, Size);
+		throw error_helpers::cannot_resize<type>(m_archive, t_new_size, Size);
 	}
 
 	virtual void serialize_next_element(archive& t_archive) override
 	{
 		if (m_it == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, Size);
+			throw error_helpers::too_many_elements<type>(t_archive, Size);
 		}
 
 		return t_archive(*(m_it++));
@@ -224,7 +224,7 @@ public:
 	// ~container
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type& m_container;
 	iterator m_it;
 };

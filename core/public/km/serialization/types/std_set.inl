@@ -9,7 +9,6 @@
 #include "std_set.h"
 
 // C++
-#include <optional>
 #include <type_traits>
 
 // km.common
@@ -27,17 +26,69 @@ namespace km::serialization
 namespace detail_std_set
 {
 
+//! @brief Class that manages factory contexts for the set's element type.
+//! The factory context is stored and used only if the type is non-default-constructible.
+//! @tparam Set The set type.
+template<typename Set, typename = void>
+class _context_holder
+{
+public:
+	using type = typename Set::value_type;
+
+public:
+	_context_holder(archive& t_archive)
+	{
+	}
+
+	type create() const
+	{
+		return type{};
+	}
+};
+
+template<typename Set>
+class _context_holder<Set, std::enable_if_t<!std::is_default_constructible_v<typename Set::value_type>>>
+{
+public:
+	using type = typename Set::value_type;
+
+public:
+	_context_holder(archive& t_archive) :
+		m_context{ t_archive },
+		m_factory{ m_context.get_context() }
+	{
+		// Ensure that we got a valid factory context. We won't check this again.
+		if ((m_factory == nullptr) || !m_factory->is_valid())
+		{
+			throw error_helpers::no_container_element_factory_context<Set, type>(t_archive);
+		}
+	}
+
+	type create() const
+	{
+		return m_factory->create();
+	}
+
+private:
+	exclusive_context_access<factory<type> const> m_context;
+	factory<type> const* m_factory;
+};
+
 template<typename T, typename Comparator, typename Allocator>
-class _save_impl final : public container
+class _save_impl final : public container, private _context_holder<std::set<T, Comparator, Allocator>>
 {
 public:
 	using type = std::set<T, Comparator, Allocator>;
 	using const_iterator = typename type::const_iterator;
 
+private:
+	using _context_holder = _context_holder<type>;
+
 public:
 	explicit _save_impl(type const& t_container, archive& t_archive, bool t_include_size = true) noexcept :
 		container{ container_feature::include_size * t_include_size },
-		m_source_archive{ t_archive },
+		_context_holder{ t_archive },
+		m_archive{ t_archive },
 		m_container{ t_container },
 		m_it{ t_container.cbegin() }
 	{
@@ -51,14 +102,14 @@ public:
 
 	virtual void resize(std::size_t t_new_size) override
 	{
-		throw error_helpers::cannot_resize<type>(m_source_archive, t_new_size, m_container.size());
+		throw error_helpers::cannot_resize<type>(m_archive, t_new_size, m_container.size());
 	}
 
 	virtual void serialize_next_element(archive& t_archive) override
 	{
 		if (m_it == m_container.end())
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, m_container.size());
+			throw error_helpers::too_many_elements<type>(t_archive, m_container.size());
 		}
 
 		t_archive(*(m_it++));
@@ -66,47 +117,33 @@ public:
 	// ~container
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type const& m_container;
 	const_iterator m_it;
 };
 
 template<typename T, typename Comparator, typename Allocator>
-class _restore_impl final : public container
+class _restore_impl final : public container, private _context_holder<std::set<T, Comparator, Allocator>>
 {
 public:
 	using type = std::set<T, Comparator, Allocator>;
 	using iterator = typename type::iterator;
 
+private:
+	using _context_holder = _context_holder<type>;
+
 public:
 	explicit _restore_impl(type& t_container, std::size_t t_size, archive& t_archive, bool t_include_size = true) :
 		container{ container_feature::include_size * t_include_size },
-		m_source_archive{ t_archive },
+		_context_holder{ t_archive },
+		m_archive{ t_archive },
 		m_container{ t_container },
 		m_size{},
 		m_current_index{},
 		m_can_resize{ t_include_size },
-		m_it{},
-		m_factory_context{},
-		m_factory{}
+		m_it{}
 	{
 		set_size(t_size);
-		if constexpr (!std::is_default_constructible_v<T>)
-		{
-			// We need a factory context in order to construct the new elements.
-			m_factory_context.emplace(t_archive);
-			if (!m_factory_context.has_value())
-			{
-				throw error_helpers::missing_container_element_factory_context<type, T>(m_source_archive);
-			}
-
-			// Ensure that we got a valid factory context. We won't check this again.
-			m_factory = (*m_factory_context).get_context();
-			if ((m_factory == nullptr) || !m_factory->is_valid())
-			{
-				throw error_helpers::invalid_container_element_factory_context<type, T>(m_source_archive);
-			}
-		}
 	}
 
 	//! @brief Set the size of the container.
@@ -121,20 +158,6 @@ public:
 		m_it = m_container.begin();
 	}
 
-	//! @brief Create a new element to be serialized and placed in the set.
-	//! @return A new element.
-	T create_element()
-	{
-		if constexpr (std::is_default_constructible_v<T>)
-		{
-			return T{};
-		}
-		else
-		{
-			return m_factory->create();
-		}
-	}
-
 	// container
 	virtual std::size_t get_size() const noexcept override
 	{
@@ -145,7 +168,7 @@ public:
 	{
 		if (!m_can_resize)
 		{
-			throw error_helpers::instance_cannot_be_resized<type>(m_source_archive, t_new_size, m_size);
+			throw error_helpers::instance_cannot_be_resized<type>(m_archive, t_new_size, m_size);
 		}
 
 		set_size(t_new_size);
@@ -155,12 +178,12 @@ public:
 	{
 		if (m_current_index >= m_size)
 		{
-			throw error_helpers::too_many_elements<type>(m_source_archive, m_size);
+			throw error_helpers::too_many_elements<type>(t_archive, m_size);
 		}
 		++m_current_index;
 
 		// Restore the element.
-		T new_element = create_element();
+		T new_element = static_cast<_context_holder*>(this)->create();
 		t_archive(new_element);
 
 		// Add it to the set.
@@ -181,20 +204,18 @@ public:
 		if (size_after_insert != (size_before_insert + 1))
 		{
 			// Insertion failed.
-			throw error_helpers::duplicate_element<type>(m_source_archive);
+			throw error_helpers::duplicate_element<type>(t_archive);
 		}
 	}
 	// ~container
 
 private:
-	archive& m_source_archive;
+	archive& m_archive;
 	type& m_container;
 	std::size_t m_size;
 	std::size_t m_current_index;
 	bool m_can_resize;
 	iterator m_it;
-	std::optional<exclusive_context_access<factory<T> const>> m_factory_context;
-	factory<T> const* m_factory;
 };
 
 template<typename T, typename Comparator, typename Allocator, bool IsConst>

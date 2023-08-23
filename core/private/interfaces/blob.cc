@@ -19,7 +19,6 @@ class _container_impl : public container
 public:
 	explicit _container_impl(blob& t_blob, archive& t_archive) noexcept :
 		container{ container_feature::include_size * t_blob.include_size() },
-		m_source_archive{ t_archive },
 		m_blob{ t_blob },
 		m_size{ t_blob.get_size() },
 		m_index{}
@@ -43,7 +42,7 @@ public:
 	{
 		if (m_index == m_size)
 		{
-			throw error_helpers::too_many_elements<blob>(m_source_archive, m_size);
+			throw error_helpers::too_many_elements<blob>(t_archive, m_size);
 		}
 
 		if (t_archive.is_input())
@@ -60,7 +59,6 @@ public:
 	// ~container
 
 private:
-	archive& m_source_archive;
 	blob& m_blob;
 	std::size_t m_size;
 	std::size_t m_index;
