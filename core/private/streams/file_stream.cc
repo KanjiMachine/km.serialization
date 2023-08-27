@@ -1,7 +1,7 @@
 //!
 //! @file   streams/file_stream.cc
 //! @author KanjiMachine
-//! @brief  Serialization stream backed up by a file in the file system.
+//! @brief  Serialization stream using a file system file as backing storage.
 //!
 
 #include "streams/file_stream.h"
@@ -174,6 +174,13 @@ private:
 		return static_cast<std::size_t>(new_position);
 	}
 
+	//! @brief Stream flush implementation for buffered_file.
+	//! @return true if the operation succeeded; false otherwise.
+	bool do_flush_stream()
+	{
+		return ::syncfs(m_fd) == 0;
+	}
+
 	//! @brief Map implementation for buffered_file.
 	//! @param t_offset The offset from the beginning of the file where the mapping should start.
 	//! @param t_length The length of the area to map.
@@ -200,11 +207,11 @@ private:
 		return ::munmap(t_address, t_length) == 0;
 	}
 
-	//! @brief Flush implementation for buffered_file.
+	//! @brief Memory-mapped I/O flush implementation for buffered_file.
 	//! @param t_address Pointer to the beginning of the range to flush.
 	//! @param t_length Length of the range to flush.
 	//! @return true if the operation succeeded; false otherwise.
-	bool do_flush(void* t_address, std::size_t t_length)
+	bool do_flush_mmio(void* t_address, std::size_t t_length)
 	{
 		return ::msync(t_address, t_length, MS_SYNC | MS_INVALIDATE) == 0;
 	}
@@ -242,7 +249,6 @@ public:
 	~windows_file()
 	{
 		cleanup();
-		::FlushFileBuffers(m_handle);
 		if (m_file_mapping_handle != INVALID_HANDLE_VALUE)
 		{
 			// Close the file mapping handle.
@@ -250,12 +256,6 @@ public:
 		}
 		// Close the file handle.
 		::CloseHandle(m_handle);
-	}
-
-	void flush()
-	{
-		_base::flush();
-		::FlushFileBuffers(m_handle);
 	}
 
 private:
@@ -351,6 +351,13 @@ private:
 		auto offset_high = static_cast<::DWORD>(t_offset);
 	}
 
+	//! @brief Stream flush implementation for buffered_file.
+	//! @return true if the operation succeeded; false otherwise.
+	bool do_flush_stream()
+	{
+		return ::FlushFileBuffers(m_handle) != FALSE;
+	}
+
 	//! @brief Map implementation for buffered_file.
 	//! @param t_offset The offset from the beginning of the file where the mapping should start.
 	//! @param t_length The length of the area to map.
@@ -396,11 +403,11 @@ private:
 		return ::UnmapViewOfFile(t_address) != FALSE;
 	}
 
-	//! @brief Flush implementation for buffered_file.
+	//! @brief Memory-mapped I/O flush implementation for buffered_file.
 	//! @param t_address Pointer to the beginning of the range to flush.
 	//! @param t_length Length of the range to flush.
 	//! @return true if the operation succeeded; false otherwise.
-	bool do_flush(void* t_address, std::size_t t_length)
+	bool do_flush_mmio(void* t_address, std::size_t t_length)
 	{
 		return ::FlushViewOfFile(t_address, static_cast<::SIZE_T>(t_length)) != FALSE;
 	}
@@ -825,28 +832,6 @@ static std::optional<std::size_t> get_size(void* t_file)
 #endif
 }
 
-//! @brief Implementation-dependent file flush.
-//! @param t_file The implementation-dependent file handle.
-static void flush(void* t_file)
-{
-#if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
-
-	auto const file = reinterpret_cast<std::FILE*>(t_file);
-	std::fflush(file);
-
-#elif KM_SERIALIZATION_FILE_STREAM_USE_POSIX_API
-
-	auto const file = reinterpret_cast<posix_file*>(t_file);
-	file->flush();
-
-#elif KM_SERIALIZATION_FILE_STREAM_USE_WINDOWS_API
-
-	auto const file = reinterpret_cast<windows_file*>(t_file);
-	file->flush();
-
-#endif
-}
-
 //! @brief Implementation-dependent file read.
 //! @param t_file The implementation-dependent file handle.
 //! @param t_buffer The input buffer where to store the data being read.
@@ -1039,6 +1024,29 @@ static bool unmap(void* t_file, span<std::byte const> t_buffer)
 #endif
 }
 
+//! @brief Implementation-dependent file flush.
+//! @param t_file The implementation-dependent file handle.
+//! @return true on success; false otherwise.
+static bool flush(void* t_file)
+{
+#if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
+
+	auto const file = reinterpret_cast<std::FILE*>(t_file);
+	return std::fflush(file) == 0;
+
+#elif KM_SERIALIZATION_FILE_STREAM_USE_POSIX_API
+
+	auto const file = reinterpret_cast<posix_file*>(t_file);
+	return file->flush();
+
+#elif KM_SERIALIZATION_FILE_STREAM_USE_WINDOWS_API
+
+	auto const file = reinterpret_cast<windows_file*>(t_file);
+	return file->flush();
+
+#endif
+}
+
 }
 
 //! @brief Struct used to forward the result of file_stream::open() to another constructor.
@@ -1089,14 +1097,6 @@ std::optional<std::size_t> file_stream::get_size() const
 	}
 
 	return std::nullopt;
-}
-
-void file_stream::flush()
-{
-	if (m_file && is_output())
-	{
-		detail_file_stream::flush(m_file);
-	}
 }
 
 std::size_t file_stream::read(span<std::byte> t_buffer)
@@ -1167,6 +1167,16 @@ bool file_stream::unmap(span<std::byte const> t_buffer)
 	}
 
 	return stream::unmap(t_buffer);
+}
+
+bool file_stream::flush()
+{
+	if (m_file)
+	{
+		return detail_file_stream::flush(m_file);
+	}
+
+	return false;
 }
 
 file_stream::info file_stream::open(const_string_view t_file_path, file_stream_mode t_mode)

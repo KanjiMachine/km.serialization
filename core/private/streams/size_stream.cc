@@ -74,6 +74,12 @@ std::size_t size_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode) noexcep
 	return m_cursor;
 }
 
+bool size_stream::flush() noexcept
+{
+	// Nothing to do.
+	return true;
+}
+
 void size_stream::set_cursor(std::size_t t_cursor) noexcept
 {
 	m_cursor = t_cursor;

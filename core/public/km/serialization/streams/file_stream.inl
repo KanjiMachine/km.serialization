@@ -1,7 +1,7 @@
 //!
 //! @file   km/serialization/streams/file_stream.inl
 //! @author KanjiMachine
-//! @brief  Serialization stream backed up by a file in the file system.
+//! @brief  Serialization stream using a file system file as backing storage.
 //!
 
 #pragma once

@@ -173,4 +173,10 @@ bool buffer_stream::unmap(span<std::byte const> /*t_buffer*/) noexcept
 	return true;
 }
 
+bool buffer_stream::flush() noexcept
+{
+	// Nothing to do.
+	return true;
+}
+
 }

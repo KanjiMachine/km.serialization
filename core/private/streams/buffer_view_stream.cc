@@ -1,7 +1,7 @@
 //!
 //! @file   streams/buffer_view_stream.cc
 //! @author KanjiMachine
-//! @brief  Serialization stream that keeps data in an external, non-resizable buffer.
+//! @brief  Serialization stream using an external non-resizable buffer as backing storage.
 //!
 
 #include "streams/buffer_view_stream.h"
@@ -118,6 +118,12 @@ bool buffer_view_stream::unmap(span<std::byte const> /*t_buffer*/) noexcept
 	return true;
 }
 
+bool buffer_view_stream::flush() noexcept
+{
+	// Nothing to do.
+	return true;
+}
+
 const_buffer_view_stream::const_buffer_view_stream(span<std::byte const> t_buffer) noexcept :
 	stream{ stream_capability::input | stream_capability::seek | stream_capability::map },
 	m_buffer{ t_buffer },
@@ -195,6 +201,12 @@ span<std::byte const> const_buffer_view_stream::map_read_only(std::size_t t_offs
 }
 
 bool const_buffer_view_stream::unmap(span<std::byte const> /*t_buffer*/) noexcept
+{
+	// Nothing to do.
+	return true;
+}
+
+bool const_buffer_view_stream::flush() noexcept
 {
 	// Nothing to do.
 	return true;

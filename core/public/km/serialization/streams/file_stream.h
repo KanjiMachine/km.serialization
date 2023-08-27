@@ -1,7 +1,7 @@
 //!
 //! @file   km/serialization/streams/file_stream.h
 //! @author KanjiMachine
-//! @brief  Serialization stream backed up by a file in the file system.
+//! @brief  Serialization stream using a file system file as backing storage.
 //!
 
 #pragma once
@@ -43,25 +43,21 @@ constexpr file_stream_mode operator|(file_stream_mode t_left, file_stream_mode t
 constexpr file_stream_mode operator&(file_stream_mode t_left, file_stream_mode t_right) noexcept;
 constexpr file_stream_mode operator~(file_stream_mode t_value) noexcept;
 
-//! @brief Serialization stream backed up by a file in the file system.
-//! A file stream can be input, output, or both, depending on the open mode.
+//! @brief Serialization stream using a file system file as backing storage.
 //! Whether the file stream is seekable or mappable depends on the file type and whether the implementation supports those operations;
-//! regardless, streams created with file_stream_mode::write_only can't be mappable due to stream_capability::map implying stream_capability::input.
-//! @warning If there's a race condition on the file in the file system, then the stream may behave incorrectly or provide wrong results.
+//! Streams created with file_stream_mode::write_only cannot be mappable due to stream_capability::map implying stream_capability::input.
+//! @warning No guarantees of correct behavior are given if there's a race condition on the file.
 class KM_SERIALIZATION_API file_stream final : public stream
 {
 	struct info;
 
 public:
-	//! @brief Create a file stream and open the file.
+	//! @brief Create a file stream.
 	//! @param t_file_path Path to the file to open.
 	//! @param file_stream_mode The file open mode.
 	explicit file_stream(const_string_view t_file_path, file_stream_mode t_mode);
-
 	file_stream(file_stream const&) = delete;
 	file_stream(file_stream&&) noexcept = delete;
-
-	//! @brief Flush any pending data in the I/O buffer (if available), then close the file and destroy this file stream.
 	~file_stream();
 
 	//! @brief Check if the stream encountered an error (e.g. failed to open file, I/O error etc.).
@@ -76,19 +72,15 @@ public:
 	//! @return An optional containing the file's size if the information is available; an empty optional otherwise.
 	std::optional<std::size_t> get_size() const;
 
-	//! @brief Flush pending output data.
-	//! It has no effect if this stream is not a buffered output stream or there's no data to flush.
-	//! The I/O buffer is flushed automatically before destroying the stream.
-	void flush();
-
 	// stream
 	virtual std::size_t read(span<std::byte> t_buffer) override;
 	virtual std::size_t write(span<std::byte const> t_buffer) override;
 	virtual std::size_t tell() const override;
 	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) override;
-	virtual span<std::byte> map(std::size_t t_offset, std::size_t t_length);
-	virtual span<std::byte const> map_read_only(std::size_t t_offset, std::size_t t_length);
-	virtual bool unmap(span<std::byte const> t_buffer);
+	virtual span<std::byte> map(std::size_t t_offset, std::size_t t_length) override;
+	virtual span<std::byte const> map_read_only(std::size_t t_offset, std::size_t t_length) override;
+	virtual bool unmap(span<std::byte const> t_buffer) override;
+	virtual bool flush() override;
 	// ~stream
 
 	file_stream& operator=(file_stream const&) = delete;

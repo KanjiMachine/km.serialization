@@ -14,7 +14,9 @@
 namespace km::serialization
 {
 
-//! @brief Seekable output stream that computes the size of the serialized data, without storing it.
+//! @brief Seekable output stream that computes the size of the serialized data.
+//! The data written to this stream is not stored.
+//! Flushing this stream is a no-op.
 class KM_SERIALIZATION_API size_stream final : public stream
 {
 public:
@@ -32,6 +34,7 @@ public:
 	virtual std::size_t write(span<std::byte const> t_buffer) noexcept override;
 	virtual std::size_t tell() const noexcept override;
 	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) noexcept override;
+	virtual bool flush() noexcept override;
 	// ~stream
 
 private:

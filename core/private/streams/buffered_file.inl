@@ -286,8 +286,7 @@ span<std::byte> buffered_file<Derived>::map(std::size_t t_offset, std::size_t t_
 	// Record the new mapping.
 	memory_mapped_region_info new_mapping{
 		reinterpret_cast<std::byte*>(mapped_address) + offset_shift,
-		t_length,
-		t_can_write
+		t_length
 	};
 	span<std::byte> new_mapping_span{ new_mapping.address, new_mapping.length };
 	m_memory_mappings.insert(
@@ -302,8 +301,7 @@ bool buffered_file<Derived>::unmap(span<std::byte const> t_buffer)
 {
 	memory_mapped_region_info const mapping_to_remove{
 		const_cast<std::byte*>(t_buffer.get_data()),
-		t_buffer.get_size(),
-		false
+		t_buffer.get_size()
 	};
 	auto it = std::lower_bound(m_memory_mappings.cbegin(), m_memory_mappings.cend(), mapping_to_remove);
 	if (it != m_memory_mappings.cend())
@@ -325,14 +323,40 @@ bool buffered_file<Derived>::unmap(span<std::byte const> t_buffer)
 }
 
 template<typename Derived>
-void buffered_file<Derived>::flush()
+bool buffered_file<Derived>::flush()
 {
+	// Always try to flush everything, even if one step fails.
+	bool success = true;
+
 	if (m_io_buffer)
 	{
-		flush_write_buffer();
+		// Don't flush the read buffer if the file is not seekable, as it would lead to data loss.
+		// For seekable files, the file buffer is shared, so flush_write_buffer() is enough.
+		if (!flush_write_buffer())
+		{
+			m_has_error = true;
+			success = false;
+		}
+		// The implementation might have more work to do.
+		if (!static_cast<Derived*>(this)->do_flush_stream())
+		{
+			m_has_error = true;
+			success = false;
+		}
 	}
 
-	flush_mapped_memory();
+	for (memory_mapped_region_info const& mapping : m_memory_mappings)
+	{
+		auto const [aligned_address, aligned_length] = mapping.get_map_range();
+		if (!static_cast<Derived*>(this)->do_flush_mmio(aligned_address, aligned_length))
+		{
+			// do_flush_mmio() failed.
+			m_has_error = true;
+			success = false;
+		}
+	}
+
+	return success;
 }
 
 template<typename Derived>
@@ -592,24 +616,6 @@ bool buffered_file<Derived>::flush_shared_buffer()
 	m_io_buffer_offset = 0;
 	m_io_buffer_fill_offset = 0;
 	return true;
-}
-
-template<typename Derived>
-void buffered_file<Derived>::flush_mapped_memory()
-{
-	for (memory_mapped_region_info const& mapping : m_memory_mappings)
-	{
-		if (mapping.can_write)
-		{
-			auto const [ aligned_address, aligned_length ] = mapping.get_map_range();
-			if (!static_cast<Derived*>(this)->do_flush(aligned_address, aligned_length))
-			{
-				// do_flush() failed.
-				m_has_error = true;
-				return;
-			}
-		}
-	}
 }
 
 template<typename Derived>

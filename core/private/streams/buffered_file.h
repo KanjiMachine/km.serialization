@@ -24,9 +24,10 @@ namespace km::serialization::streams_utils
 //!   std::size_t do_read(std::byte* t_input_buffer, std::size_t t_amount);
 //!   std::size_t do_write(std::byte const* t_output_buffer, std::size_t t_amount);
 //!   std::size_t do_seek(std::ptrdiff_t t_offset, seek_mode t_mode);
+//!   bool do_flush_stream();
 //!   void* do_map(std::size_t t_offset, std::size_t t_length, bool t_can_write);
 //!   bool do_unmap(void* t_address, std::size_t t_length);
-//!   void do_flush(void* t_address, std::size_t t_length);
+//!   bool do_flush_mmio(void* t_address, std::size_t t_length);
 //!   static std::uintptr_t get_map_alignment();
 template<typename Derived>
 class buffered_file
@@ -40,11 +41,8 @@ class buffered_file
 		//! @brief The length of the mapped region.
 		std::size_t length;
 
-		//! @brief If true, then it's possible to write in the memory range.
-		bool can_write;
-
 		//! @brief Compute the range used for do_unmap() and similar calls.
-		//! @return A tuple of (address, length) to be used with ::munmap() and ::msync().
+		//! @return A tuple of (address, length) to be used with do_unmap().
 		auto get_map_range() const noexcept;
 
 		bool operator<(memory_mapped_region_info const& t_other) const noexcept;
@@ -116,8 +114,9 @@ public:
 	//! @return true if the range was unmapped successfully, even if the mapping didn't exist; false if an error occurred.
 	bool unmap(span<std::byte const> t_buffer);
 
-	//! @brief Flush the write buffer (if present).
-	void flush();
+	//! @brief Flush I/O buffers and memory-mapped regions.
+	//! @return true on success; false otherwise.
+	bool flush();
 
 protected:
 	//! @brief Cleanup the internal state, flushing buffers and memory-mapped I/O.
@@ -177,9 +176,6 @@ private:
 	//! Only flush_read_buffer() and flush_write_buffer() can call this function.
 	//! @return true if the operation completed successfully; false otherwise.
 	bool flush_shared_buffer();
-
-	//! @brief Flush all the memory-mapped regions marked as writeable.
-	void flush_mapped_memory();
 
 private:
 	//! @brief If true, then file size information is available.

@@ -35,4 +35,11 @@ std::size_t hash_stream<Hash>::write(span<std::byte const> t_buffer) noexcept
 	return t_buffer.get_size();
 }
 
+template<typename Hash>
+bool hash_stream<Hash>::flush() noexcept
+{
+	// Nothing to do.
+	return true;
+}
+
 }

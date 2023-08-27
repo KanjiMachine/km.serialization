@@ -94,4 +94,19 @@ std::size_t tee_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
 	return m_main_stream.seek(t_offset, t_mode);
 }
 
+bool tee_stream::flush()
+{
+	// Flush both streams.
+	bool success = true;
+	if (!m_main_stream.flush())
+	{
+		success = false;
+	}
+	if (!m_side_stream.flush())
+	{
+		success = false;
+	}
+	return success;
+}
+
 }

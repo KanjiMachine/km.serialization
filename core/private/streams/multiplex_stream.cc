@@ -92,53 +92,63 @@ void multiplex_stream::remove_all_streams()
 bool multiplex_stream::set_active_stream(stream& t_stream)
 {
 	auto const it = std::find(m_streams.cbegin(), m_streams.cend(), &t_stream);
-	if (it == m_streams.cend())
+	if (it != m_streams.cend())
 	{
-		return false;
+		m_active_stream_index = static_cast<std::size_t>(it - m_streams.cbegin());
+		return true;
 	}
 
-	m_active_stream_index = static_cast<std::size_t>(it - m_streams.cbegin());
-	return true;
+	return false;
 }
 
 std::size_t multiplex_stream::read(span<std::byte> t_buffer)
 {
-	if (!is_input() || !has_active_stream())
+	if (is_input() && has_active_stream())
 	{
-		return stream::read(t_buffer);
+		return get_active_stream().read(t_buffer);
 	}
 
-	return get_active_stream().read(t_buffer);
+	return stream::read(t_buffer);
 }
 
 std::size_t multiplex_stream::write(span<std::byte const> t_buffer)
 {
-	if (!is_output() || !has_active_stream())
+	if (is_output() && has_active_stream())
 	{
-		return stream::write(t_buffer);
+		return get_active_stream().write(t_buffer);
 	}
 
-	return get_active_stream().write(t_buffer);
+	return stream::write(t_buffer);
 }
 
 std::size_t multiplex_stream::tell() const
 {
-	if (!is_seekable() || !has_active_stream())
+	if (is_seekable() && has_active_stream())
 	{
-		return stream::tell();
+		return get_active_stream().tell();
 	}
 
-	return get_active_stream().tell();
+	return stream::tell();
 }
 
 std::size_t multiplex_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
 {
-	if (!is_seekable() || !has_active_stream())
+	if (is_seekable() && has_active_stream())
 	{
-		return stream::seek(t_offset, t_mode);
+		return get_active_stream().seek(t_offset, t_mode);
 	}
 
-	return get_active_stream().seek(t_offset, t_mode);
+	return stream::seek(t_offset, t_mode);
+}
+
+bool multiplex_stream::flush()
+{
+	if (has_active_stream())
+	{
+		return get_active_stream().flush();
+	}
+
+	return false;
 }
 
 stream& multiplex_stream::get_active_stream() const noexcept

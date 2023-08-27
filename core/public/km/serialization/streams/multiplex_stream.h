@@ -17,7 +17,7 @@ namespace km::serialization
 
 //! @brief Filter stream that multiplexes all the stream operations through a dynamic set of streams.
 //! The stream where all the operations are redirected to is called the 'active' stream. At most one stream can be active at a certain moment.
-//! Due to being a filter stream, multiplex_stream is not mappable.
+//! This stream is never mappable.
 class KM_SERIALIZATION_API multiplex_stream final : public stream
 {
 public:
@@ -59,6 +59,7 @@ public:
 	virtual std::size_t write(span<std::byte const> t_buffer) override;
 	virtual std::size_t tell() const override;
 	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) override;
+	virtual bool flush() override;
 	// ~stream
 
 	multiplex_stream& operator=(multiplex_stream const&) = delete;

@@ -15,8 +15,8 @@
 namespace km::serialization
 {
 
-//! @brief Mappable I/O stream that stores the data using an internal resizable in-memory buffer.
-//! The memory buffer grows automatically when data is written past its end.
+//! @brief Serialization stream using an internal resizable memory buffer as backing storage.
+//! Mixing stream operations and mmio operations is safe on this stream; flushing this stream is a no-op.
 class KM_SERIALIZATION_API buffer_stream final : public stream
 {
 public:
@@ -60,6 +60,7 @@ public:
 	virtual span<std::byte> map(std::size_t t_offset, std::size_t t_length) override;
 	virtual span<std::byte const> map_read_only(std::size_t t_offset, std::size_t t_length) noexcept override;
 	virtual bool unmap(span<std::byte const> t_buffer) noexcept override;
+	virtual bool flush() noexcept override;
 	// ~stream
 
 private:

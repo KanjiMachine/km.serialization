@@ -17,7 +17,9 @@
 namespace km::serialization
 {
 
-//! @brief Output stream that computes the hash of the serialized data using a specific hashing algorithm, without storing it.
+//! @brief Output stream that computes the hash of the serialized data using a specific hashing algorithm.
+//! The data written to this stream is not stored unless the hash algorith keeps it inside its internal state.
+//! Flushing this stream is a no-op.
 //! @tparam Hash The hash algorithm to use.
 template<typename Hash>
 class hash_stream final : public stream
@@ -40,6 +42,7 @@ public:
 
 	// stream
 	virtual std::size_t write(span<std::byte const> t_buffer) noexcept override;
+	virtual bool flush() noexcept override;
 	// ~stream
 
 private:

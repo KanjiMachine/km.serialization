@@ -30,121 +30,131 @@ enum class seek_mode
 //! @brief Stream capabilities.
 enum class stream_capability
 {
-	//! @brief The stream is an input stream and supports the read() operation.
+	//! @brief The stream is an input stream.
+	//! The stream supports read().
 	input = bit(0),
-	//! @brief The stream is an output stream and supports the write() operation.
+	//! @brief The stream is an output stream.
+	//! The stream supports write().
 	output = bit(1),
-	//! @brief The stream is a seekable stream and supports the tell() and seek() operations.
+	//! @brief The stream is seekable.
+	//! The stream supports tell() and seek().
 	seek = bit(2),
-	//! @brief The stream is a mappable stream and supports the map(), map_read_only() and unmap() operations.
+	//! @brief The stream is mappable.
+	//! The stream supports map(), map_all(), map_read_only(), map_all_read_only() and unmap().
 	map = bit(3)
 };
 KM_DEFINE_BIT_MASK_TYPE(stream_capabilities, stream_capability)
 
 //! @brief Inteface for serialization streams.
-//! A stream object is responsible for WHERE the data is stored.
-//! Streams can be either input streams (where data is read from), output streams (where data is written to) or bidirectional streams (both input and output at the same time).
-//! Streams optionally support seeking, which allows the stream "cursor" to be moved back and forth in order to read/write a specific location of the stream (e.g. files).
-//! Seekable bidirectional streams share the stream "cursor" for their read and write operations.
-//! Streams optionally support memory-mapped I/O, which allows to map a range of the stream's data into memory for direct access, as if it was part of the program's memory.
-//! Mixing memory-mapped operations and stream-oriented operations should be avoided, as there's no guarantee that the stream supports them.
-//! Streams are not concerned with HOW the data is stored (the format), as the data is fed from higher logic levels (e.g. archives).
-//! Stream implementations MUST re-implement the methods that correspond to the capabilities they specify on construction.
+//! A stream object determines WHERE the data is stored (the destination); it doesn't care about neither HOW (the format) nor WHAT (the source data).
+//! A valid stream is either an input-only stream (it supports read() but not write()), an output-only stream (it supports write() but not read()) or a full-duplex stream (it supports both read() and write()).
+//! A stream can be seekable; seekable streams have a "cursor" that can be moved back and forth in order to read from/write to a specific position in the stream (also called "offset"); full-duplex seekable streams share a single cursor for both read and write operations.
+//! A stream can be mappable; mappable streams support memory-mapped I/O (mmio), which allows to map a portion of the stream's data into program memory for direct access, as if it was an ordinary byte array.
+//! There's no method to close a stream; the stream is closed when the object is destroyed (RAII paradigm).
+//! Stream operations (read/write/seek/tell) and mmio operations (map/unmap) cannot be mixed on the same stream; switching between the two APIs requires flushing the stream; implementations are allowed to relax these two requirements.
+//! @note Stream implementations are not required to re-implement the methods that are incompatible with the capabilities specified on construction.
 class stream
 {
 public:
-	virtual ~stream() noexcept = 0;
+	virtual ~stream() noexcept;
 
-	//! @brief Check if this stream is valid (it has a valid set of capabilities).
+	//! @brief Check if this stream is valid.
 	//! @return true if it's valid; false otherwise.
 	bool is_valid() const noexcept;
 
 	//! @brief Test if this stream is an input stream or not.
-	//! Mappable streams are implicitly input streams.
+	//! Full-duplex streams and mappable streams are input streams.
 	//! @return true if this stream is an input stream; false otherwise.
 	bool is_input() const noexcept;
 
 	//! @brief Test if this stream is an output stream or not.
+	//! Full-duplex streams are output streams.
 	//! @return true if this stream is an output stream; false otherwise.
 	bool is_output() const noexcept;
 
-	//! @brief Test if this stream is a seekable stream or not.
-	//! Mappable streams are implicitly seekable.
+	//! @brief Test if this stream is seekable or not.
+	//! Mappable streams are seekable streams.
 	//! @return true if this stream is a seekable stream; false otherwise.
 	bool is_seekable() const noexcept;
 
-	//! @brief Test if this stream is a mappable stream or not.
+	//! @brief Test if this stream is mappable or not.
 	//! @return true if this stream is a mappable stream; false otherwise.
 	bool is_mappable() const noexcept;
 
-	//! @brief Read data from this input stream.
+	//! @brief Read data from this stream.
 	//! For non-input streams, the behavior of this function is undefined.
-	//! @note This function is a stream-oriented operation. It should not be mixed with memory-mapped operations on the same stream.
+	//! @note This function is part of the stream API. Do not mix it with the mmio API on the same stream at the same time.
 	//! @param t_buffer Where to write the data; the size of the span specifies how many bytes will be read.
 	//! @return The amount of bytes effectively read.
 	virtual std::size_t read(span<std::byte> t_buffer);
 
-	//! @brief Write data into this output stream.
+	//! @brief Write data to this stream.
 	//! For non-output streams, the behavior of this function is undefined.
-	//! @note This function is a stream-oriented operation. It should not be mixed with memory-mapped operations on the same stream.
+	//! @note This function is part of the stream API. Do not mix it with the mmio API on the same stream at the same time.
 	//! @param t_buffer The data to write; the size of the span specifies how many bytes will be written.
 	//! @return The amount of bytes effectively written.
 	virtual std::size_t write(span<std::byte const> t_buffer);
 
-	//! @brief Get the current position of the seekable stream's cursor.
+	//! @brief Get the position of the stream's cursor.
 	//! For non-seekable streams, the behavior of this function is undefined.
-	//! @note This function is a stream-oriented operation. It should not be mixed with memory-mapped operations on the same stream.
+	//! @note This function is part of the stream API. Do not mix it with the mmio API on the same stream at the same time.
 	//! @return An integral value representing the offset of the cursor from the beginning of the stream.
 	virtual std::size_t tell() const;
 
-	//! @brief Change the current position of the seekable stream's cursor.
+	//! @brief Change the position of the stream's cursor.
 	//! For non-seekable streams, the behavior of this function is undefined.
-	//! @note This function is a stream-oriented operation. It should not be mixed with memory-mapped operations on the same stream.
+	//! @note This function is part of the stream API. Do not mix it with the mmio API on the same stream at the same time.
 	//! @param t_offset The offset to apply after the cursor's position has been manipulated according to the seek mode.
 	//! @param t_mode How to manipulate the cursor's position before applying the offset.
 	//! @return The new position of the stream's cursor (same as tell() after this seek()).
 	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode = seek_mode::offset);
 
-	//! @brief Map a specific range of the mappable stream into program memory for direct read/write access (memory-mapped I/O).
+	//! @brief Map a specific range of the stream into program memory for direct read/write access (memory-mapped I/O).
 	//! The resulting mapped range might be smaller than the requested one.
 	//! For non-mappable streams, the behavior of this function is undefined.
-	//! @note This function is a memory-mapped operation. It should not be mixed with stream-oriented operations on the same stream.
+	//! @note This function is part of the mmio API. Do not mix it with the stream API on the same stream at the same time.
 	//! @param t_offset The start of the range to map.
 	//! @param t_length The length of the range to map.
 	//! @return A span representing the mapped range on success; an empty span on failure.
 	virtual span<std::byte> map(std::size_t t_offset, std::size_t t_length);
 
-	//! @brief Map the entire content of the file into program memory for direct read/write access (memory-mapped I/O).
+	//! @brief Map the entire content of the stream into program memory for direct read/write access (memory-mapped I/O).
 	//! This function is equivalent to map(0, std::numeric_limits<std::size_t>::max()).
 	//! For non-mappable streams, the behavior of this function is undefined.
-	//! @note This function is a memory-mapped operation. It should not be mixed with stream-oriented operations on the same stream.
+	//! @note This function is part of the mmio API. Do not mix it with the stream API on the same stream at the same time.
 	//! @return A span representing the entire content of the file on success; an empty span otherwise.
 	span<std::byte> map_all();
 
-	//! @brief Map a specific range of the mappable stream into program memory for direct read-only access (memory-mapped I/O).
+	//! @brief Map a specific range of the stream into program memory for direct read-only access (memory-mapped I/O).
 	//! The resulting mapped range might be smaller than the requested one.
 	//! For non-mappable streams, the behavior of this function is undefined.
-	//! @note This function is a memory-mapped operation. It should not be mixed with stream-oriented operations on the same stream.
+	//! @note This function is part of the mmio API. Do not mix it with the stream API on the same stream at the same time.
 	//! @param t_offset The start of the range to map.
 	//! @param t_length The length of the range to map.
 	//! @return A const span representing the mapped range on success; an empty span on failure.
 	virtual span<std::byte const> map_read_only(std::size_t t_offset, std::size_t t_length);
 
-	//! @brief Map the entire content of the file into program memory for direct read-only access (memory-mapped I/O).
+	//! @brief Map the entire content of the stream into program memory for direct read-only access (memory-mapped I/O).
 	//! This function is equivalent to map_read_only(0, std::numeric_limits<std::size_t>::max()).
 	//! For non-mappable streams, the behavior of this function is undefined.
-	//! @note This function is a memory-mapped operation. It should not be mixed with stream-oriented operations on the same stream.
+	//! @note This function is part of the mmio API. Do not mix it with the stream API on the same stream at the same time.
 	//! @return A const span representing the entire content of the file on success; an empty span otherwise.
 	span<std::byte const> map_all_read_only();
 
-	//! @brief Unmap a previosly memory-mapped I/O range for this mappable stream.
-	//! Calling unmap() is not necessary, as the stream is required to release all the mappings when destroyed;
-	//! it's recommended to use it to free resources while keeping the stream open.
+	//! @brief Release a memory-mapped range previously mapped on this stream.
+	//! Streams are required to release all the memory mappings upon destruction, so calling this method is not necessary; however, unmapping might release resources that are not necessary anymore, and it might be important if the stream is still in use.
 	//! For non-mappable streams, the behavior of this function is undefined.
-	//! @note This function is a memory-mapped operation. It should not be mixed with stream-oriented operations on the same stream.
+	//! @note This function is part of the mmio API. Do not mix it with the stream API on the same stream at the same time.
 	//! @param t_buffer A span representing a range previously mapped by this stream.
 	//! @return true if the range was unmapped successfully; false otherwise.
 	virtual bool unmap(span<std::byte const> t_buffer);
+
+	//! @brief Wait for pending I/O operations to complete on the stream.
+	//! Streams might employ a variety of strategies to ensure optimal I/O performance, like asynchronous I/O, buffered I/O etc. This operation brings the stream to a known, safe state.
+	//! Flushing the stream is required in order to switch from using the stream API to the mmio API and viceversa, unless the implementation states otherwise.
+	//! What this operation does exactly depends on the implementation; for some streams it might be a no-op, while for others it might be a very expensive operation.
+	//! @return true if the operation succeeded; false otherwise; if the operation fails, then the stream is left in an unspecified state; implementations are allowed to specify a well-defined state after a failed flush.
+	virtual bool flush() = 0;
 
 protected:
 	//! @brief Initialize the stream with the given capabilities.

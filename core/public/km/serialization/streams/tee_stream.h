@@ -18,7 +18,8 @@ namespace km::serialization
 //! A tee stream is always associated to 2 streams:
 //! - Main stream: the stream that is the main target of the data flow; all the read/write/tell/seek operations are forwarded to this stream.
 //! - Side stream: auxiliary output stream where all the data that flows from/to the main stream is written in addition to the main stream.
-//! The capabilities of the tee stream are the same as the capabilities of the main stream except for mapping (not supported due to being a filter stream).
+//! The capabilities of the tee stream are the same as the main stream; however, this stream is never mappable.
+//! Flushing a tee stream flushes both the main and side streams.
 //! @note Here's a graph of the data flow for the 4 supported operations:
 //!
 //! read:  tee ------> main
@@ -52,6 +53,7 @@ public:
 	virtual std::size_t write(span<std::byte const> t_buffer) override;
 	virtual std::size_t tell() const override;
 	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) override;
+	virtual bool flush() override;
 	// ~stream
 
 	tee_stream& operator=(tee_stream const&) = delete;
