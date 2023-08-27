@@ -1,10 +1,16 @@
 //!
 //! @file   km/serialization/archives/binary_input_archive.h
 //! @author KanjiMachine
-//! @brief  Input serialization archive that deserializes data encoded in a binary format.
+//! @brief  Input serialization archive that deserializes data encoded in a flat binary format.
 //!
 
 #pragma once
+
+// C++
+#include <cstddef>
+
+// km.common
+#include <km/span.h>
 
 #include "../archive.h"
 
@@ -22,10 +28,18 @@ namespace km::serialization
 //! @see binary_output_archive.
 class KM_SERIALIZATION_API binary_input_archive final : public archive
 {
+	using read_function = void(binary_input_archive::*)(span<std::byte>);
+
 public:
 	//! @brief Construct a binary input archive.
-	//! @param t_input_stream The stream where to read the input data.
+	//! The data will be read from a stream using the stream API.
+	//! @param t_input_stream The stream from which input data will be read.
 	binary_input_archive(stream& t_input_stream);
+
+	//! @brief Construct a binary input archive.
+	//! The data will be read from a memory buffer (mmio).
+	//! @param t_input_buffer The input buffer from which input data will be read.
+	binary_input_archive(span<std::byte const> t_input_buffer);
 
 	binary_input_archive(binary_input_archive const&) = delete;
 	binary_input_archive(binary_input_archive&&) noexcept = delete;
@@ -40,7 +54,23 @@ protected:
 	// ~archive
 
 private:
-	stream& m_input_stream;
+	//! @brief Read data.
+	//! @param t_data The buffer to fill with data; its length determines how many bytes to read.
+	void read(span<std::byte> t_data);
+
+	//! @brief Read data from the stream.
+	//! @param t_read_buffer The buffer to fill with data; its length determines how many bytes to read.
+	void _read_stream(span<std::byte> t_read_buffer);
+
+	//! @brief Read data from the memory buffer.
+	//! @param t_read_buffer The buffer to fill with data; its length determines how many bytes to read.
+	void _read_mmio(span<std::byte> t_read_buffer);
+
+private:
+	stream* m_input_stream;
+	span<std::byte const> m_input_buffer;
+	std::size_t m_input_buffer_offset;
+	read_function m_read_function;
 };
 
 }

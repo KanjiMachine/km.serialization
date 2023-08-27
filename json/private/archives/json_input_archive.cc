@@ -43,26 +43,20 @@ namespace km::serialization
 namespace detail_json_input_archive
 {
 
-//! @brief Custom RapidJSON stream class that reads from the km::serialization::stream object via memory-mapped I/O.
+//! @brief Custom RapidJSON stream class that reads from a memory buffer (memory-mapped I/O).
 //! Check the RapidJSON documentation for more details about the implemented member functions.
 //! This class might follow a different naming convention for its members in order to meet the requirements for RapidJSON streams.
-class _rapidjson_map_stream
+class _rapidjson_mmio_stream
 {
 public:
 	using Ch = char;
 
 public:
-	_rapidjson_map_stream(stream& t_stream) :
-		m_stream{ t_stream },
-		m_data{ m_stream.map_all_read_only() },
+	_rapidjson_mmio_stream(span<std::byte const> t_buffer) :
+		m_data{ t_buffer },
 		m_current{ reinterpret_cast<char const*>(m_data.get_data()) },
 		m_end{ m_current + m_data.get_size() }
 	{
-	}
-
-	~_rapidjson_map_stream()
-	{
-		m_stream.unmap(m_data);
 	}
 
 	Ch Peek() const
@@ -115,7 +109,6 @@ public:
 	}
 
 private:
-	stream& m_stream;
 	span<std::byte const> m_data;
 	char const* m_current;
 	char const* m_end;
@@ -403,26 +396,32 @@ json_input_archive::json_input_archive(stream& t_input_stream) :
 	archive{ archive_capability::input },
 	m_state{}
 {
-	std::unique_ptr<struct state> state{ new (struct state){ *this } };
-
 	// The stream must be an input stream.
 	if (!t_input_stream.is_input())
 	{
 		throw logic_error{ *this, "km::serialization::json_input_archive requires an input stream." };
 	}
 
-	// We need to feed the entire JSON string to the parser.
-	if (t_input_stream.is_mappable())
-	{
-		// Map the entire stream into memory and read it.
-		detail_json_input_archive::_rapidjson_map_stream stream{ t_input_stream };
-		state->document.ParseStream(stream);
-	}
-	else
-	{
-		detail_json_input_archive::_rapidjson_read_stream stream{ t_input_stream };
-		state->document.ParseStream(stream);
-	}
+	std::unique_ptr<struct state> state{ new (struct state){ *this } };
+
+	// Read the JSON data from the stream.
+	detail_json_input_archive::_rapidjson_read_stream stream{ t_input_stream };
+	state->document.ParseStream(stream);
+
+	// The document value is the root scope.
+	state->stack.push_back(state->document);
+	m_state = std::move(state);
+}
+
+json_input_archive::json_input_archive(span<std::byte const> t_input_buffer) :
+	archive{ archive_capability::input },
+	m_state{}
+{
+	std::unique_ptr<struct state> state{ new (struct state){ *this } };
+
+	// Read the JSON data from the buffer.
+	detail_json_input_archive::_rapidjson_mmio_stream stream{ t_input_buffer };
+	state->document.ParseStream(stream);
 
 	// The document value is the root scope.
 	state->stack.push_back(state->document);

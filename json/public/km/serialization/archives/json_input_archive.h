@@ -7,7 +7,11 @@
 #pragma once
 
 // C++
+#include <cstddef>
 #include <memory>
+
+// km.common
+#include <km/span.h>
 
 // km.serialization
 #include <km/serialization/archive.h>
@@ -30,8 +34,15 @@ class KM_SERIALIZATION_JSON_API json_input_archive final : public archive
 
 public:
 	//! @brief Create an archive.
-	//! @param t_input_stream The stream from which JSON input will be read.
+	//! The data will be read from a stream using the stream API.
+	//! @param t_input_stream The stream from which input data will be read.
 	json_input_archive(stream& t_input_stream);
+
+	//! @brief Create an archive.
+	//! The data will be read from a memory buffer (mmio).
+	//! @param t_input_buffer The input buffer from which input data will be read.
+	json_input_archive(span<std::byte const> t_input_buffer);
+
 	json_input_archive(json_input_archive const&) = delete;
 	json_input_archive(json_input_archive&&) noexcept = delete;
 	~json_input_archive();

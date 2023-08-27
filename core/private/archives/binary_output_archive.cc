@@ -1,13 +1,10 @@
 //!
 //! @file   archives/binary_output_archive.cc
 //! @author KanjiMachine
-//! @brief  Output serialization archive that serializes data in a binary format.
+//! @brief  Output serialization archive that serializes data in a flat binary format.
 //!
 
 #include "archives/binary_output_archive.h"
-
-// C++
-#include <cstddef>
 
 #include "error.h"
 #include "interfaces/blob.h"
@@ -17,31 +14,11 @@
 namespace km::serialization
 {
 
-namespace detail_binary_output_archive
-{
-
-static void write(binary_output_archive& t_archive, stream& t_stream, km::span<std::byte const> t_data)
-{
-	std::size_t const data_size = t_data.get_size();
-	std::size_t const data_written = t_stream.write(t_data);
-	if (data_written < data_size)
-	{
-		throw runtime_error{
-			t_archive,
-			"km::serialization::binary_output_archive attempted to write %zu bytes of data, but managed to write only %zu.",
-			data_size,
-			data_written
-		};
-	}
-}
-
-}
-
 binary_output_archive::binary_output_archive(stream& t_output_stream) :
 	archive{ archive_capability::output | archive_capability::stream | archive_capability::flat | archive_capability::binary },
 	m_output_stream{ t_output_stream }
 {
-	if (!m_output_stream.is_output())
+	if (!t_output_stream.is_output())
 	{
 		throw logic_error{ *this, "km::serialization::binary_output_archive requires an output stream." };
 	}
@@ -146,7 +123,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 		if (string_object.include_size())
 		{
 			// Write string length.
-			detail_binary_output_archive::write(*this, m_output_stream, { reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
+			write({ reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
 		}
 
 		data = reinterpret_cast<std::byte const*>(string_object.get_const_data());
@@ -160,7 +137,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 		if (string_object.include_size())
 		{
 			// Write string length.
-			detail_binary_output_archive::write(*this, m_output_stream, { reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
+			write({ reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
 		}
 
 		data = reinterpret_cast<std::byte const*>(string_object.get_const_data());
@@ -175,7 +152,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 		if (string_object.include_size())
 		{
 			// Write string length.
-			detail_binary_output_archive::write(*this, m_output_stream, { reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
+			write({ reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
 		}
 
 		data = reinterpret_cast<std::byte const*>(string_object.get_const_data());
@@ -190,7 +167,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 		if (string_object.include_size())
 		{
 			// Write string length.
-			detail_binary_output_archive::write(*this, m_output_stream, { reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
+			write({ reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
 		}
 
 		data = reinterpret_cast<std::byte const*>(string_object.get_const_data());
@@ -204,7 +181,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 		if (string_object.include_size())
 		{
 			// Write string length.
-			detail_binary_output_archive::write(*this, m_output_stream, { reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
+			write({ reinterpret_cast<std::byte const*>(&string_length), sizeof(std::size_t) });
 		}
 
 		data = reinterpret_cast<std::byte const*>(string_object.get_const_data());
@@ -218,7 +195,7 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 		if (blob_object.include_size())
 		{
 			// Write blob length.
-			detail_binary_output_archive::write(*this, m_output_stream, { reinterpret_cast<std::byte const*>(&blob_size), sizeof(std::size_t) });
+			write({ reinterpret_cast<std::byte const*>(&blob_size), sizeof(std::size_t) });
 		}
 
 		data = blob_object.get_const_data();
@@ -230,10 +207,41 @@ bool binary_output_archive::process(void* t_object, type_id t_type_id)
 		return false;
 	}
 
-	detail_binary_output_archive::write(*this, m_output_stream, { data, data_size });
+	write({ data, data_size });
 
 	// Value handled.
 	return true;
+}
+
+void binary_output_archive::write(span<std::byte const> t_data)
+{
+	std::size_t const data_size = t_data.get_size();
+	std::size_t const data_written = m_output_stream.write(t_data);
+	if (data_written < data_size)
+	{
+		// Didn't write all the data.
+		if (m_output_stream.is_seekable())
+		{
+			// Embed the offset in the error message.
+			std::size_t const offset = m_output_stream.tell() - data_written;
+			throw runtime_error{
+				*this,
+				"km::serialization::binary_output_archive attempted to write %zu bytes of data at offset %zu, but managed to write only %zu.",
+				data_size,
+				offset,
+				data_written
+			};
+		}
+		else
+		{
+			throw runtime_error{
+				*this,
+				"km::serialization::binary_output_archive attempted to write %zu bytes of data, but managed to write only %zu.",
+				data_size,
+				data_written
+			};
+		}
+	}
 }
 
 }

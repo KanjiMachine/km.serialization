@@ -178,7 +178,7 @@ private:
 	//! @return true if the operation succeeded; false otherwise.
 	bool do_flush_stream()
 	{
-		return ::syncfs(m_fd) == 0;
+		return ::fsync(m_fd) == 0;
 	}
 
 	//! @brief Map implementation for buffered_file.

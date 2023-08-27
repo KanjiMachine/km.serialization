@@ -1,13 +1,16 @@
 //!
 //! @file   archives/binary_input_archive.cc
 //! @author KanjiMachine
-//! @brief  Input serialization archive that deserializes data encoded in a binary format.
+//! @brief  Input serialization archive that deserializes data encoded in a flat binary format.
 //!
 
 #include "archives/binary_input_archive.h"
 
 // C++
-#include <cstddef>
+#include <cstring>
+
+// km.common
+#include <km/math_utils.h>
 
 #include "error.h"
 #include "interfaces/blob.h"
@@ -17,34 +20,26 @@
 namespace km::serialization
 {
 
-namespace detail_binary_input_archive
-{
-
-static void read(binary_input_archive& t_archive, stream& t_stream, km::span<std::byte> t_data)
-{
-	std::size_t const data_size = t_data.get_size();
-	std::size_t const data_read = t_stream.read(t_data);
-	if (data_read < data_size)
-	{
-		throw runtime_error{
-			t_archive,
-			"km::serialization::binary_input_archive attempted to read %zu bytes of data, but managed to read only %zu.",
-			data_size,
-			data_read
-		};
-	}
-}
-
-}
-
 binary_input_archive::binary_input_archive(stream& t_input_stream) :
 	archive{ archive_capability::input | archive_capability::stream | archive_capability::flat | archive_capability::binary },
-	m_input_stream{ t_input_stream }
+	m_input_stream{ &t_input_stream },
+	m_input_buffer{},
+	m_input_buffer_offset{},
+	m_read_function{ &binary_input_archive::_read_stream }
 {
-	if (!m_input_stream.is_input())
+	if (!t_input_stream.is_input())
 	{
 		throw logic_error{ *this, "km::serialization::binary_input_archive requires an input stream." };
 	}
+}
+
+binary_input_archive::binary_input_archive(span<std::byte const> t_input_buffer) :
+	archive{ archive_capability::input | archive_capability::stream | archive_capability::flat | archive_capability::binary },
+	m_input_stream{},
+	m_input_buffer{ t_input_buffer },
+	m_input_buffer_offset{},
+	m_read_function{ &binary_input_archive::_read_mmio }
+{
 }
 
 binary_input_archive::~binary_input_archive()
@@ -147,7 +142,7 @@ bool binary_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			// Read string length.
 			std::size_t new_string_length{};
-			detail_binary_input_archive::read(*this, m_input_stream, { reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
+			read({ reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
 			if (new_string_length != string_length)
 			{
 				string_object.resize(new_string_length);
@@ -167,7 +162,7 @@ bool binary_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			// Read string length.
 			std::size_t new_string_length{};
-			detail_binary_input_archive::read(*this, m_input_stream, { reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
+			read({ reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
 			if (new_string_length != string_length)
 			{
 				string_object.resize(new_string_length);
@@ -188,7 +183,7 @@ bool binary_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			// Read string length.
 			std::size_t new_string_length{};
-			detail_binary_input_archive::read(*this, m_input_stream, { reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
+			read({ reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
 			if (new_string_length != string_length)
 			{
 				string_object.resize(new_string_length);
@@ -209,7 +204,7 @@ bool binary_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			// Read string length.
 			std::size_t new_string_length{};
-			detail_binary_input_archive::read(*this, m_input_stream, { reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
+			read({ reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
 			if (new_string_length != string_length)
 			{
 				string_object.resize(new_string_length);
@@ -229,7 +224,7 @@ bool binary_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			// Read string length.
 			std::size_t new_string_length{};
-			detail_binary_input_archive::read(*this, m_input_stream, { reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
+			read({ reinterpret_cast<std::byte*>(&new_string_length), sizeof(std::size_t) });
 			if (new_string_length != string_length)
 			{
 				string_object.resize(new_string_length);
@@ -249,7 +244,7 @@ bool binary_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			// Read blob length.
 			std::size_t new_blob_length{};
-			detail_binary_input_archive::read(*this, m_input_stream, { reinterpret_cast<std::byte*>(&new_blob_length), sizeof(std::size_t) });
+			read({ reinterpret_cast<std::byte*>(&new_blob_length), sizeof(std::size_t) });
 			if (new_blob_length != blob_length)
 			{
 				blob_object.resize(new_blob_length);
@@ -266,10 +261,72 @@ bool binary_input_archive::process(void* t_object, type_id t_type_id)
 		return false;
 	}
 
-	detail_binary_input_archive::read(*this, m_input_stream, { data, data_size });
+	read({ data, data_size });
 
 	// Value handled.
 	return true;
+}
+
+void binary_input_archive::read(span<std::byte> t_data)
+{
+	(this->*m_read_function)(t_data);
+}
+
+void binary_input_archive::_read_stream(span<std::byte> t_read_buffer)
+{
+	std::size_t const data_size = t_read_buffer.get_size();
+	std::size_t const data_read = m_input_stream->read(t_read_buffer);
+	if (data_read < data_size)
+	{
+		// Didn't read enough data.
+		if (m_input_stream->is_seekable())
+		{
+			// Embed the offset in the error message.
+			std::size_t const offset = m_input_stream->tell() - data_read;
+			throw runtime_error{
+				*this,
+				"km::serialization::binary_input_archive attempted to read %zu bytes of data at offset %zu, but managed to read only %zu.",
+				data_size,
+				offset,
+				data_read
+			};
+		}
+		else
+		{
+			throw runtime_error{
+				*this,
+				"km::serialization::binary_input_archive attempted to read %zu bytes of data, but managed to read only %zu.",
+				data_size,
+				data_read
+			};
+		}
+	}
+	// Read successful.
+}
+
+void binary_input_archive::_read_mmio(span<std::byte> t_read_buffer)
+{
+	std::size_t const data_size = t_read_buffer.get_size();
+	std::size_t const new_offset = std::min(sum_no_overflow(m_input_buffer_offset, t_read_buffer.get_size()), m_input_buffer.get_size());
+	std::size_t const data_read = new_offset - m_input_buffer_offset;
+	if (data_read > 0)
+	{
+		std::memcpy(t_read_buffer.get_data(), m_input_buffer.get_data() + m_input_buffer_offset, data_read);
+		m_input_buffer_offset = new_offset;
+	}
+	if (data_read < data_size)
+	{
+		// Didn't read enough data.
+		std::size_t const offset = m_input_buffer_offset - data_read;
+		throw runtime_error{
+			*this,
+			"km::serialization::binary_input_archive attempted to read %zu bytes of data at offset %zu, but managed to read only %zu.",
+			data_size,
+			offset,
+			data_read
+		};
+	}
+	// Read successful.
 }
 
 }

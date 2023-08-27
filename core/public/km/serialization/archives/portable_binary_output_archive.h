@@ -1,15 +1,26 @@
 //!
 //! @file   km/serialization/archives/portable_binary_output_archive.h
 //! @author KanjiMachine
-//! @brief  Output serialization archive that serializes data in a portable binary format.
+//! @brief  Output serialization archive that serializes data in a portable flat binary format.
 //!
 
 #pragma once
+
+// C++
+#include <cstddef>
+
+// km.common
+#include <km/span.h>
 
 #include "../archive.h"
 
 namespace km::serialization
 {
+template<typename T, typename Traits>
+class basic_string;
+class bit_set;
+class blob;
+class container;
 class stream;
 }
 
@@ -52,6 +63,43 @@ protected:
 	// archive
 	virtual bool process(void* t_object, type_id t_type_id) override;
 	// ~archive
+
+private:
+	//! @brief Write data.
+	//! @param t_data The buffer containing the data to write; its length determines how many bytes to write.
+	void write(span<std::byte const> t_data);
+
+	//! @brief Write a number.
+	//! @param t_number Data to write.
+	//! @return true if the operation is supported for the number's type; false otherwise.
+	template<typename T>
+	bool write_number(T const& t_number);
+
+	//! @brief Write a bool.
+	//! @param t_bool Data to write.
+	void write_bool(bool t_bool);
+
+	//! @brief Write a char.
+	//! @param t_char Data to write.
+	template<typename T>
+	void write_char(T const& t_char);
+
+	//! @brief Write a container.
+	//! @param t_container Data to write.
+	void write_container(container& t_container);
+
+	//! @brief Write a string.
+	//! @param t_string Data to write.
+	template<typename T, typename Traits>
+	void write_string(basic_string<T, Traits> const& t_string);
+
+	//! @brief Write a blob.
+	//! @param t_blob Data to write.
+	void write_blob(blob const& t_blob);
+
+	//! @brief Write a bit set.
+	//! @param t_bit_set Data to write.
+	void write_bit_set(bit_set& t_bit_set);
 
 private:
 	stream& m_output_stream;

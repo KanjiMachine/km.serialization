@@ -1,10 +1,16 @@
 //!
 //! @file   km/serialization/archives/binary_output_archive.h
 //! @author KanjiMachine
-//! @brief  Output serialization archive that serializes data in a binary format.
+//! @brief  Output serialization archive that serializes data in a flat binary format.
 //!
 
 #pragma once
+
+// C++
+#include <cstddef>
+
+// km.common
+#include <km/span.h>
 
 #include "../archive.h"
 
@@ -37,6 +43,11 @@ protected:
 	// archive
 	virtual bool process(void* t_object, type_id t_type_id) override;
 	// ~archive
+
+private:
+	//! @brief Write data.
+	//! @param t_data The buffer containing the data to write; its length determines how many bytes to write.
+	void write(span<std::byte const> t_data);
 
 private:
 	stream& m_output_stream;
