@@ -545,7 +545,6 @@ bool json_output_archive::process(void* t_object, type_id t_type_id)
 		bit_string_data.resize(detail_json_archives::bit_string_prefix.get_length() + bit_string_length);
 		std::memcpy(bit_string_data.data(), detail_json_archives::bit_string_prefix.get_data(), detail_json_archives::bit_string_prefix.get_length());
 
-		std::size_t index = detail_json_archives::bit_string_prefix.get_length();
 		string_view const bit_string_data_view{ bit_string_data.data() + detail_json_archives::bit_string_prefix.get_length(), bit_string_length };
 		for (std::size_t i = 0; i < bit_string_length; ++i)
 		{

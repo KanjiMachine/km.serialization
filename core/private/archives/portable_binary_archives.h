@@ -1,5 +1,5 @@
 //!
-//! @file   archives/portable_binary_archives_common.h
+//! @file   archives/portable_binary_archives.h
 //! @author KanjiMachine
 //! @brief  Implementation details shared by portable binary archives implementations.
 //!

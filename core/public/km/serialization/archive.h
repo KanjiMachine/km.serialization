@@ -111,8 +111,9 @@ public:
 
 	//! @brief Serialize an object through this archive, inside a named section.
 	//! This method is equivalent to creating a named section followed by operator() with a single argument.
+	//! @see km::serialization::section
 	//! @param t_object The object to serialize.
-	//! @param t_key The name of the named section where the object will be serialized; if nullptr, then the object is serialized in the current scope (same as operator() with a single argument).
+	//! @param t_key The name of the named section where the object will be serialized, encoded in UTF-8; if nullptr, then the object is serialized in the current scope (same as operator() with a single argument).
 	template<typename T, typename = std::enable_if_t<traits::is_serializable_v<T>>>
 	void operator()(T&& t_object, char const* t_key);
 

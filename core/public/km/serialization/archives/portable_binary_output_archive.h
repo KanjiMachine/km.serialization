@@ -71,7 +71,7 @@ private:
 
 	//! @brief Write a number.
 	//! @param t_number Data to write.
-	//! @return true if the operation is supported for the number's type; false otherwise.
+	//! @return true if the numeric type is supported; false otherwise.
 	template<typename T>
 	bool write_number(T const& t_number);
 

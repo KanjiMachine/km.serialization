@@ -84,9 +84,11 @@ private:
 };
 
 //! @brief Interface for string serialization.
+//! The string's encoding is assumed to be UTF-8.
 using string = basic_string<char>;
 
 //! @brief Interface for wide string serialization.
+//! The string's encoding is assumed to be either UCS-2 or UTF-32, depending on the size of wchar_t (32 bits: UTF-32; 16 bits: UCS-2).
 using wstring = basic_string<wchar_t>;
 
 #if KM_HAS_CHAR8

@@ -21,7 +21,7 @@
 #include "interfaces/container.h"
 #include "interfaces/string.h"
 #include "narrow_cast.h"
-#include "portable_binary_archives_common.h"
+#include "portable_binary_archives.h"
 #include "stream.h"
 
 namespace km::serialization
@@ -236,7 +236,7 @@ bool portable_binary_output_archive::write_number(T const& t_number)
 	}
 	else
 	{
-		// Number type not supported.
+		// Numeric type not supported.
 		return false;
 	}
 }
