@@ -17,40 +17,13 @@
 
 #include "archive.h"
 #include "section.h"
-#include "stack_frame.h"
+#include "utils/container_element_frame.h"
 
 namespace km::serialization
 {
 
 namespace detail_container
 {
-
-//! @brief Custom stack frame representing container elements, used for flat serialization.
-class element_frame : public stack_frame
-{
-public:
-	element_frame(archive& t_archive) noexcept :
-		stack_frame{ t_archive },
-		m_index{}
-	{
-	}
-
-	void set_index(std::size_t t_index)
-	{
-		m_index = t_index;
-	}
-
-protected:
-	// stack_frame
-	virtual void append_frame_name(std::string& t_path) const override
-	{
-		t_path.append(format_string("[%zu]", m_index));
-	}
-	// ~stack_frame
-
-private:
-	std::size_t m_index;
-};
 
 //! @brief The key used when serializing the container's size.
 constexpr char size_name[] = "size";
@@ -87,10 +60,10 @@ void serialize(archive& t_archive, container& t_container)
 		if (t_archive.is_flat())
 		{
 			// We don't need named sections, but we can still provide nice info.
-			detail_container::element_frame current_element_frame{ t_archive };
+			utils::container_element_frame current_frame{ t_archive };
 			for (std::size_t i = 0; i < size; ++i)
 			{
-				current_element_frame.set_index(i);
+				current_frame.set_index(i);
 				t_container.serialize_next_element(t_archive);
 			}
 		}

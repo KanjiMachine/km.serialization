@@ -222,6 +222,9 @@ set(
 	"types/enum.cc"
 	"types/km_mac_address.cc"
 	"types/km_uuid.cc"
+	# Generic utilities.
+	"utils/container_element_frame.cc"
+	"utils/container_element_frame.h"
 )
 list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 

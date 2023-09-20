@@ -8,6 +8,7 @@
 
 // km.common
 #include <km/base64.h>
+#include <km/constexpr_utils.h>
 #include <km/number_utils.h>
 #include <km/unicode.h>
 
@@ -18,6 +19,7 @@
 #include "interfaces/string.h"
 #include "stream.h"
 #include "text_archives.h"
+#include "utils/container_element_frame.h"
 
 namespace km::serialization
 {
@@ -29,134 +31,134 @@ namespace detail_text_output_archive
 //! This table maps ASCII code points (used as index) to the escape code point that will be part of the escape sequence (the escape character followed by the escape code point).
 //! If the mapped value is an invalid code point, then the code point won't be escaped.
 constexpr unicode::code_point ascii_output_escape_table[] = {
-	/* 0x00 is \0          */ unicode::code_point{ 0x0030u }, // Null character.
-	/* 0x01 is not escaped */ unicode::code_point{},
-	/* 0x02 is not escaped */ unicode::code_point{},
-	/* 0x03 is not escaped */ unicode::code_point{},
-	/* 0x04 is not escaped */ unicode::code_point{},
-	/* 0x05 is not escaped */ unicode::code_point{},
-	/* 0x06 is not escaped */ unicode::code_point{},
-	/* 0x07 is \a          */ unicode::code_point{ 0x0061u }, // Bell alert character.
-	/* 0x08 is \b          */ unicode::code_point{ 0x0062u }, // Backspace character.
-	/* 0x09 is \t          */ unicode::code_point{ 0x0074u }, // Horizontal tab character.
-	/* 0x0A is \n          */ unicode::code_point{ 0x006Eu }, // Line feed (new line) character.
-	/* 0x0B is \v          */ unicode::code_point{ 0x0076u }, // Vertical tab character.
-	/* 0x0C is \f          */ unicode::code_point{ 0x0066u }, // Form feed character.
-	/* 0x0D is \r          */ unicode::code_point{ 0x0072u }, // Carriage return character.
-	/* 0x0E is not escaped */ unicode::code_point{},
-	/* 0x0F is not escaped */ unicode::code_point{},
-	/* 0x10 is not escaped */ unicode::code_point{},
-	/* 0x11 is not escaped */ unicode::code_point{},
-	/* 0x12 is not escaped */ unicode::code_point{},
-	/* 0x13 is not escaped */ unicode::code_point{},
-	/* 0x14 is not escaped */ unicode::code_point{},
-	/* 0x15 is not escaped */ unicode::code_point{},
-	/* 0x16 is not escaped */ unicode::code_point{},
-	/* 0x17 is not escaped */ unicode::code_point{},
-	/* 0x18 is not escaped */ unicode::code_point{},
-	/* 0x19 is not escaped */ unicode::code_point{},
-	/* 0x1A is not escaped */ unicode::code_point{},
-	/* 0x1B is \e          */ unicode::code_point{ 0x0065u }, // ANSI escape character.
-	/* 0x1C is not escaped */ unicode::code_point{},
-	/* 0x1D is not escaped */ unicode::code_point{},
-	/* 0x1E is not escaped */ unicode::code_point{},
-	/* 0x1F is not escaped */ unicode::code_point{},
-	/* 0x20 is not escaped */ unicode::code_point{},
-	/* 0x21 is not escaped */ unicode::code_point{},
-	/* 0x22 is not escaped */ unicode::code_point{},
-	/* 0x23 is not escaped */ unicode::code_point{},
-	/* 0x24 is not escaped */ unicode::code_point{},
-	/* 0x25 is not escaped */ unicode::code_point{},
-	/* 0x26 is not escaped */ unicode::code_point{},
-	/* 0x27 is not escaped */ unicode::code_point{},
-	/* 0x28 is not escaped */ unicode::code_point{},
-	/* 0x29 is not escaped */ unicode::code_point{},
-	/* 0x2A is \*          */ unicode::code_point{ 0x002Au }, // Empty string.
-	/* 0x2B is not escaped */ unicode::code_point{},
-	/* 0x2C is not escaped */ unicode::code_point{},
-	/* 0x2D is not escaped */ unicode::code_point{},
-	/* 0x2E is not escaped */ unicode::code_point{},
-	/* 0x2F is not escaped */ unicode::code_point{},
-	/* 0x30 is not escaped */ unicode::code_point{},
-	/* 0x31 is not escaped */ unicode::code_point{},
-	/* 0x32 is not escaped */ unicode::code_point{},
-	/* 0x33 is not escaped */ unicode::code_point{},
-	/* 0x34 is not escaped */ unicode::code_point{},
-	/* 0x35 is not escaped */ unicode::code_point{},
-	/* 0x36 is not escaped */ unicode::code_point{},
-	/* 0x37 is not escaped */ unicode::code_point{},
-	/* 0x38 is not escaped */ unicode::code_point{},
-	/* 0x39 is not escaped */ unicode::code_point{},
-	/* 0x3A is not escaped */ unicode::code_point{},
-	/* 0x3B is \;          */ unicode::code_point{ 0x003Bu }, // Field separator character.
-	/* 0x3C is not escaped */ unicode::code_point{},
-	/* 0x3D is not escaped */ unicode::code_point{},
-	/* 0x3E is not escaped */ unicode::code_point{},
-	/* 0x3F is not escaped */ unicode::code_point{},
-	/* 0x40 is not escaped */ unicode::code_point{},
-	/* 0x41 is not escaped */ unicode::code_point{},
-	/* 0x42 is not escaped */ unicode::code_point{},
-	/* 0x43 is not escaped */ unicode::code_point{},
-	/* 0x44 is not escaped */ unicode::code_point{},
-	/* 0x45 is not escaped */ unicode::code_point{},
-	/* 0x46 is not escaped */ unicode::code_point{},
-	/* 0x47 is not escaped */ unicode::code_point{},
-	/* 0x48 is not escaped */ unicode::code_point{},
-	/* 0x49 is not escaped */ unicode::code_point{},
-	/* 0x4A is not escaped */ unicode::code_point{},
-	/* 0x4B is not escaped */ unicode::code_point{},
-	/* 0x4C is not escaped */ unicode::code_point{},
-	/* 0x4D is not escaped */ unicode::code_point{},
-	/* 0x4E is not escaped */ unicode::code_point{},
-	/* 0x4F is not escaped */ unicode::code_point{},
-	/* 0x50 is not escaped */ unicode::code_point{},
-	/* 0x51 is not escaped */ unicode::code_point{},
-	/* 0x52 is not escaped */ unicode::code_point{},
-	/* 0x53 is not escaped */ unicode::code_point{},
-	/* 0x54 is not escaped */ unicode::code_point{},
-	/* 0x55 is not escaped */ unicode::code_point{},
-	/* 0x56 is not escaped */ unicode::code_point{},
-	/* 0x57 is not escaped */ unicode::code_point{},
-	/* 0x58 is not escaped */ unicode::code_point{},
-	/* 0x59 is not escaped */ unicode::code_point{},
-	/* 0x5A is not escaped */ unicode::code_point{},
-	/* 0x5B is \[          */ unicode::code_point{ 0x005Bu }, // Container open character.
-	/* 0x5C is \\          */ unicode::code_point{ 0x005Cu }, // Escape character.
-	/* 0x5D is \]          */ unicode::code_point{ 0x005Du }, // Container close character.
-	/* 0x5E is not escaped */ unicode::code_point{},
-	/* 0x5F is not escaped */ unicode::code_point{},
-	/* 0x60 is not escaped */ unicode::code_point{},
-	/* 0x61 is not escaped */ unicode::code_point{},
-	/* 0x62 is not escaped */ unicode::code_point{},
-	/* 0x63 is not escaped */ unicode::code_point{},
-	/* 0x64 is not escaped */ unicode::code_point{},
-	/* 0x65 is not escaped */ unicode::code_point{},
-	/* 0x66 is not escaped */ unicode::code_point{},
-	/* 0x67 is not escaped */ unicode::code_point{},
-	/* 0x68 is not escaped */ unicode::code_point{},
-	/* 0x69 is not escaped */ unicode::code_point{},
-	/* 0x6A is not escaped */ unicode::code_point{},
-	/* 0x6B is not escaped */ unicode::code_point{},
-	/* 0x6C is not escaped */ unicode::code_point{},
-	/* 0x6D is not escaped */ unicode::code_point{},
-	/* 0x6E is not escaped */ unicode::code_point{},
-	/* 0x6F is not escaped */ unicode::code_point{},
-	/* 0x70 is not escaped */ unicode::code_point{},
-	/* 0x71 is not escaped */ unicode::code_point{},
-	/* 0x72 is not escaped */ unicode::code_point{},
-	/* 0x73 is not escaped */ unicode::code_point{},
-	/* 0x74 is not escaped */ unicode::code_point{},
-	/* 0x75 is not escaped */ unicode::code_point{},
-	/* 0x76 is not escaped */ unicode::code_point{},
-	/* 0x77 is not escaped */ unicode::code_point{},
-	/* 0x78 is not escaped */ unicode::code_point{},
-	/* 0x79 is not escaped */ unicode::code_point{},
-	/* 0x7A is not escaped */ unicode::code_point{},
-	/* 0x7B is not escaped */ unicode::code_point{},
-	/* 0x7C is not escaped */ unicode::code_point{},
-	/* 0x7D is not escaped */ unicode::code_point{},
-	/* 0x7E is not escaped */ unicode::code_point{},
-	/* 0x7F is not escaped */ unicode::code_point{}
+	/* 0x00 is \0          */ 0x0030_uc, // Null character.
+	/* 0x01 is not escaped */ {},
+	/* 0x02 is not escaped */ {},
+	/* 0x03 is not escaped */ {},
+	/* 0x04 is not escaped */ {},
+	/* 0x05 is not escaped */ {},
+	/* 0x06 is not escaped */ {},
+	/* 0x07 is \a          */ 0x0061_uc, // Bell alert character.
+	/* 0x08 is \b          */ 0x0062_uc, // Backspace character.
+	/* 0x09 is \t          */ 0x0074_uc, // Horizontal tab character.
+	/* 0x0A is \n          */ 0x006E_uc, // Line feed (new line) character.
+	/* 0x0B is \v          */ 0x0076_uc, // Vertical tab character.
+	/* 0x0C is \f          */ 0x0066_uc, // Form feed character.
+	/* 0x0D is \r          */ 0x0072_uc, // Carriage return character.
+	/* 0x0E is not escaped */ {},
+	/* 0x0F is not escaped */ {},
+	/* 0x10 is not escaped */ {},
+	/* 0x11 is not escaped */ {},
+	/* 0x12 is not escaped */ {},
+	/* 0x13 is not escaped */ {},
+	/* 0x14 is not escaped */ {},
+	/* 0x15 is not escaped */ {},
+	/* 0x16 is not escaped */ {},
+	/* 0x17 is not escaped */ {},
+	/* 0x18 is not escaped */ {},
+	/* 0x19 is not escaped */ {},
+	/* 0x1A is not escaped */ {},
+	/* 0x1B is \e          */ 0x0065_uc, // ANSI escape character.
+	/* 0x1C is not escaped */ {},
+	/* 0x1D is not escaped */ {},
+	/* 0x1E is not escaped */ {},
+	/* 0x1F is not escaped */ {},
+	/* 0x20 is not escaped */ {},
+	/* 0x21 is not escaped */ {},
+	/* 0x22 is not escaped */ {},
+	/* 0x23 is not escaped */ {},
+	/* 0x24 is not escaped */ {},
+	/* 0x25 is not escaped */ {},
+	/* 0x26 is not escaped */ {},
+	/* 0x27 is not escaped */ {},
+	/* 0x28 is not escaped */ {},
+	/* 0x29 is not escaped */ {},
+	/* 0x2A is \*          */ 0x002A_uc, // Empty string.
+	/* 0x2B is not escaped */ {},
+	/* 0x2C is not escaped */ {},
+	/* 0x2D is not escaped */ {},
+	/* 0x2E is not escaped */ {},
+	/* 0x2F is not escaped */ {},
+	/* 0x30 is not escaped */ {},
+	/* 0x31 is not escaped */ {},
+	/* 0x32 is not escaped */ {},
+	/* 0x33 is not escaped */ {},
+	/* 0x34 is not escaped */ {},
+	/* 0x35 is not escaped */ {},
+	/* 0x36 is not escaped */ {},
+	/* 0x37 is not escaped */ {},
+	/* 0x38 is not escaped */ {},
+	/* 0x39 is not escaped */ {},
+	/* 0x3A is not escaped */ {},
+	/* 0x3B is \;          */ 0x003B_uc, // Field separator character.
+	/* 0x3C is not escaped */ {},
+	/* 0x3D is not escaped */ {},
+	/* 0x3E is not escaped */ {},
+	/* 0x3F is not escaped */ {},
+	/* 0x40 is not escaped */ {},
+	/* 0x41 is not escaped */ {},
+	/* 0x42 is not escaped */ {},
+	/* 0x43 is not escaped */ {},
+	/* 0x44 is not escaped */ {},
+	/* 0x45 is not escaped */ {},
+	/* 0x46 is not escaped */ {},
+	/* 0x47 is not escaped */ {},
+	/* 0x48 is not escaped */ {},
+	/* 0x49 is not escaped */ {},
+	/* 0x4A is not escaped */ {},
+	/* 0x4B is not escaped */ {},
+	/* 0x4C is not escaped */ {},
+	/* 0x4D is not escaped */ {},
+	/* 0x4E is not escaped */ {},
+	/* 0x4F is not escaped */ {},
+	/* 0x50 is not escaped */ {},
+	/* 0x51 is not escaped */ {},
+	/* 0x52 is not escaped */ {},
+	/* 0x53 is not escaped */ {},
+	/* 0x54 is not escaped */ {},
+	/* 0x55 is not escaped */ {},
+	/* 0x56 is not escaped */ {},
+	/* 0x57 is not escaped */ {},
+	/* 0x58 is not escaped */ {},
+	/* 0x59 is not escaped */ {},
+	/* 0x5A is not escaped */ {},
+	/* 0x5B is \[          */ 0x005B_uc, // Container open character.
+	/* 0x5C is \\          */ 0x005C_uc, // Escape character.
+	/* 0x5D is \]          */ 0x005D_uc, // Container close character.
+	/* 0x5E is not escaped */ {},
+	/* 0x5F is not escaped */ {},
+	/* 0x60 is not escaped */ {},
+	/* 0x61 is not escaped */ {},
+	/* 0x62 is not escaped */ {},
+	/* 0x63 is not escaped */ {},
+	/* 0x64 is not escaped */ {},
+	/* 0x65 is not escaped */ {},
+	/* 0x66 is not escaped */ {},
+	/* 0x67 is not escaped */ {},
+	/* 0x68 is not escaped */ {},
+	/* 0x69 is not escaped */ {},
+	/* 0x6A is not escaped */ {},
+	/* 0x6B is not escaped */ {},
+	/* 0x6C is not escaped */ {},
+	/* 0x6D is not escaped */ {},
+	/* 0x6E is not escaped */ {},
+	/* 0x6F is not escaped */ {},
+	/* 0x70 is not escaped */ {},
+	/* 0x71 is not escaped */ {},
+	/* 0x72 is not escaped */ {},
+	/* 0x73 is not escaped */ {},
+	/* 0x74 is not escaped */ {},
+	/* 0x75 is not escaped */ {},
+	/* 0x76 is not escaped */ {},
+	/* 0x77 is not escaped */ {},
+	/* 0x78 is not escaped */ {},
+	/* 0x79 is not escaped */ {},
+	/* 0x7A is not escaped */ {},
+	/* 0x7B is not escaped */ {},
+	/* 0x7C is not escaped */ {},
+	/* 0x7D is not escaped */ {},
+	/* 0x7E is not escaped */ {},
+	/* 0x7F is not escaped */ {}
 };
 static_assert(
 	array_size(ascii_output_escape_table) == (detail_text_archives::last_ascii_code_point.get_value() + 1),
@@ -550,8 +552,9 @@ bool text_output_archive::write_number(T const& t_number)
 {
 	if constexpr (traits::is_number_type_convertible_to_string_v<T>)
 	{
-		char number_buffer[100]; // @todo Better estimate.
-		char* const end = number_to_string<number_to_string_format::decimal>(t_number, number_buffer, number_buffer + sizeof(number_buffer));
+		std::size_t constexpr number_buffer_size = get_number_to_string_minimum_string_length<T, number_to_string_format::decimal>();
+		char number_buffer[number_buffer_size];
+		char* const end = number_to_string<number_to_string_format::decimal>(t_number, number_buffer, number_buffer + array_size(number_buffer));
 		if (end == nullptr)
 		{
 			// Conversion failed.
@@ -626,7 +629,7 @@ void text_output_archive::write_container(container& t_object)
 	write_raw_char(detail_text_archives::container_open_code_point);
 	// Don't write the separator for the first element.
 	m_write_separator = false;
-	detail_text_archives::container_element_frame current_frame{ *this };
+	utils::container_element_frame current_frame{ *this };
 	std::size_t const container_size = t_object.get_size();
 	for (std::size_t i = 0; i < container_size; ++i)
 	{

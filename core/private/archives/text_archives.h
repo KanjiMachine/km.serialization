@@ -30,24 +30,24 @@ namespace km::serialization::detail_text_archives
 {
 
 //! @brief Code point of the separator character (semicolon).
-constexpr unicode::code_point separator_code_point{ 0x003Bu };
+constexpr unicode::code_point separator_code_point = 0x003B_uc;
 
 //! @brief Code point of the container open character (open square bracket).
-constexpr unicode::code_point container_open_code_point{ 0x005Bu };
+constexpr unicode::code_point container_open_code_point = 0x005B_uc;
 
 //! @brief Code point of the container close character (close square bracket).
-constexpr unicode::code_point container_close_code_point{ 0x005Du };
+constexpr unicode::code_point container_close_code_point = 0x005D_uc;
 
 //! @brief Code point of the special character that identifies an empty string (asterisk).
-constexpr unicode::code_point empty_string_code_point{ 0x002Au };
+constexpr unicode::code_point empty_string_code_point = 0x002A_uc;
 
 //! @brief Code point of the escape character (backslash).
-constexpr unicode::code_point escape_code_point{ 0x005Cu };
+constexpr unicode::code_point escape_code_point = 0x005C_uc;
 
 //! @brief The last code point supported by the ASCII encoding.
 //! All the code points from 0 up to this value represent ASCII characters.
 //! ASCII escape tables must contain one entry per ASCII character.
-constexpr unicode::code_point last_ascii_code_point{ 0x007Fu };
+constexpr unicode::code_point last_ascii_code_point = 0x007F_uc;
 
 //! @brief The boolean value 'true', as string.
 //! This string is actually encoded in UTF-8, but it must be ASCII-compatible.
@@ -64,33 +64,6 @@ constexpr const_u8string_view base64_prefix_ascii = u8"base64:"_sv;
 //! @brief Field value prefix used to identify bit set data stored in the form of a bit string (a sequence of '0's and '1's representing bit values).
 //! This string is actually encoded in UTF-8, but it must be ASCII-compatible.
 constexpr const_u8string_view bit_string_prefix_ascii = u8"bitstring:"_sv;
-
-//! @brief Custom stack frame representing container elements.
-class container_element_frame : public stack_frame
-{
-public:
-	container_element_frame(archive& t_archive) noexcept :
-		stack_frame{ t_archive },
-		m_index{}
-	{
-	}
-
-	void set_index(size_t t_index)
-	{
-		m_index = t_index;
-	}
-
-protected:
-	// stack_frame
-	virtual void append_frame_name(std::string& t_path) const override
-	{
-		t_path.append(format_string("[%zu]", static_cast<std::size_t>(m_index)));
-	}
-	// ~stack_frame
-
-private:
-	size_t m_index;
-};
 
 //! @brief Helper free function that computes the length in bytes of a code point using a specific encoding.
 //! @tparam Encoding The encoding to use.

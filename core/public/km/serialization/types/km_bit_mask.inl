@@ -76,8 +76,8 @@ void save(archive& t_archive, bit_mask<T> const& t_object)
 
 		// If there are unprocessed bits, we will write them as a single numeric value at the end.
 		bool const process_unparsed_bits = enumerators.empty() || (value != T{});
-		// The unprocessed bits will be written out as a single hexadecimal number (+2 for the '0x' prefix).
-		constexpr std::size_t unprocessed_bits_string_length = 2 + (euclidean_div(sizeof(underlying_type) * CHAR_BIT, std::size_t(4)) + (euclidean_mod(sizeof(underlying_type) * CHAR_BIT, std::size_t(4)) > 0 ? 1 : 0));
+		// The unprocessed bits will be written out as a single hexadecimal number.
+		constexpr std::size_t unprocessed_bits_string_length = get_number_to_string_minimum_string_length<underlying_type, number_to_string_format::hex>();
 		if (process_unparsed_bits)
 		{
 			total_length += detail_km_bit_mask::_bit_mask_enumerator_separator_output.get_length() + unprocessed_bits_string_length;
