@@ -47,7 +47,7 @@ constexpr file_stream_mode operator~(file_stream_mode t_value) noexcept;
 //! Whether the file stream is seekable or mappable depends on the file type and whether the implementation supports those operations;
 //! Streams created with file_stream_mode::write_only cannot be mappable due to stream_capability::map implying stream_capability::input.
 //! @warning No guarantees of correct behavior are given if there's a race condition on the file.
-class KM_SERIALIZATION_API file_stream final : public stream
+class file_stream final : public stream
 {
 	struct info;
 
@@ -55,32 +55,33 @@ public:
 	//! @brief Create a file stream.
 	//! @param t_file_path Path to the file to open.
 	//! @param file_stream_mode The file open mode.
-	explicit file_stream(const_string_view t_file_path, file_stream_mode t_mode);
+	KM_SERIALIZATION_API explicit file_stream(const_string_view t_file_path, file_stream_mode t_mode);
+
 	file_stream(file_stream const&) = delete;
 	file_stream(file_stream&&) noexcept = delete;
-	~file_stream();
+	KM_SERIALIZATION_API ~file_stream();
 
 	//! @brief Check if the stream encountered an error (e.g. failed to open file, I/O error etc.).
 	//! The error state is never reset.
 	//! @return true if the stream encountered an error; false otherwise.
-	bool has_error() const;
+	KM_SERIALIZATION_API bool has_error() const;
 
 	//! @brief Get the file's size in bytes.
 	//! Whether this information is available or not depends on the file type and the stream's implementation; it has no relationship with the seekable capability of the stream.
 	//! If I/O is buffered, then this value might not match the size of the actual file on disk.
 	//! The value returned by this method might be different than the position obtained after seeking to the end of the file (if supported).
 	//! @return An optional containing the file's size if the information is available; an empty optional otherwise.
-	std::optional<std::size_t> get_size() const;
+	KM_SERIALIZATION_API std::optional<std::size_t> get_size() const;
 
 	// stream
-	virtual std::size_t read(span<std::byte> t_buffer) override;
-	virtual std::size_t write(span<std::byte const> t_buffer) override;
-	virtual std::size_t tell() const override;
-	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) override;
-	virtual span<std::byte> map(std::size_t t_offset, std::size_t t_length) override;
-	virtual span<std::byte const> map_read_only(std::size_t t_offset, std::size_t t_length) override;
-	virtual bool unmap(span<std::byte const> t_buffer) override;
-	virtual bool flush() override;
+	KM_SERIALIZATION_API virtual std::size_t read(span<std::byte> t_buffer) override;
+	KM_SERIALIZATION_API virtual std::size_t write(span<std::byte const> t_buffer) override;
+	KM_SERIALIZATION_API virtual std::size_t tell() const override;
+	KM_SERIALIZATION_API virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) override;
+	KM_SERIALIZATION_API virtual span<std::byte> map(std::size_t t_offset, std::size_t t_length) override;
+	KM_SERIALIZATION_API virtual span<std::byte const> map_read_only(std::size_t t_offset, std::size_t t_length) override;
+	KM_SERIALIZATION_API virtual bool unmap(span<std::byte const> t_buffer) override;
+	KM_SERIALIZATION_API virtual bool flush() override;
 	// ~stream
 
 	file_stream& operator=(file_stream const&) = delete;

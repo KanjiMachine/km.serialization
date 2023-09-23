@@ -25,16 +25,16 @@ namespace km::serialization
 //! @brief Flat output serialization archive that serializes data in a compact binary format.
 //! The data format is system-dependent without any guarantee of portability, so it's not suited for sharing data among different systems.
 //! @see binary_input_archive.
-class KM_SERIALIZATION_API binary_output_archive final : public archive
+class binary_output_archive final : public archive
 {
 public:
 	//! @brief Construct a binary output archive.
 	//! @param t_output_stream The stream where to write the output data.
-	binary_output_archive(stream& t_output_stream);
+	KM_SERIALIZATION_API explicit binary_output_archive(stream& t_output_stream);
 
 	binary_output_archive(binary_output_archive const&) = delete;
 	binary_output_archive(binary_output_archive&&) noexcept = delete;
-	~binary_output_archive();
+	KM_SERIALIZATION_API ~binary_output_archive();
 
 	binary_output_archive& operator=(binary_output_archive const&) = delete;
 	binary_output_archive& operator=(binary_output_archive&&) noexcept = delete;

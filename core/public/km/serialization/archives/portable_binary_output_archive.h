@@ -45,16 +45,16 @@ namespace km::serialization
 //! - Non-primitive-serializable types can be serialized as long as their serialization functions meet these requirements.
 //! Some primitive serializable types might not be supported at all (like wchar_t), and some types might be conditionally supported (usually depending on the platform).
 //! @see portable_binary_input_archive.
-class KM_SERIALIZATION_API portable_binary_output_archive final : public archive
+class portable_binary_output_archive final : public archive
 {
 public:
 	//! @brief Construct a portable binary output archive.
 	//! @param t_output_stream The stream where to write the output data.
-	portable_binary_output_archive(stream& t_output_stream);
+	KM_SERIALIZATION_API explicit portable_binary_output_archive(stream& t_output_stream);
 
 	portable_binary_output_archive(portable_binary_output_archive const&) = delete;
 	portable_binary_output_archive(portable_binary_output_archive&&) noexcept = delete;
-	~portable_binary_output_archive();
+	KM_SERIALIZATION_API ~portable_binary_output_archive();
 
 	portable_binary_output_archive& operator=(portable_binary_output_archive const&) = delete;
 	portable_binary_output_archive& operator=(portable_binary_output_archive&&) noexcept = delete;

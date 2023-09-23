@@ -32,7 +32,7 @@ namespace km::serialization
 //! The same requirements and guidelines specified for portable_binary_output_archive apply to this archive as well.
 //! Like with portable_binary_output_archive, some primitive serializable types might not be supported at all (like wchar_t), and some types might be conditionally supported (usually depending on the platform).
 //! @see portable_binary_output_archive.
-class KM_SERIALIZATION_API portable_binary_input_archive final : public archive
+class portable_binary_input_archive final : public archive
 {
 	using read_function = void(portable_binary_input_archive::*)(span<std::byte>);
 
@@ -40,16 +40,16 @@ public:
 	//! @brief Construct a portable binary input archive.
 	//! The data will be read from a stream using the stream API.
 	//! @param t_input_stream The stream from which input data will be read.
-	portable_binary_input_archive(stream& t_input_stream);
+	KM_SERIALIZATION_API explicit portable_binary_input_archive(stream& t_input_stream);
 
 	//! @brief Construct a portable binary input archive.
 	//! The data will be read from a memory buffer (mmio).
 	//! @param t_input_buffer The input buffer from which input data will be read.
-	portable_binary_input_archive(span<std::byte const> t_input_buffer);
+	KM_SERIALIZATION_API explicit portable_binary_input_archive(span<std::byte const> t_input_buffer);
 
 	portable_binary_input_archive(portable_binary_input_archive const&) = delete;
 	portable_binary_input_archive(portable_binary_input_archive&&) noexcept = delete;
-	~portable_binary_input_archive();
+	KM_SERIALIZATION_API ~portable_binary_input_archive();
 
 	portable_binary_input_archive& operator=(portable_binary_input_archive const&) = delete;
 	portable_binary_input_archive& operator=(portable_binary_input_archive&&) noexcept = delete;

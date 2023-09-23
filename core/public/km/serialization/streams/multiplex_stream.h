@@ -18,48 +18,48 @@ namespace km::serialization
 //! @brief Filter stream that multiplexes all the stream operations through a dynamic set of streams.
 //! The stream where all the operations are redirected to is called the 'active' stream. At most one stream can be active at a certain moment.
 //! This stream is never mappable.
-class KM_SERIALIZATION_API multiplex_stream final : public stream
+class multiplex_stream final : public stream
 {
 public:
 	//! @brief Construct a multiplex stream.
 	//! @param t_capabilities The stream's capabilities; the value stream_capability::map is ignored.
-	explicit multiplex_stream(stream_capabilities t_capabilities) noexcept;
+	KM_SERIALIZATION_API explicit multiplex_stream(stream_capabilities t_capabilities) noexcept;
 
 	multiplex_stream(multiplex_stream const&) = delete;
 	multiplex_stream(multiplex_stream&&) noexcept = delete;
-	~multiplex_stream();
+	KM_SERIALIZATION_API ~multiplex_stream();
 
 	//! @brief Check if there's an active stream set.
 	//! @return true if there's an active stream set; false otherwise.
-	bool has_active_stream() const noexcept;
+	KM_SERIALIZATION_API bool has_active_stream() const noexcept;
 
 	//! @brief Add a stream.
 	//! If the stream to add is not compatible with this stream's capabilities then it won't be added.
 	//! @param t_stream The stream to add.
 	//! @return true if the stream was added successfully; false otherwise.
-	bool add_stream(stream& t_stream);
+	KM_SERIALIZATION_API bool add_stream(stream& t_stream);
 
 	//! @brief Remove a stream.
 	//! If the active stream is being removed, then the active stream needs to be set again.
 	//! @param t_stream The stream to add.
 	//! @return true if the stream was added successfully; false otherwise.
-	bool remove_stream(stream& t_stream);
+	KM_SERIALIZATION_API bool remove_stream(stream& t_stream);
 
 	//! @brief Remove all the streams.
-	void remove_all_streams();
+	KM_SERIALIZATION_API void remove_all_streams();
 
 	//! @brief Set the active stream.
 	//! The stream must have been added with add_stream().
 	//! @param t_stream The stream to set as active.
 	//! @return true if the stream was successfully set as active; false otherwise.
-	bool set_active_stream(stream& t_stream);
+	KM_SERIALIZATION_API bool set_active_stream(stream& t_stream);
 
 	// stream
-	virtual std::size_t read(span<std::byte> t_buffer) override;
-	virtual std::size_t write(span<std::byte const> t_buffer) override;
-	virtual std::size_t tell() const override;
-	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) override;
-	virtual bool flush() override;
+	KM_SERIALIZATION_API virtual std::size_t read(span<std::byte> t_buffer) override;
+	KM_SERIALIZATION_API virtual std::size_t write(span<std::byte const> t_buffer) override;
+	KM_SERIALIZATION_API virtual std::size_t tell() const override;
+	KM_SERIALIZATION_API virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) override;
+	KM_SERIALIZATION_API virtual bool flush() override;
 	// ~stream
 
 	multiplex_stream& operator=(multiplex_stream const&) = delete;

@@ -17,24 +17,24 @@ namespace km::serialization
 //! @brief Seekable output stream that computes the size of the serialized data.
 //! The data written to this stream is not stored.
 //! Flushing this stream is a no-op.
-class KM_SERIALIZATION_API size_stream final : public stream
+class size_stream final : public stream
 {
 public:
 	//! @brief Construct a stream with a total size of 0.
-	explicit size_stream() noexcept;
+	KM_SERIALIZATION_API explicit size_stream() noexcept;
 
 	//! @brief Get the total size computed by this object.
 	//! @return The total size computed.
-	std::size_t get_total_size() const noexcept;
+	KM_SERIALIZATION_API std::size_t get_total_size() const noexcept;
 
 	//! @brief reset the stream's counters to 0.
-	void reset() noexcept;
+	KM_SERIALIZATION_API void reset() noexcept;
 
 	// stream
-	virtual std::size_t write(span<std::byte const> t_buffer) noexcept override;
-	virtual std::size_t tell() const noexcept override;
-	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) noexcept override;
-	virtual bool flush() noexcept override;
+	KM_SERIALIZATION_API virtual std::size_t write(span<std::byte const> t_buffer) noexcept override;
+	KM_SERIALIZATION_API virtual std::size_t tell() const noexcept override;
+	KM_SERIALIZATION_API virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) noexcept override;
+	KM_SERIALIZATION_API virtual bool flush() noexcept override;
 	// ~stream
 
 private:

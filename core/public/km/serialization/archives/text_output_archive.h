@@ -36,6 +36,19 @@ namespace km::serialization
 {
 
 //! @brief Flat output serialization archive that serializes data in a one-line textual format.
+//! The text format has the following properties:
+//! - Fields are written one after the other, on a single line.
+//! - A field's content is never empty.
+//! - Fields are separated with ';' (semi-colon).
+//! - Numeric types except 'bool' are stored using a text representation.
+//! - Boolean values ('bool') are stored as string "true" or "false".
+//! - String types are stored as-is (encoding conversion may apply); empty strings are serialized as '*' (asterisk).
+//! - Containers are stored as sequence of fields (one per element) enclosed between the special characters '[' and ']'.
+//! - Blobs are stored as base64-encoded strings.
+//! - Bit sets are stored as bit strings (a sequence of 0s and 1s).
+//! - Escape sequences are supported; the escape character is '\'; some ASCII control characters (NUL, LF, CR etc.) are escaped similar to C++ simple escape sequences.
+//! - If a field contains a character that has a special meaning (e.g. ';', '*'), then those characters are escaped in order to suppress their special meaning.
+//! @see text_input_archive.
 class text_output_archive final : public archive
 {
 	using encoding_read_function = std::byte const*(*)(std::byte const*, std::byte const*, unicode::code_point&);
@@ -52,7 +65,7 @@ public:
 	//! @param t_encoding The output encoding format.
 	//! @param t_output_stream The stream where to write the output data.
 	//! @param t_encoding_buffer Optional user-supplied buffer for encoding conversions; if smaller than minimum_encoding_buffer_size, then the archive will allocate the buffer on its own.
-	KM_SERIALIZATION_API text_output_archive(text_archive_encoding t_encoding, stream& t_output_stream, span<std::byte> t_encoding_buffer = {});
+	KM_SERIALIZATION_API explicit text_output_archive(text_archive_encoding t_encoding, stream& t_output_stream, span<std::byte> t_encoding_buffer = {});
 
 	text_output_archive(text_output_archive const&) = delete;
 	text_output_archive(text_output_archive&&) noexcept = delete;
