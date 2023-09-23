@@ -25,12 +25,12 @@ inline stream::~stream() noexcept
 
 inline bool stream::is_valid() const noexcept
 {
-	return m_capabilities.has_any(stream_capability::input | stream_capability::output | stream_capability::map);
+	return m_capabilities.has_any(stream_capability::input | stream_capability::output);
 }
 
 inline bool stream::is_input() const noexcept
 {
-	return m_capabilities.has_any(stream_capability::input | stream_capability::map);
+	return m_capabilities.has(stream_capability::input);
 }
 
 inline bool stream::is_output() const noexcept
@@ -40,7 +40,7 @@ inline bool stream::is_output() const noexcept
 
 inline bool stream::is_seekable() const noexcept
 {
-	return m_capabilities.has_any(stream_capability::seek | stream_capability::map);
+	return m_capabilities.has(stream_capability::seek);
 }
 
 inline bool stream::is_mappable() const noexcept

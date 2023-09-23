@@ -24,11 +24,15 @@
 namespace km::serialization
 {
 
-inline archive::archive(archive_capabilities t_capabilities) noexcept :
+inline archive::archive(archive_capabilities t_capabilities) :
 	m_capabilities{ t_capabilities },
 	m_context_list_head{},
 	m_stack_frame_list_head{}
 {
+	if (m_capabilities.has_all(archive_capability::input | archive_capability::output))
+	{
+		throw logic_error{ *this, "The archive was created with invalid capabilities." };
+	}
 }
 
 inline archive::~archive() noexcept(false)
@@ -42,7 +46,7 @@ inline archive::~archive() noexcept(false)
 
 inline bool archive::is_output() const noexcept
 {
-	return !is_input();
+	return m_capabilities.has(archive_capability::output);
 }
 
 inline bool archive::is_input() const noexcept
@@ -52,8 +56,7 @@ inline bool archive::is_input() const noexcept
 
 inline bool archive::is_stream() const noexcept
 {
-	// Flat archives are implicitly stream archives.
-	return m_capabilities.has_any(archive_capability::stream | archive_capability::flat);
+	return m_capabilities.has(archive_capability::stream);
 }
 
 inline bool archive::is_flat() const noexcept

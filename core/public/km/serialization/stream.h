@@ -41,7 +41,8 @@ enum class stream_capability
 	seek = bit(2),
 	//! @brief The stream is mappable.
 	//! The stream supports map(), map_all(), map_read_only(), map_all_read_only() and unmap().
-	map = bit(3)
+	//! 'map' implies 'input' and 'seek' as well.
+	map = input | seek | bit(3)
 };
 KM_DEFINE_BIT_MASK_TYPE(stream_capabilities, stream_capability)
 

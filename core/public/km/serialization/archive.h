@@ -34,18 +34,18 @@ namespace km::serialization
 enum class archive_capability
 {
 	//! @brief The archive is an output archive.
-	output = 0,
+	output = bit(0),
 	//! @brief The archive is an input archive.
-	input = bit(0),
+	input = bit(1),
 	//! @brief The archive is a stream archive.
-	stream = bit(1),
+	stream = bit(2),
 	//! @brief The archive is a flat archive.
 	//! 'archive::enter_section()' and 'archive::exit_section()' is never called for such archives, even if a named section is created explicitly.
-	//! Flat archives are implicitly stream archives, so specifying 'stream' is not required.
-	flat = bit(2),
+	//! Flat archives are also stream archives.
+	flat = stream | bit(3),
 	//! @brief The archive is a binary archive.
 	//! If this capability is absent, then the archive is a text archive.
-	binary = bit(3)
+	binary = bit(4)
 };
 KM_DEFINE_BIT_MASK_TYPE(archive_capabilities, archive_capability)
 
@@ -95,7 +95,7 @@ public:
 	bool is_flat() const noexcept;
 
 	//! @brief Check whether this archive is a binary archive or not.
-	//! Serialization functions can use this info to decide whether to serialize data using a binary format or a text format.
+	//! Serialization functions can use this info to decide whether to serialize as binary data or text data.
 	//! @note This info is purely a hint, and serialization functions are not required to behave differently based on this information.
 	//! @return true if this archive is a binary archive; false if it's a text archive.
 	bool is_binary() const noexcept;
@@ -126,8 +126,8 @@ public:
 protected:
 	//! @brief Constructor that sets the archive's capabilities.
 	//! The capabilities cannot be changed after construction.
-	//! @param t_capabilities The archive's capabilities.
-	explicit archive(archive_capabilities t_capabilities) noexcept;
+	//! @param t_capabilities The archive's capabilities; if they're invalid (e.g. both 'input' and 'output' set), then an exception is thrown.
+	explicit archive(archive_capabilities t_capabilities);
 
 	//! @brief process an object.
 	//! This method lets the archive handle directly the object being serialized.
