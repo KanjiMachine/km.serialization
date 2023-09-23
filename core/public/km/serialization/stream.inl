@@ -48,6 +48,20 @@ inline bool stream::is_mappable() const noexcept
 	return m_capabilities.has(stream_capability::map);
 }
 
+inline bool stream::restrict_capabilities(stream_capabilities t_allowed_capabilities) noexcept
+{
+	stream_capabilities const old_capabilities = m_capabilities;
+	m_capabilities &= t_allowed_capabilities;
+	if (is_valid())
+	{
+		return true;
+	}
+
+	// Restore the old capabilities.
+	m_capabilities = old_capabilities;
+	return false;
+}
+
 inline std::size_t stream::read(span<std::byte> /*t_buffer*/)
 {
 	return 0;

@@ -82,6 +82,13 @@ public:
 	//! @return true if this stream is a mappable stream; false otherwise.
 	bool is_mappable() const noexcept;
 
+	//! @brief Restrict the set of capabilities of this stream.
+	//! If the restriction brings the stream into an invalid state, then the operation is not performed.
+	//! @param t_allowed_capabilities List of allowed capabilities; the capabilities that aren't in this list will be removed from the stream.
+	//! @return true if the capabilities have been restricted; false otherwise.
+	//! @note Capability restriction should be performed before the stream is used as source for archives or filter streams, because capability changes don't propagate.
+	bool restrict_capabilities(stream_capabilities t_allowed_capabilities) noexcept;
+
 	//! @brief Read data from this stream.
 	//! For non-input streams, the behavior of this function is undefined.
 	//! @note This function is part of the stream API. Do not mix it with the mmio API on the same stream at the same time.
