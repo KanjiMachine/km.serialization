@@ -74,7 +74,7 @@ namespace traits
 template<typename T>
 struct is_default_serializable_enum_type : std::conjunction<
 	std::is_enum<T>,
-	detail_enum::allow_default_enum_serialization<pure_type_t<T>>
+	detail_enum::allow_default_enum_serialization<remove_cvref_t<T>>
 > {};
 
 //! @brief Compile-time constant equal to true if the enum type should be serialized using the default serialization function for enums.

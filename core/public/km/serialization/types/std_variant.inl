@@ -142,7 +142,7 @@ public:
 			[](auto&& t_value) -> bool
 			{
 				// Empty variants hold a value of type std::monostate.
-				using value_type = traits::pure_type_t<decltype(t_value)>;
+				using value_type = traits::remove_cvref_t<decltype(t_value)>;
 				if constexpr (std::is_same_v<value_type, std::monostate>)
 				{
 					return true;
@@ -183,7 +183,7 @@ public:
 			[&t_archive](auto& t_value) -> void
 			{
 				// It's not necessary for std::monostate to be serializable.
-				using value_type = traits::pure_type_t<decltype(t_value)>;
+				using value_type = traits::remove_cvref_t<decltype(t_value)>;
 				if constexpr (!std::is_same_v<value_type, std::monostate>)
 				{
 					t_archive(t_value);

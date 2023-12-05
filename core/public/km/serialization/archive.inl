@@ -128,7 +128,7 @@ void archive::process_object(T& t_object)
 {
 	static_assert(!std::is_const_v<T> && !std::is_reference_v<T>, "archive::operator() must strip reference and constness from the type.");
 
-	using object_process_type = traits::archive_process_type_t<traits::pure_type_t<T>>;
+	using object_process_type = traits::archive_process_type_t<traits::remove_cvref_t<T>>;
 	if constexpr (!std::is_void_v<object_process_type>)
 	{
 		// Let the archive attempt to process the object first.

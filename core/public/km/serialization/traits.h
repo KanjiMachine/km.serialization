@@ -196,15 +196,15 @@ public:
 	struct is_serializable : std::conjunction<
 		// Validate archive process type.
 		std::disjunction<
-			std::is_void<archive_process_type_t<traits::pure_type_t<T>>>,
-			std::is_same<archive_process_type_t<traits::pure_type_t<T>>, traits::pure_type_t<T>>,
-			std::is_base_of<archive_process_type_t<traits::pure_type_t<T>>, traits::pure_type_t<T>>
+			std::is_void<archive_process_type_t<traits::remove_cvref_t<T>>>,
+			std::is_same<archive_process_type_t<traits::remove_cvref_t<T>>, traits::remove_cvref_t<T>>,
+			std::is_base_of<archive_process_type_t<traits::remove_cvref_t<T>>, traits::remove_cvref_t<T>>
 		>,
 		// If const, then the type must be serializable as const.
 		std::disjunction<
 			std::negation<std::is_const<T>>,
-			std::is_void<archive_process_type_t<traits::pure_type_t<T>>>,
-			allow_const<archive_process_type_t<traits::pure_type_t<T>>>
+			std::is_void<archive_process_type_t<traits::remove_cvref_t<T>>>,
+			allow_const<archive_process_type_t<traits::remove_cvref_t<T>>>
 		>,
 		// Either it's serialize() or save()/restore() (even if it's not a valid function pair).
 		traits::only_one<
