@@ -184,11 +184,11 @@ void archive::process_object(T& t_object)
 	}
 }
 
-inline context* archive::find_context(cvr_type_id t_typeId) const noexcept
+inline context* archive::find_context(cvr_type_id t_type_id) const noexcept
 {
 	for (context* current_context = m_context_list_head; current_context != nullptr; current_context = current_context->m_next_context)
 	{
-		if (current_context->m_object_type_id.is_cv_convertible_to(t_typeId))
+		if (current_context->m_object_type_id.is_cv_convertible_to(t_type_id))
 		{
 			return current_context;
 		}

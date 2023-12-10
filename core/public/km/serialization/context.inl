@@ -156,4 +156,22 @@ exclusive_context_access<T>& exclusive_context_access<T>::operator=(exclusive_co
 	return *this;
 }
 
+template<typename T>
+T* exclusive_context_access<T>::operator->() const noexcept
+{
+	return get_context();
+}
+
+template<typename T>
+T& exclusive_context_access<T>::operator*() const noexcept
+{
+	return *get_context();
+}
+
+template<typename T>
+exclusive_context_access<T>::operator bool() const noexcept
+{
+	return (get_context() != nullptr);
+}
+
 }

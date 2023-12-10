@@ -74,6 +74,9 @@ public:
 	T* get_context() const noexcept;
 
 	exclusive_context_access& operator=(exclusive_context_access) noexcept;
+	T* operator->() const noexcept;
+	T& operator*() const noexcept;
+	explicit operator bool() const noexcept;
 
 private:
 	context* m_acquired_context;
