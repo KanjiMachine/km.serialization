@@ -14,7 +14,7 @@ namespace km::serialization::utils
 
 container_element_frame::container_element_frame(archive& t_archive) noexcept :
 	stack_frame{ t_archive },
-	m_index{}
+	m_index{ 0 }
 {
 }
 

@@ -73,7 +73,7 @@ constexpr unicode::code_point ascii_output_escape_table[] = {
 	/* 0x27 is not escaped */ {},
 	/* 0x28 is not escaped */ {},
 	/* 0x29 is not escaped */ {},
-	/* 0x2A is \*          */ 0x002A_uc, // Empty string.
+	/* 0x2A is \*          */ 0x002A_uc, // Empty string character.
 	/* 0x2B is not escaped */ {},
 	/* 0x2C is not escaped */ {},
 	/* 0x2D is not escaped */ {},
@@ -155,7 +155,7 @@ constexpr unicode::code_point ascii_output_escape_table[] = {
 	/* 0x79 is not escaped */ {},
 	/* 0x7A is not escaped */ {},
 	/* 0x7B is not escaped */ {},
-	/* 0x7C is not escaped */ {},
+	/* 0x7C is \|          */ 0x007C_uc, // Container element separator character.
 	/* 0x7D is not escaped */ {},
 	/* 0x7E is not escaped */ {},
 	/* 0x7F is not escaped */ {}
@@ -627,17 +627,20 @@ void text_output_archive::write_container(container& t_object)
 {
 	write_separator();
 	write_raw_char(detail_text_archives::container_open_code_point);
-	// Don't write the separator for the first element.
-	m_write_separator = false;
-	utils::container_element_frame current_frame{ *this };
 	std::size_t const container_size = t_object.get_size();
-	for (std::size_t i = 0; i < container_size; ++i)
+	if (container_size > 0)
 	{
-		current_frame.set_index(i);
+		utils::container_element_frame current_frame{ *this };
+		m_write_separator = false;
 		t_object.serialize_next_element(*this);
+		for (std::size_t i = 1; i < container_size; ++i)
+		{
+			write_raw_char(detail_text_archives::container_element_separator_code_point);
+			current_frame.set_index(i);
+			m_write_separator = false;
+			t_object.serialize_next_element(*this);
+		}
 	}
-	// m_write_separator must be set back to true here if container_size == 0.
-	m_write_separator = true;
 	write_raw_char(detail_text_archives::container_close_code_point);
 }
 

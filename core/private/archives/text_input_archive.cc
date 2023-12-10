@@ -279,7 +279,7 @@ static constexpr unicode::code_point ascii_input_escape_table[] = {
 	/* 0x27 is not an escape code point */ {},
 	/* 0x28 is not an escape code point */ {},
 	/* 0x29 is not an escape code point */ {},
-	/* 0x2A is \*                       */ 0x002A_uc, // Empty string.
+	/* 0x2A is \*                       */ 0x002A_uc, // Empty string character.
 	/* 0x2B is not an escape code point */ {},
 	/* 0x2C is not an escape code point */ {},
 	/* 0x2D is not an escape code point */ {},
@@ -361,7 +361,7 @@ static constexpr unicode::code_point ascii_input_escape_table[] = {
 	/* 0x79 is not an escape code point */ {},
 	/* 0x7A is not an escape code point */ {},
 	/* 0x7B is not an escape code point */ {},
-	/* 0x7C is not an escape code point */ {},
+	/* 0x7C is \|                       */ 0x007C_uc, // Container element separator character.
 	/* 0x7D is not an escape code point */ {},
 	/* 0x7E is not an escape code point */ {},
 	/* 0x7F is not an escape code point */ {}
@@ -652,6 +652,24 @@ unicode::code_point text_input_archive::read_char()
 		};
 	}
 
+	case detail_text_archives::container_element_separator_code_point.get_value():
+	{
+		// Container element separator character is end-of-field and not consumed, but only if we are inside a container.
+		if (m_inside_container)
+		{
+			m_decoding_buffer_current = previous_position;
+			return unicode::invalid_code_point;
+		}
+
+		auto const offset = static_cast<std::size_t>(previous_position - m_decoding_buffer_begin);
+		throw runtime_error{
+			*this,
+			"km::serialization::text_input_archive failed to read a character at offset %zu of the %s input text; found the container element separator character, which is unexpected.",
+			offset,
+			get_encoding_name_by_read_function(m_encoding_read),
+		};
+	}
+
 	case detail_text_archives::container_open_code_point.get_value():
 	{
 		// Container open character is unexpected.
@@ -726,9 +744,9 @@ void text_input_archive::read_separator()
 	if (code_point_read != detail_text_archives::separator_code_point)
 	{
 		// Didn't find the expected code point.
-		if (m_inside_container && code_point_read == detail_text_archives::container_close_code_point)
+		if (m_inside_container && (code_point_read == detail_text_archives::container_close_code_point) || (code_point_read == detail_text_archives::container_element_separator_code_point))
 		{
-			// Container close character is a separator, but only if we're inside a container.
+			// Container close character and element separator character are separators, but only if we're inside a container.
 			// The code point is not consumed.
 			m_decoding_buffer_current = previous_position;
 		}
@@ -777,6 +795,10 @@ void text_input_archive::read_special_char(unicode::code_point t_code_point)
 
 		case detail_text_archives::container_close_code_point.get_value():
 			code_point_name = "container close";
+			break;
+
+		case detail_text_archives::container_element_separator_code_point.get_value():
+			code_point_name = "container element separator";
 			break;
 
 		case detail_text_archives::empty_string_code_point.get_value():
@@ -1040,8 +1062,8 @@ void text_input_archive::read_container(container& t_object)
 					--nesting_level;
 					break;
 
-				case detail_text_archives::separator_code_point.get_value():
-					// Field separator; increase the size, but only if it doesn't belong to a nested container.
+				case detail_text_archives::container_element_separator_code_point.get_value():
+					// Container element separator; increase the size, but only if it doesn't belong to a nested container.
 					size += static_cast<std::size_t>(nesting_level == 1);
 					break;
 
@@ -1079,11 +1101,16 @@ void text_input_archive::read_container(container& t_object)
 		}
 	}
 
-	utils::container_element_frame current_frame{ *this };
-	for (std::size_t i = 0; i < size; ++i)
+	if (size > 0)
 	{
-		current_frame.set_index(i);
+		utils::container_element_frame current_frame{ *this };
 		t_object.serialize_next_element(*this);
+		for (std::size_t i = 1; i < size; ++i)
+		{
+			read_special_char(detail_text_archives::container_element_separator_code_point);
+			current_frame.set_index(0);
+			t_object.serialize_next_element(*this);
+		}
 	}
 
 	read_special_char(detail_text_archives::container_close_code_point);

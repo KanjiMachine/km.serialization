@@ -38,6 +38,9 @@ constexpr unicode::code_point container_open_code_point = 0x005B_uc;
 //! @brief Code point of the container close character (close square bracket).
 constexpr unicode::code_point container_close_code_point = 0x005D_uc;
 
+//! @brief Code point of the container element separator character (vertical line).
+constexpr unicode::code_point container_element_separator_code_point = 0x007C_uc;
+
 //! @brief Code point of the special character that identifies an empty string (asterisk).
 constexpr unicode::code_point empty_string_code_point = 0x002A_uc;
 
