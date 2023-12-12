@@ -51,9 +51,9 @@ namespace km::serialization
 //! @see text_input_archive.
 class text_output_archive final : public archive
 {
-	using encoding_read_function = std::byte const*(*)(std::byte const*, std::byte const*, unicode::code_point&);
-	using encoding_write_function = std::byte*(*)(std::byte*, std::byte*, unicode::code_point, bool&);
-	using encoding_size_function = std::size_t(*)(unicode::code_point);
+	using _encoding_read_function = std::byte const*(*)(std::byte const*, std::byte const*, unicode::code_point&) noexcept;
+	using _encoding_write_function = std::byte*(*)(std::byte*, std::byte*, unicode::code_point, bool&) noexcept;
+	using _encoding_size_function = std::size_t(*)(unicode::code_point) noexcept;
 
 public:
 	//! @brief Minimum size of the encoding buffer.
@@ -84,73 +84,29 @@ protected:
 	// ~archive
 
 private:
-	//! @brief Write raw data to the output stream.
-	//! @param t_data The data to write, encoded in the output format.
-	void write(span<std::byte const> t_data);
-
-	//! @brief Write a single character.
-	//! The character will be encoded to the destination format. No escaping is performed.
-	void write_raw_char(unicode::code_point t_char);
-
-	//! @brief Write the separator character.
-	//! The separator won't be written the first time this function is called, since there's no separator before the first field.
-	void write_separator();
-
-	//! @brief Write a field.
-	//! The field's text content will be encoded to the destination format, and certain characters will be escaped.
-	//! @tparam Encoding The encoding of t_field_content.
-	//! @param t_field_content The field's text content, as a sequence of bytes; don't use the encoding buffer as source, as this function will overwrite it.
-	template<unicode::encoding Encoding>
-	void write_field(span<std::byte const> t_field_content);
-	void _write_field(span<std::byte const> t_field_content, encoding_read_function t_encoding_read);
-
-	//! @brief Write a number.
-	//! @param t_number The value to write.
-	//! @return true if the numeric type is supported; false otherwise.
+	static char const* _get_encoding_name_by_read_function(_encoding_read_function t_encoding_read) noexcept;
+	static char const* _get_encoding_name_by_write_function(_encoding_write_function t_encoding_write) noexcept;
+	void _write(span<std::byte const> t_data);
+	void _write_raw_char(unicode::code_point t_char);
+	void _write_separator();
+	template<unicode::encoding InputEncoding>
+	void _write_field(span<std::byte const> t_field_content);
+	void _write_field(span<std::byte const> t_field_content, _encoding_read_function t_encoding_read);
 	template<typename T>
-	bool write_number(T const& t_number);
-
-	//! @brief Write an object as a number.
-	//! @param t_object The object to write.
-	//! @return true if the corresponding numeric type is supported; false otherwise.
+	bool _write_number(T const& t_number);
 	template<typename T>
-	bool write_as_number(T const& t_object);
-
-	//! @brief Write a boolean.
-	//! @param t_object The boolean to write.
-	void write_bool(bool t_object);
-
-	//! @brief Write a container.
-	//! @param t_object The container to write.
-	void write_container(container& t_object);
-
-	//! @brief Write a string.
-	//! @param t_object The string to write.
+	bool _write_as_number(T const& t_object);
+	void _write_bool(bool t_object);
+	void _write_container(container& t_object);
 	template<typename T, typename Traits>
-	void write_string(basic_string<T, Traits> const& t_object);
-
-	//! @brief Write a blob.
-	//! @param t_object The blob to write.
-	void write_blob(blob const& t_object);
-
-	//! @brief Write a bit set.
-	//! @param t_object The bit set to write.
-	void write_bit_set(bit_set& t_object);
-
-	//! @brief Get the encoding's name from its read function.
-	//! @param t_encoding_read The encoding read function.
-	//! @return The encoding's name.
-	static char const* get_encoding_name_by_read_function(encoding_read_function t_encoding_read) noexcept;
-
-	//! @brief Get the encoding's name from its write function.
-	//! @param t_encoding_write The encoding write function.
-	//! @return The encoding's name.
-	static char const* get_encoding_name_by_write_function(encoding_write_function t_encoding_write) noexcept;
+	void _write_string(basic_string<T, Traits> const& t_object);
+	void _write_blob(blob const& t_object);
+	void _write_bit_set(bit_set& t_object);
 
 private:
 	stream& m_output_stream;
-	encoding_write_function m_encoding_write;
-	encoding_size_function m_encoding_size;
+	_encoding_write_function m_encoding_write;
+	_encoding_size_function m_encoding_size;
 	span<std::byte> m_encoding_buffer;
 	std::unique_ptr<std::byte[]> m_own_encoding_buffer;
 	bool m_write_separator;

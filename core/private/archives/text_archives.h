@@ -73,7 +73,7 @@ constexpr const_u8string_view bit_string_prefix_ascii = u8"bitstring:"_sv;
 //! @param t_code_point The code point.
 //! @return The length in bytes of t_code_point when encoded with Encoding.
 template<unicode::encoding Encoding>
-std::size_t count_bytes(unicode::code_point t_code_point)
+std::size_t count_bytes(unicode::code_point t_code_point) noexcept
 {
 	return t_code_point.get_length_in_bytes<Encoding>();
 }

@@ -233,127 +233,127 @@ bool text_output_archive::process(void* t_object, type_id t_type_id)
 {
 	if (t_type_id == type_id::of<signed int>())
 	{
-		return write_number(*static_cast<signed int const*>(t_object));
+		return _write_number(*static_cast<signed int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<signed char>())
 	{
-		return write_number(*static_cast<signed char const*>(t_object));
+		return _write_number(*static_cast<signed char const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<signed short int>())
 	{
-		return write_number(*static_cast<signed short int const*>(t_object));
+		return _write_number(*static_cast<signed short int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<signed long int>())
 	{
-		return write_number(*static_cast<signed long int const*>(t_object));
+		return _write_number(*static_cast<signed long int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<signed long long int>())
 	{
-		return write_number(*static_cast<signed long long int const*>(t_object));
+		return _write_number(*static_cast<signed long long int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<unsigned int>())
 	{
-		return write_number(*static_cast<unsigned int const*>(t_object));
+		return _write_number(*static_cast<unsigned int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<unsigned char>())
 	{
-		return write_number(*static_cast<unsigned char const*>(t_object));
+		return _write_number(*static_cast<unsigned char const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<unsigned short int>())
 	{
-		return write_number(*static_cast<unsigned short int const*>(t_object));
+		return _write_number(*static_cast<unsigned short int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<unsigned long int>())
 	{
-		return write_number(*static_cast<unsigned long int const*>(t_object));
+		return _write_number(*static_cast<unsigned long int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<unsigned long long int>())
 	{
-		return write_number(*static_cast<unsigned long long int const*>(t_object));
+		return _write_number(*static_cast<unsigned long long int const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<float>())
 	{
-		return write_number(*static_cast<float const*>(t_object));
+		return _write_number(*static_cast<float const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<double>())
 	{
-		return write_number(*static_cast<double const*>(t_object));
+		return _write_number(*static_cast<double const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<long double>())
 	{
-		return write_number(*static_cast<long double const*>(t_object));
+		return _write_number(*static_cast<long double const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<bool>())
 	{
-		write_bool(*static_cast<bool const*>(t_object));
+		_write_bool(*static_cast<bool const*>(t_object));
 		return true;
 	}
 	else if (t_type_id == type_id::of<char>())
 	{
-		return write_as_number(*static_cast<char const*>(t_object));
+		return _write_as_number(*static_cast<char const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<wchar_t>())
 	{
-		return write_as_number(*static_cast<wchar_t const*>(t_object));
+		return _write_as_number(*static_cast<wchar_t const*>(t_object));
 	}
 #if KM_HAS_CHAR8
 	else if (t_type_id == type_id::of<char8_t>())
 	{
-		return write_as_number(*static_cast<char8_t const*>(t_object));
+		return _write_as_number(*static_cast<char8_t const*>(t_object));
 	}
 #endif
 	else if (t_type_id == type_id::of<char16_t>())
 	{
-		return write_as_number(*static_cast<char16_t const*>(t_object));
+		return _write_as_number(*static_cast<char16_t const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<char32_t>())
 	{
-		return write_as_number(*static_cast<char32_t const*>(t_object));
+		return _write_as_number(*static_cast<char32_t const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<std::byte>())
 	{
-		return write_as_number(*static_cast<std::byte const*>(t_object));
+		return _write_as_number(*static_cast<std::byte const*>(t_object));
 	}
 	else if (t_type_id == type_id::of<container>())
 	{
-		write_container(*reinterpret_cast<container*>(t_object));
+		_write_container(*reinterpret_cast<container*>(t_object));
 		return true;
 	}
 	else if (t_type_id == type_id::of<string>())
 	{
-		write_string(*reinterpret_cast<string const*>(t_object));
+		_write_string(*reinterpret_cast<string const*>(t_object));
 		return true;
 	}
 	else if (t_type_id == type_id::of<wstring>())
 	{
-		write_string(*reinterpret_cast<wstring const*>(t_object));
+		_write_string(*reinterpret_cast<wstring const*>(t_object));
 		return true;
 	}
 #if KM_HAS_CHAR8
 	else if (t_type_id == type_id::of<u8string>())
 	{
-		write_string(*reinterpret_cast<u8string const*>(t_object));
+		_write_string(*reinterpret_cast<u8string const*>(t_object));
 		return true;
 	}
 #endif
 	else if (t_type_id == type_id::of<u16string>())
 	{
-		write_string(*reinterpret_cast<u16string const*>(t_object));
+		_write_string(*reinterpret_cast<u16string const*>(t_object));
 		return true;
 	}
 	else if (t_type_id == type_id::of<u32string>())
 	{
-		write_string(*reinterpret_cast<u32string const*>(t_object));
+		_write_string(*reinterpret_cast<u32string const*>(t_object));
 		return true;
 	}
 	else if (t_type_id == type_id::of<blob>())
 	{
-		write_blob(*reinterpret_cast<blob const*>(t_object));
+		_write_blob(*reinterpret_cast<blob const*>(t_object));
 		return true;
 	}
 	else if (t_type_id == type_id::of<bit_set>())
 	{
-		write_bit_set(*reinterpret_cast<bit_set*>(t_object));
+		_write_bit_set(*reinterpret_cast<bit_set*>(t_object));
 		return true;
 	}
 	else
@@ -363,7 +363,9 @@ bool text_output_archive::process(void* t_object, type_id t_type_id)
 	}
 }
 
-void text_output_archive::write(span<std::byte const> t_data)
+//! @brief Write raw data to the output stream.
+//! @param t_data The data to write, encoded in the output format.
+void text_output_archive::_write(span<std::byte const> t_data)
 {
 	std::size_t const data_written = m_output_stream.write(t_data);
 	if (data_written < t_data.get_size())
@@ -392,7 +394,9 @@ void text_output_archive::write(span<std::byte const> t_data)
 	}
 }
 
-void text_output_archive::write_raw_char(unicode::code_point t_char)
+//! @brief Write a single character.
+//! The character will be encoded to the destination format. No escaping is performed.
+void text_output_archive::_write_raw_char(unicode::code_point t_char)
 {
 	bool error;
 	std::byte* const begin = m_encoding_buffer.get_data();
@@ -405,8 +409,8 @@ void text_output_archive::write_raw_char(unicode::code_point t_char)
 				*this,
 				"km::serialization::text_output_archive failed to encode the special character " KM_FMT_CODE_POINT " in %s; the character cannot be encoded in %s.",
 				KM_FMTARG_CODE_POINT(t_char),
-				get_encoding_name_by_write_function(m_encoding_write),
-				get_encoding_name_by_write_function(m_encoding_write)
+				_get_encoding_name_by_write_function(m_encoding_write),
+				_get_encoding_name_by_write_function(m_encoding_write)
 			};
 		}
 		else
@@ -415,19 +419,21 @@ void text_output_archive::write_raw_char(unicode::code_point t_char)
 				*this,
 				"km::serialization::text_output_archive failed to encode the special character " KM_FMT_CODE_POINT " in %s; the encoding buffer is too small.",
 				KM_FMTARG_CODE_POINT(t_char),
-				get_encoding_name_by_write_function(m_encoding_write)
+				_get_encoding_name_by_write_function(m_encoding_write)
 			};
 		}
 	}
 
-	write({ begin, static_cast<std::size_t>(end - begin) });
+	_write({ begin, static_cast<std::size_t>(end - begin) });
 }
 
-void text_output_archive::write_separator()
+//! @brief Write the separator character.
+//! The separator won't be written the first time this function is called, since there's no separator before the first field.
+void text_output_archive::_write_separator()
 {
 	if (m_write_separator)
 	{
-		write_raw_char(detail_text_archives::separator_code_point);
+		_write_raw_char(detail_text_archives::separator_code_point);
 	}
 	else
 	{
@@ -436,16 +442,24 @@ void text_output_archive::write_separator()
 	}
 }
 
-template<unicode::encoding Encoding>
-void text_output_archive::write_field(span<std::byte const> t_field_content)
+//! @brief Write a field.
+//! The field's text content will be encoded to the destination format, and certain characters will be escaped.
+//! @tparam Encoding The encoding of t_field_content.
+//! @param t_field_content The field's text content, as a sequence of bytes; don't use the encoding buffer as source, as this function will overwrite it.
+template<unicode::encoding InputEncoding>
+void text_output_archive::_write_field(span<std::byte const> t_field_content)
 {
-	constexpr encoding_read_function encoding_read = &unicode::read_code_point<Encoding>;
+	_encoding_read_function constexpr encoding_read = &unicode::read_code_point<InputEncoding>;
 	_write_field(t_field_content, encoding_read);
 }
 
-void text_output_archive::_write_field(span<std::byte const> t_field_content, encoding_read_function t_encoding_read)
+//! @brief Write a field.
+//! The field's text content will be encoded to the destination format, and certain characters will be escaped.
+//! @param t_field_content The field's text content, as a sequence of bytes; don't use the encoding buffer as source, as this function will overwrite it.
+//! @param t_encoding_read Encoding read function used to read code points from the field content buffer.
+void text_output_archive::_write_field(span<std::byte const> t_field_content, _encoding_read_function t_encoding_read)
 {
-	write_separator();
+	_write_separator();
 
 	std::byte const* input_begin = t_field_content.get_data();
 	std::byte const* const input_end = input_begin + t_field_content.get_size();
@@ -515,7 +529,7 @@ void text_output_archive::_write_field(span<std::byte const> t_field_content, en
 			// Write the converted string (the portion that has been processed so far).
 			std::size_t const output_size = output_begin - m_encoding_buffer.get_data();
 			output_begin = m_encoding_buffer.get_data();
-			write({ output_begin, output_size });
+			_write({ output_begin, output_size });
 		}
 		else
 		{
@@ -526,9 +540,9 @@ void text_output_archive::_write_field(span<std::byte const> t_field_content, en
 				throw runtime_error{
 					*this,
 					"km::serialization::text_output_archive failed to convert string to %s; sequence starting at offset %zu does not represent a valid code point in %s.",
-					get_encoding_name_by_write_function(m_encoding_write),
+					_get_encoding_name_by_write_function(m_encoding_write),
 					static_cast<std::size_t>(last_input_begin - t_field_content.get_data()),
-					get_encoding_name_by_read_function(t_encoding_read)
+					_get_encoding_name_by_read_function(t_encoding_read)
 				};
 			}
 			else
@@ -537,18 +551,21 @@ void text_output_archive::_write_field(span<std::byte const> t_field_content, en
 				throw runtime_error{
 					*this,
 					"km::serialization::text_output_archive failed to convert string to %s; code point " KM_FMT_CODE_POINT " parsed at offset %zu cannot be encoded in %s.",
-					get_encoding_name_by_write_function(m_encoding_write),
+					_get_encoding_name_by_write_function(m_encoding_write),
 					KM_FMTARG_CODE_POINT(code_point),
 					static_cast<std::size_t>(last_input_begin - t_field_content.get_data()),
-					get_encoding_name_by_write_function(m_encoding_write)
+					_get_encoding_name_by_write_function(m_encoding_write)
 				};
 			}
 		}
 	}
 }
 
+//! @brief Write a number.
+//! @param t_number The value to write.
+//! @return true if the numeric type is supported; false otherwise.
 template<typename T>
-bool text_output_archive::write_number(T const& t_number)
+bool text_output_archive::_write_number(T const& t_number)
 {
 	if constexpr (traits::is_number_type_convertible_to_string_v<T>)
 	{
@@ -588,7 +605,7 @@ bool text_output_archive::write_number(T const& t_number)
 			}
 		}
 
-		write_field<unicode::encoding::ascii>({ reinterpret_cast<std::byte const*>(number_buffer), static_cast<std::size_t>(end - number_buffer) });
+		_write_field<unicode::encoding::ascii>({ reinterpret_cast<std::byte const*>(number_buffer), static_cast<std::size_t>(end - number_buffer) });
 		return true;
 	}
 	else
@@ -598,13 +615,16 @@ bool text_output_archive::write_number(T const& t_number)
 	}
 }
 
+//! @brief Write an object as a number.
+//! @param t_object The object to write.
+//! @return true if the corresponding numeric type is supported; false otherwise.
 template<typename T>
-bool text_output_archive::write_as_number(T const& t_object)
+bool text_output_archive::_write_as_number(T const& t_object)
 {
-	using number_type = detail_text_archives::traits::parse_as_number_type_t<T>;
-	if constexpr (traits::is_number_type_convertible_to_string_v<number_type>)
+	using numeric_type = detail_text_archives::traits::parse_as_number_type_t<T>;
+	if constexpr (traits::is_number_type_convertible_to_string_v<numeric_type>)
 	{
-		write_number(static_cast<number_type>(t_object));
+		_write_number(static_cast<numeric_type>(t_object));
 		return true;
 	}
 	else
@@ -614,19 +634,23 @@ bool text_output_archive::write_as_number(T const& t_object)
 	}
 }
 
-void text_output_archive::write_bool(bool t_object)
+//! @brief Write a boolean.
+//! @param t_object The boolean to write.
+void text_output_archive::_write_bool(bool t_object)
 {
 	span<std::byte const> const bool_value_span =
 		t_object ?
 		span{ reinterpret_cast<std::byte const*>(detail_text_archives::string_true_ascii.get_data()), detail_text_archives::string_true_ascii.get_length() } :
 		span{ reinterpret_cast<std::byte const*>(detail_text_archives::string_false_ascii.get_data()), detail_text_archives::string_false_ascii.get_length() };
-	write_field<unicode::encoding::ascii>(bool_value_span);
+	_write_field<unicode::encoding::ascii>(bool_value_span);
 }
 
-void text_output_archive::write_container(container& t_object)
+//! @brief Write a container.
+//! @param t_object The container to write.
+void text_output_archive::_write_container(container& t_object)
 {
-	write_separator();
-	write_raw_char(detail_text_archives::container_open_code_point);
+	_write_separator();
+	_write_raw_char(detail_text_archives::container_open_code_point);
 	std::size_t const container_size = t_object.get_size();
 	if (container_size > 0)
 	{
@@ -635,33 +659,37 @@ void text_output_archive::write_container(container& t_object)
 		t_object.serialize_next_element(*this);
 		for (std::size_t i = 1; i < container_size; ++i)
 		{
-			write_raw_char(detail_text_archives::container_element_separator_code_point);
+			_write_raw_char(detail_text_archives::container_element_separator_code_point);
 			current_frame.set_index(i);
 			m_write_separator = false;
 			t_object.serialize_next_element(*this);
 		}
 	}
-	write_raw_char(detail_text_archives::container_close_code_point);
+	_write_raw_char(detail_text_archives::container_close_code_point);
 }
 
+//! @brief Write a string.
+//! @param t_object The string to write.
 template<typename T, typename Traits>
-void text_output_archive::write_string(basic_string<T, Traits> const& t_object)
+void text_output_archive::_write_string(basic_string<T, Traits> const& t_object)
 {
 	std::size_t const string_length = t_object.get_length();
 	if (string_length > 0)
 	{
 		constexpr unicode::encoding string_encoding = detail_text_archives::traits::char_encoding_v<T>;
-		write_field<string_encoding>({ reinterpret_cast<std::byte const*>(t_object.get_data()), t_object.get_length() * sizeof(T) });
+		_write_field<string_encoding>({ reinterpret_cast<std::byte const*>(t_object.get_data()), t_object.get_length() * sizeof(T) });
 	}
 	else
 	{
 		// Write the empty string special character.
-		write_separator();
-		write_raw_char(detail_text_archives::empty_string_code_point);
+		_write_separator();
+		_write_raw_char(detail_text_archives::empty_string_code_point);
 	}
 }
 
-void text_output_archive::write_blob(blob const& t_object)
+//! @brief Write a blob.
+//! @param t_object The blob to write.
+void text_output_archive::_write_blob(blob const& t_object)
 {
 	span<std::byte const> const blob_span{ t_object.get_const_data(), t_object.get_size() };
 
@@ -674,10 +702,12 @@ void text_output_archive::write_blob(blob const& t_object)
 		throw runtime_error{ *this, "km::serialization::text_output_archive failed base64 encoding of data." };
 	}
 
-	write_field<unicode::encoding::ascii>({ reinterpret_cast<std::byte const*>(base64_data.get()), base64_data_length });
+	_write_field<unicode::encoding::ascii>({ reinterpret_cast<std::byte const*>(base64_data.get()), base64_data_length });
 }
 
-void text_output_archive::write_bit_set(bit_set& t_object)
+//! @brief Write a bit set.
+//! @param t_object The bit set to write.
+void text_output_archive::_write_bit_set(bit_set& t_object)
 {
 	std::size_t const bit_string_length = t_object.get_size();
 	std::size_t const bit_string_data_length = detail_text_archives::bit_string_prefix_ascii.get_length() + bit_string_length;
@@ -690,10 +720,13 @@ void text_output_archive::write_bit_set(bit_set& t_object)
 		bit_string_data_view[i] = static_cast<char>(t_object.get_next_bit() ? u8'1' : u8'0');
 	}
 
-	write_field<unicode::encoding::ascii>({ reinterpret_cast<std::byte const*>(bit_string_data.get()), bit_string_data_length });
+	_write_field<unicode::encoding::ascii>({ reinterpret_cast<std::byte const*>(bit_string_data.get()), bit_string_data_length });
 }
 
-char const* text_output_archive::get_encoding_name_by_read_function(encoding_read_function t_encoding_read) noexcept
+//! @brief Get the encoding's name from its read function.
+//! @param t_encoding_read The encoding read function.
+//! @return The encoding's name.
+char const* text_output_archive::_get_encoding_name_by_read_function(_encoding_read_function t_encoding_read) noexcept
 {
 	// One entry per supported encoding in native byte order.
 	if (t_encoding_read == &unicode::read_code_point<unicode::encoding::ascii>)
@@ -722,7 +755,10 @@ char const* text_output_archive::get_encoding_name_by_read_function(encoding_rea
 	}
 }
 
-char const* text_output_archive::get_encoding_name_by_write_function(encoding_write_function t_encoding_write) noexcept
+//! @brief Get the encoding's name from its write function.
+//! @param t_encoding_write The encoding write function.
+//! @return The encoding's name.
+char const* text_output_archive::_get_encoding_name_by_write_function(_encoding_write_function t_encoding_write) noexcept
 {
 	// One entry per output encoding (text_archive_encoding).
 	if (t_encoding_write == &unicode::write_code_point<unicode::encoding::utf8>)
