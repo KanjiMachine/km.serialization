@@ -38,6 +38,8 @@ set_property(
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 
+include(CTest)
+
 add_subdirectory("core")
 add_subdirectory("modules")
 
