@@ -16,6 +16,7 @@ namespace km::serialization
 {
 
 //! @brief Serialization stream using an internal resizable memory buffer as backing storage.
+//! This stream can be seeked past the end of its buffer; the gap will be filled with 0.
 //! Mixing stream operations and mmio operations is safe on this stream; flushing this stream is a no-op.
 class buffer_stream final : public stream
 {

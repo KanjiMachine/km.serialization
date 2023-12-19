@@ -57,7 +57,7 @@ std::size_t size_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode) noexcep
 		new_cursor = streams_utils::sum(m_cursor, t_offset);
 		break;
 
-	case seek_mode::start:
+	case seek_mode::begin:
 		new_cursor = streams_utils::sum(0, t_offset);
 		break;
 

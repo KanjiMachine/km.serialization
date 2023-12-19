@@ -6,6 +6,9 @@
 
 #pragma once
 
+// C++
+#include <random>
+
 // km.common
 #include <km/span.h>
 #include <km/string_view.h>
@@ -33,5 +36,22 @@ span<std::byte const> string_to_buffer_view(const_string_view t_string) noexcept
 //! @param t_value The byte's value.
 //! @return The value as 'std::byte'.
 constexpr std::byte operator""_b(unsigned long long t_value) noexcept { return static_cast<std::byte>(t_value); }
+
+//! @brief Random byte generator.
+class random_byte_generator
+{
+public:
+	//! @brief Create a random byte generator instance.
+	random_byte_generator();
+
+	//! @brief Get a random byte value.
+	//! @return A random byte value.
+	std::byte operator()();
+
+private:
+	std::mt19937_64 m_internal_rng;
+	std::uint64_t m_last_generated_value;
+	std::size_t m_shift_counter;
+};
 
 }

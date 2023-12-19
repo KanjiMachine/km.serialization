@@ -122,13 +122,13 @@ std::size_t range_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
 			break;
 		}
 
-		case seek_mode::start:
+		case seek_mode::begin:
 			t_offset = static_cast<std::ptrdiff_t>(clamp_in_window(static_cast<std::size_t>(m_window_begin_offset + t_offset)));
 			break;
 
 		case seek_mode::end:
 			// Convert a seek from end to a seek from begin.
-			t_mode = seek_mode::start;
+			t_mode = seek_mode::begin;
 			t_offset = static_cast<std::ptrdiff_t>(clamp_in_window(static_cast<std::size_t>(m_window_begin_offset + m_window_size + t_offset)));
 			break;
 

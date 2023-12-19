@@ -22,7 +22,7 @@ enum class seek_mode
 	//! @brief Don't change the cursor's position.
 	offset,
 	//! @brief Set the cursor position to the beginning of the stream.
-	start,
+	begin,
 	//! @brief Set the cursor position to the end of the stream (one past the last byte).
 	end
 };
@@ -110,6 +110,7 @@ public:
 	virtual std::size_t tell() const;
 
 	//! @brief Change the position of the stream's cursor.
+	//! It's implementation-defined whether seeking past the end of the stream extends the stream's content or not.
 	//! For non-seekable streams, the behavior of this function is undefined.
 	//! @note This function is part of the stream API. Do not mix it with the mmio API on the same stream at the same time.
 	//! @param t_offset The offset to apply after the cursor's position has been manipulated according to the seek mode.
@@ -160,7 +161,7 @@ public:
 	//! @brief Wait for pending I/O operations to complete on the stream.
 	//! Streams might employ a variety of strategies to ensure optimal I/O performance, like asynchronous I/O, buffered I/O etc. This operation brings the stream to a known, safe state.
 	//! Flushing the stream is required in order to switch from using the stream API to the mmio API and viceversa, unless the implementation states otherwise.
-	//! What this operation does exactly depends on the implementation; for some streams it might be a no-op, while for others it might be a very expensive operation.
+	//! What this operation does exactly is implementation-specific; for some streams it might be a no-op, while for others it might be a very expensive operation.
 	//! @return true if the operation succeeded; false otherwise; if the operation fails, then the stream is left in an unspecified state; implementations are allowed to specify a well-defined state after a failed flush.
 	virtual bool flush() = 0;
 

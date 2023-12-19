@@ -195,7 +195,7 @@ bool buffered_file<Derived>::move_cursor(std::ptrdiff_t t_offset, seek_mode t_mo
 			expected_position = static_cast<std::size_t>(get_cursor() + t_offset);
 			break;
 
-		case seek_mode::start:
+		case seek_mode::begin:
 			expected_position = static_cast<std::size_t>(t_offset);
 			break;
 
@@ -496,7 +496,7 @@ bool buffered_file<Derived>::fill_read_buffer()
 			// Seek to the right position in the file before reading.
 			std::size_t const expected_position = m_file_offset + m_io_buffer_size;
 			// @todo Check if std::size_t seek_start(std::ptrdiff_t) improves the performance.
-			std::size_t const new_position = static_cast<Derived*>(this)->do_seek(static_cast<std::ptrdiff_t>(expected_position), seek_mode::start);
+			std::size_t const new_position = static_cast<Derived*>(this)->do_seek(static_cast<std::ptrdiff_t>(expected_position), seek_mode::begin);
 			if (m_has_error || (new_position != expected_position))
 			{
 				// do_seek() failed.
@@ -565,7 +565,7 @@ bool buffered_file<Derived>::flush_shared_buffer()
 		{
 			// Seek to the right position in the file before writing.
 			std::size_t const expected_position = m_file_offset;
-			std::size_t const new_position = static_cast<Derived*>(this)->do_seek(expected_position, seek_mode::start);
+			std::size_t const new_position = static_cast<Derived*>(this)->do_seek(expected_position, seek_mode::begin);
 			if (m_has_error || (new_position != expected_position))
 			{
 				// do_seek() failed.
@@ -586,7 +586,7 @@ bool buffered_file<Derived>::flush_shared_buffer()
 		{
 			// We need to seek to the correct position after the write.
 			std::size_t const expected_position = m_file_offset + m_io_buffer_offset;
-			std::size_t const new_position = static_cast<Derived*>(this)->do_seek(expected_position, seek_mode::start);
+			std::size_t const new_position = static_cast<Derived*>(this)->do_seek(expected_position, seek_mode::begin);
 			if (m_has_error || (new_position != expected_position))
 			{
 				// do_seek() failed.
@@ -601,7 +601,7 @@ bool buffered_file<Derived>::flush_shared_buffer()
 		{
 			// Seek to the right position in the file.
 			std::size_t const expected_position = m_file_offset + m_io_buffer_offset;
-			std::size_t const new_position = static_cast<Derived*>(this)->do_seek(expected_position, seek_mode::start);
+			std::size_t const new_position = static_cast<Derived*>(this)->do_seek(expected_position, seek_mode::begin);
 			if (m_has_error || (new_position != expected_position))
 			{
 				// do_seek() failed.

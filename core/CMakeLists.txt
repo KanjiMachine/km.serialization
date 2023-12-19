@@ -300,6 +300,8 @@ if(BUILD_TESTING)
 	# Private sources.
 	set(
 		PRIVATE_SOURCES
+		"streams/buffer_stream.cc"
+		"streams/buffer_view_stream.cc"
 		"types/km_uuid.cc"
 		# Utilities.
 		"utils/common.cc"

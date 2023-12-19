@@ -73,7 +73,7 @@ std::size_t buffer_stream::read(span<std::byte> t_buffer) noexcept
 		return 0;
 	}
 
-	::memcpy(t_buffer.get_data(), m_buffer.data() + m_cursor, data_read);
+	std::memcpy(t_buffer.get_data(), m_buffer.data() + m_cursor, data_read);
 	// There's no risk of overflow here.
 	m_cursor += data_read;
 	return data_read;
@@ -95,7 +95,7 @@ std::size_t buffer_stream::write(span<std::byte const> t_buffer)
 		m_buffer.resize(new_cursor);
 	}
 
-	::memcpy(m_buffer.data() + m_cursor, t_buffer.get_data(), data_written);
+	std::memcpy(m_buffer.data() + m_cursor, t_buffer.get_data(), data_written);
 	m_cursor += data_written;
 	return data_written;
 }
@@ -113,7 +113,7 @@ std::size_t buffer_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
 		m_cursor = streams_utils::sum(m_cursor, t_offset);
 		break;
 
-	case seek_mode::start:
+	case seek_mode::begin:
 		m_cursor = streams_utils::sum(0, t_offset);
 		break;
 
@@ -137,34 +137,17 @@ std::size_t buffer_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
 
 span<std::byte> buffer_stream::map(std::size_t t_offset, std::size_t t_length)
 {
-	// map() can extend the buffer if necessary, like write().
-	std::size_t const map_end_offset = sum_no_overflow(t_offset, t_length);
-	t_length = map_end_offset - t_offset;
-	if (t_length == 0)
+	if ((t_length > 0) && (t_offset < m_buffer.size()))
 	{
-		return {};
+		std::size_t const mapped_length = std::min(m_buffer.size() - t_offset, t_length);
+		return { m_buffer.data() + t_offset, mapped_length };
 	}
-
-	if (m_buffer.size() < map_end_offset)
-	{
-		// Zero the new memory.
-		m_buffer.resize(map_end_offset, std::byte{});
-	}
-
-	return { m_buffer.data() + t_offset, t_length };
+	return {};
 }
 
 span<std::byte const> buffer_stream::map_read_only(std::size_t t_offset, std::size_t t_length) noexcept
 {
-	// map_read_only() doesn't modify the underlying buffer, like read().
-	// It cannot map beyond what's already available.
-	if ((t_length == 0) || (m_buffer.size() <= t_offset))
-	{
-		return {};
-	}
-
-	std::size_t const mapped_length = std::min(m_buffer.size() - t_offset, t_length);
-	return { m_buffer.data() + t_offset, mapped_length };
+	return map(t_offset, t_length);
 }
 
 bool buffer_stream::unmap(span<std::byte const> /*t_buffer*/) noexcept

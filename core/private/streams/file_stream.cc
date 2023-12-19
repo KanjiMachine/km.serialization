@@ -149,7 +149,7 @@ private:
 			whence = SEEK_CUR;
 			break;
 
-		case seek_mode::start:
+		case seek_mode::begin:
 			whence = SEEK_SET;
 			break;
 
@@ -306,7 +306,7 @@ private:
 			move_method = FILE_CURRENT;
 			break;
 
-		case seek_mode::start:
+		case seek_mode::begin:
 			move_method = FILE_BEGIN;
 			break;
 
@@ -919,7 +919,7 @@ static std::size_t seek(void* t_file, std::ptrdiff_t t_offset, seek_mode t_mode)
 		origin = SEEK_CUR;
 		break;
 
-	case seek_mode::start:
+	case seek_mode::begin:
 		origin = SEEK_SET;
 		break;
 
