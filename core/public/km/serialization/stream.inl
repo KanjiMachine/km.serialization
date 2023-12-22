@@ -62,44 +62,44 @@ inline bool stream::restrict_capabilities(stream_capabilities t_allowed_capabili
 	return false;
 }
 
-inline std::size_t stream::read(span<std::byte> /*t_buffer*/)
+inline stream_size stream::read(span<std::byte> /*t_buffer*/)
 {
 	return 0;
 }
 
-inline std::size_t stream::write(span<std::byte const> /*t_buffer*/)
+inline stream_size stream::write(span<std::byte const> /*t_buffer*/)
 {
 	return 0;
 }
 
-inline std::size_t stream::tell() const
+inline stream_size stream::tell() const
 {
 	return 0;
 }
 
-inline std::size_t stream::seek(std::ptrdiff_t /*t_offset*/, seek_mode /*t_mode*/)
+inline stream_size stream::seek(stream_size /*t_offset*/, seek_mode /*t_mode*/)
 {
 	return 0;
 }
 
-inline span<std::byte> stream::map(std::size_t /*t_offset*/, std::size_t /*t_length*/)
+inline span<std::byte> stream::map(stream_size /*t_offset*/, stream_size /*t_length*/)
 {
 	return {};
 }
 
 inline span<std::byte> stream::map_all()
 {
-	return map(0, std::numeric_limits<std::size_t>::max());
+	return map(0, -1);
 }
 
-inline span<std::byte const> stream::map_read_only(std::size_t /*t_offset*/, std::size_t /*t_length*/)
+inline span<std::byte const> stream::map_read_only(stream_size /*t_offset*/, stream_size /*t_length*/)
 {
 	return {};
 }
 
 inline span<std::byte const> stream::map_all_read_only()
 {
-	return map_read_only(0, std::numeric_limits<std::size_t>::max());
+	return map_read_only(0, -1);
 }
 
 inline bool stream::unmap(span<std::byte const> /*t_buffer*/)

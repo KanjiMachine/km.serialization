@@ -35,7 +35,7 @@ tee_stream::tee_stream(stream& t_main_stream, stream& t_side_stream, stream_capa
 {
 }
 
-std::size_t tee_stream::read(span<std::byte> t_buffer)
+stream_size tee_stream::read(span<std::byte> t_buffer)
 {
 	if (!is_input())
 	{
@@ -43,17 +43,17 @@ std::size_t tee_stream::read(span<std::byte> t_buffer)
 		return stream::read(t_buffer);
 	}
 
-	std::size_t const bytes_read = m_main_stream.read(t_buffer);
+	stream_size const bytes_read = m_main_stream.read(t_buffer);
 	if (bytes_read > 0)
 	{
 		// Write to the side stream only the data that has been actually read.
-		m_side_stream.write({ t_buffer.get_data(), bytes_read });
+		m_side_stream.write({ t_buffer.get_data(), static_cast<std::size_t>(bytes_read) });
 	}
 
 	return bytes_read;
 }
 
-std::size_t tee_stream::write(span<std::byte const> t_buffer)
+stream_size tee_stream::write(span<std::byte const> t_buffer)
 {
 	if (!is_output())
 	{
@@ -61,17 +61,17 @@ std::size_t tee_stream::write(span<std::byte const> t_buffer)
 		return stream::write(t_buffer);
 	}
 
-	std::size_t const bytes_written = m_main_stream.write(t_buffer);
+	stream_size const bytes_written = m_main_stream.write(t_buffer);
 	if (bytes_written > 0)
 	{
 		// Write to the side stream only the data that has been actually written.
-		m_side_stream.write({ t_buffer.get_data(), bytes_written });
+		m_side_stream.write({ t_buffer.get_data(), static_cast<std::size_t>(bytes_written) });
 	}
 
 	return bytes_written;
 }
 
-std::size_t tee_stream::tell() const
+stream_size tee_stream::tell() const
 {
 	if (!is_seekable())
 	{
@@ -82,7 +82,7 @@ std::size_t tee_stream::tell() const
 	return m_main_stream.tell();
 }
 
-std::size_t tee_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
+stream_size tee_stream::seek(stream_size t_offset, seek_mode t_mode)
 {
 	if (!is_seekable())
 	{

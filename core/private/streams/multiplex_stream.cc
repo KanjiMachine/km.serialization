@@ -101,7 +101,7 @@ bool multiplex_stream::set_active_stream(stream& t_stream)
 	return false;
 }
 
-std::size_t multiplex_stream::read(span<std::byte> t_buffer)
+stream_size multiplex_stream::read(span<std::byte> t_buffer)
 {
 	if (is_input() && has_active_stream())
 	{
@@ -111,7 +111,7 @@ std::size_t multiplex_stream::read(span<std::byte> t_buffer)
 	return stream::read(t_buffer);
 }
 
-std::size_t multiplex_stream::write(span<std::byte const> t_buffer)
+stream_size multiplex_stream::write(span<std::byte const> t_buffer)
 {
 	if (is_output() && has_active_stream())
 	{
@@ -121,7 +121,7 @@ std::size_t multiplex_stream::write(span<std::byte const> t_buffer)
 	return stream::write(t_buffer);
 }
 
-std::size_t multiplex_stream::tell() const
+stream_size multiplex_stream::tell() const
 {
 	if (is_seekable() && has_active_stream())
 	{
@@ -131,7 +131,7 @@ std::size_t multiplex_stream::tell() const
 	return stream::tell();
 }
 
-std::size_t multiplex_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
+stream_size multiplex_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
 {
 	if (is_seekable() && has_active_stream())
 	{

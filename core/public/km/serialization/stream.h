@@ -16,6 +16,10 @@
 namespace km::serialization
 {
 
+//! @brief Serialization stream size and offset type.
+//! It's a signed integral type with at least 64 bits.
+using stream_size = std::int_least64_t;
+
 //! @brief Enum defining how the cursor's position will be adjusted before applying the offset.
 enum class seek_mode
 {
@@ -94,20 +98,20 @@ public:
 	//! @note This function is part of the stream API. Do not mix it with the mmio API on the same stream at the same time.
 	//! @param t_buffer Where to write the data; the size of the span specifies how many bytes will be read.
 	//! @return The amount of bytes effectively read.
-	virtual std::size_t read(span<std::byte> t_buffer);
+	virtual stream_size read(span<std::byte> t_buffer);
 
 	//! @brief Write data to this stream.
 	//! For non-output streams, the behavior of this function is undefined.
 	//! @note This function is part of the stream API. Do not mix it with the mmio API on the same stream at the same time.
 	//! @param t_buffer The data to write; the size of the span specifies how many bytes will be written.
 	//! @return The amount of bytes effectively written.
-	virtual std::size_t write(span<std::byte const> t_buffer);
+	virtual stream_size write(span<std::byte const> t_buffer);
 
 	//! @brief Get the position of the stream's cursor.
 	//! For non-seekable streams, the behavior of this function is undefined.
 	//! @note This function is part of the stream API. Do not mix it with the mmio API on the same stream at the same time.
 	//! @return An integral value representing the offset of the cursor from the beginning of the stream.
-	virtual std::size_t tell() const;
+	virtual stream_size tell() const;
 
 	//! @brief Change the position of the stream's cursor.
 	//! It's implementation-defined whether seeking past the end of the stream extends the stream's content or not.
@@ -116,7 +120,7 @@ public:
 	//! @param t_offset The offset to apply after the cursor's position has been manipulated according to the seek mode.
 	//! @param t_mode How to manipulate the cursor's position before applying the offset.
 	//! @return The new position of the stream's cursor (same as tell() after this seek()).
-	virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode = seek_mode::offset);
+	virtual stream_size seek(stream_size t_offset, seek_mode t_mode = seek_mode::offset);
 
 	//! @brief Map a specific range of the stream into program memory for direct read/write access (memory-mapped I/O).
 	//! The resulting mapped range might be smaller than the requested one.
@@ -125,7 +129,7 @@ public:
 	//! @param t_offset The start of the range to map.
 	//! @param t_length The length of the range to map.
 	//! @return A span representing the mapped range on success; an empty span on failure.
-	virtual span<std::byte> map(std::size_t t_offset, std::size_t t_length);
+	virtual span<std::byte> map(stream_size t_offset, stream_size t_length);
 
 	//! @brief Map the entire content of the stream into program memory for direct read/write access (memory-mapped I/O).
 	//! This function is equivalent to map(0, std::numeric_limits<std::size_t>::max()).
@@ -141,7 +145,7 @@ public:
 	//! @param t_offset The start of the range to map.
 	//! @param t_length The length of the range to map.
 	//! @return A const span representing the mapped range on success; an empty span on failure.
-	virtual span<std::byte const> map_read_only(std::size_t t_offset, std::size_t t_length);
+	virtual span<std::byte const> map_read_only(stream_size t_offset, stream_size t_length);
 
 	//! @brief Map the entire content of the stream into program memory for direct read-only access (memory-mapped I/O).
 	//! This function is equivalent to map_read_only(0, std::numeric_limits<std::size_t>::max()).

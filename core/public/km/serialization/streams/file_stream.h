@@ -6,9 +6,6 @@
 
 #pragma once
 
-// C++
-#include <optional>
-
 // km.common
 #include <km/string_view.h>
 
@@ -70,16 +67,16 @@ public:
 	//! Whether this information is available or not depends on the file type and the stream's implementation; it has no relationship with the seekable capability of the stream.
 	//! If I/O is buffered, then this value might not match the size of the actual file on disk.
 	//! The value returned by this method might be different than the position obtained after seeking to the end of the file (if supported).
-	//! @return An optional containing the file's size if the information is available; an empty optional otherwise.
-	KM_SERIALIZATION_API std::optional<std::size_t> get_size() const;
+	//! @return The file's size (a non-negative number) if the information is available; -1 otherwise.
+	KM_SERIALIZATION_API stream_size get_size() const;
 
 	// stream
-	KM_SERIALIZATION_API virtual std::size_t read(span<std::byte> t_buffer) override;
-	KM_SERIALIZATION_API virtual std::size_t write(span<std::byte const> t_buffer) override;
-	KM_SERIALIZATION_API virtual std::size_t tell() const override;
-	KM_SERIALIZATION_API virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) override;
-	KM_SERIALIZATION_API virtual span<std::byte> map(std::size_t t_offset, std::size_t t_length) override;
-	KM_SERIALIZATION_API virtual span<std::byte const> map_read_only(std::size_t t_offset, std::size_t t_length) override;
+	KM_SERIALIZATION_API virtual stream_size read(span<std::byte> t_buffer) override;
+	KM_SERIALIZATION_API virtual stream_size write(span<std::byte const> t_buffer) override;
+	KM_SERIALIZATION_API virtual stream_size tell() const override;
+	KM_SERIALIZATION_API virtual stream_size seek(stream_size t_offset, seek_mode t_mode) override;
+	KM_SERIALIZATION_API virtual span<std::byte> map(stream_size t_offset, stream_size t_length) override;
+	KM_SERIALIZATION_API virtual span<std::byte const> map_read_only(stream_size t_offset, stream_size t_length) override;
 	KM_SERIALIZATION_API virtual bool unmap(span<std::byte const> t_buffer) override;
 	KM_SERIALIZATION_API virtual bool flush() override;
 	// ~stream
@@ -90,10 +87,6 @@ public:
 private:
 	file_stream(info t_info);
 
-	//! @brief Open a file.
-	//! @param t_file_path Path to the file to open.
-	//! @param file_stream_mode The file open mode.
-	//! @return An implementation-defined struct containing information about the opened file.
 	static info open(const_string_view t_file_path, file_stream_mode t_mode);
 
 private:

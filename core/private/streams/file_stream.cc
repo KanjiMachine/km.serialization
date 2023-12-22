@@ -106,41 +106,39 @@ private:
 	//! @param t_input_buffer Pointer to the input buffer.
 	//! @param t_amount Length of the input buffer.
 	//! @return The amount of bytes read on success; 0 otherwise (m_has_error must be set).
-	std::size_t do_read(std::byte* t_input_buffer, std::size_t t_amount)
+	stream_size do_read(std::byte* t_input_buffer, stream_size t_amount)
 	{
-		::ssize_t const bytes_read = ::read(m_fd, t_input_buffer, t_amount);
-		if (bytes_read < 0)
+		::ssize_t const bytes_read = ::read(m_fd, t_input_buffer, static_cast<std::size_t>(t_amount));
+		if (bytes_read >= 0)
 		{
-			// ::read() failed.
-			set_error();
-			return 0;
+			return bytes_read;
 		}
-
-		return static_cast<std::size_t>(bytes_read);
+		// ::read() failed.
+		set_error();
+		return 0;
 	}
 
 	//! @brief Write implementation for buffered_file.
 	//! @param t_output_buffer Pointer to the output buffer.
 	//! @param t_amount Length of the output buffer.
 	//! @return The amount of bytes written on success; 0 otherwise (m_has_error must be set).
-	std::size_t do_write(std::byte const* t_output_buffer, std::size_t t_amount)
+	stream_size do_write(std::byte const* t_output_buffer, stream_size t_amount)
 	{
-		::ssize_t const bytes_written = ::write(m_fd, t_output_buffer, t_amount);
-		if (bytes_written < 0)
+		::ssize_t const bytes_written = ::write(m_fd, t_output_buffer, static_cast<std::size_t>(t_amount));
+		if (bytes_written >= 0)
 		{
-			// ::write() failed.
-			set_error();
-			return 0;
+			return bytes_written;
 		}
-
-		return static_cast<std::size_t>(bytes_written);
+		// ::write() failed.
+		set_error();
+		return 0;
 	}
 
 	//! @brief Seek implementation for buffered_file.
 	//! @param t_offset The seek offset.
 	//! @param t_mode The seek mode.
 	//! @return The new offset on success; 0 otherwise (m_has_error must be set).
-	std::size_t do_seek(std::ptrdiff_t t_offset, seek_mode t_mode)
+	stream_size do_seek(stream_size t_offset, seek_mode t_mode)
 	{
 		int whence;
 		switch (t_mode)
@@ -164,14 +162,13 @@ private:
 		}
 
 		::off_t const new_position = ::lseek(m_fd, static_cast<::off_t>(t_offset), whence);
-		if (new_position == static_cast<::off_t>(-1))
+		if (new_position >= 0)
 		{
-			// ::lseek() failed.
-			set_error();
-			return 0;
+			return new_position;
 		}
-
-		return static_cast<std::size_t>(new_position);
+		// ::lseek() failed.
+		set_error();
+		return 0;
 	}
 
 	//! @brief Stream flush implementation for buffered_file.
@@ -186,34 +183,40 @@ private:
 	//! @param t_length The length of the area to map.
 	//! @param t_can_write Whether the mapped region should be writable.
 	//! @return A pointer to the beginning of the memory-mapped region on success; nullptr otherwise.
-	void* do_map(std::size_t t_offset, std::size_t t_length, bool t_can_write)
+	void* do_map(stream_size t_offset, stream_size t_length, bool t_can_write)
 	{
-		void* const mapped_address = ::mmap(nullptr, t_length, PROT_READ | (t_can_write * PROT_WRITE), MAP_SHARED, m_fd, static_cast<::off_t>(t_offset));
-		if (mapped_address == MAP_FAILED)
+		void* const mapped_address = ::mmap(
+			nullptr,
+			static_cast<std::size_t>(t_length),
+			PROT_READ | (t_can_write * PROT_WRITE),
+			MAP_SHARED,
+			m_fd,
+			static_cast<::off_t>(t_offset)
+		);
+		if (mapped_address != MAP_FAILED)
 		{
-			// ::mmap() failed.
-			return nullptr;
+			return mapped_address;
 		}
-
-		return mapped_address;
+		// ::mmap() failed.
+		return nullptr;
 	}
 
 	//! @brief Unmap implementation for buffered_file.
 	//! @param t_address Pointer to the beginning of the range to unmap.
 	//! @param t_length Length of the range to unmap.
 	//! @return true if the range was unmapped successfully, even if the mapping didn't exist; false if an error occurred.
-	bool do_unmap(void* t_address, std::size_t t_length)
+	bool do_unmap(void* t_address, stream_size t_length)
 	{
-		return ::munmap(t_address, t_length) == 0;
+		return ::munmap(t_address, static_cast<std::size_t>(t_length)) == 0;
 	}
 
 	//! @brief Memory-mapped I/O flush implementation for buffered_file.
 	//! @param t_address Pointer to the beginning of the range to flush.
 	//! @param t_length Length of the range to flush.
 	//! @return true if the operation succeeded; false otherwise.
-	bool do_flush_mmio(void* t_address, std::size_t t_length)
+	bool do_flush_mmio(void* t_address, stream_size t_length)
 	{
-		return ::msync(t_address, t_length, MS_SYNC | MS_INVALIDATE) == 0;
+		return ::msync(t_address, static_cast<std::size_t>(t_length), MS_SYNC | MS_INVALIDATE) == 0;
 	}
 
 	//! @brief Get the alignment requirements for offsets of memory-mapped regions.
@@ -263,41 +266,39 @@ private:
 	//! @param t_input_buffer Pointer to the input buffer.
 	//! @param t_amount Length of the input buffer.
 	//! @return The amount of bytes read on success; 0 otherwise (m_has_error must be set).
-	std::size_t do_read(std::byte* t_input_buffer, std::size_t t_amount)
+	stream_size do_read(std::byte* t_input_buffer, stream_size t_amount)
 	{
 		::DWORD bytes_read;
-		if ((::ReadFile(m_handle, t_input_buffer, static_cast<::DWORD>(t_amount), &bytes_read, NULL) == FALSE) && (::GetLastError() != NO_ERROR))
+		if ((::ReadFile(m_handle, t_input_buffer, static_cast<::DWORD>(t_amount), &bytes_read, NULL) != FALSE) || (::GetLastError() == NO_ERROR))
 		{
-			// ::ReadFile() failed.
-			set_error();
-			return 0;
+			return static_cast<stream_size>(bytes_read);
 		}
-
-		return static_cast<std::size_t>(bytes_read);
+		// ::ReadFile() failed.
+		set_error();
+		return 0;
 	}
 
 	//! @brief Write implementation for buffered_file.
 	//! @param t_output_buffer Pointer to the output buffer.
 	//! @param t_amount Length of the output buffer.
 	//! @return The amount of bytes written on success; 0 otherwise (m_has_error must be set).
-	std::size_t do_write(std::byte const* t_output_buffer, std::size_t t_amount)
+	stream_size do_write(std::byte const* t_output_buffer, stream_size t_amount)
 	{
 		::DWORD bytes_written;
-		if ((::WriteFile(m_handle, t_output_buffer, static_cast<::DWORD>(t_amount), &bytes_written, NULL) == FALSE) && (::GetLastError() != NO_ERROR))
+		if ((::WriteFile(m_handle, t_output_buffer, static_cast<::DWORD>(t_amount), &bytes_written, NULL) != FALSE) || (::GetLastError() == NO_ERROR))
 		{
-			// ::WriteFile() failed.
-			set_error();
-			return 0;
+			return static_cast<stream_size>(bytes_written);
 		}
-
-		return static_cast<std::size_t>(bytes_written);
+		// ::WriteFile() failed.
+		set_error();
+		return 0;
 	}
 
 	//! @brief Seek implementation for buffered_file.
 	//! @param t_offset The seek offset.
 	//! @param t_mode The seek mode.
 	//! @return The new offset on success; 0 otherwise (m_has_error must be set).
-	std::size_t do_seek(std::ptrdiff_t t_offset, seek_mode t_mode)
+	stream_size do_seek(stream_size t_offset, seek_mode t_mode)
 	{
 		::DWORD move_method;
 		switch (t_mode)
@@ -320,35 +321,28 @@ private:
 			return 0;
 		}
 
-		if constexpr (sizeof(std::ptrdiff_t) > sizeof(::LONG))
+		if constexpr (sizeof(stream_size) > sizeof(::LONG))
 		{
 			// This is Windows-specific code, so portability is not a concern.
 			::LARGE_INTEGER offset;
-			offset.QuadPart = static_cast<::LONGLONG>(t_offset);
+			offset.QuadPart = t_offset;
 			offset.LowPart = ::SetFilePointer(m_handle, offset.LowPart, &offset.HighPart, move_method);
-			if ((offset.LowPart == INVALID_SET_FILE_POINTER) && (::GetLastError() != NO_ERROR))
+			if ((offset.LowPart != INVALID_SET_FILE_POINTER) || (::GetLastError() == NO_ERROR))
 			{
-				// ::SetFilePointer() failed.
-				set_error();
-				return 0;
+				return offset.QuadPart;
 			}
-
-			return static_cast<std::size_t>(offset.QuadPart);
 		}
 		else
 		{
 			::DWORD const new_offset = ::SetFilePointer(m_handle, static_cast<::LONG>(t_offset), NULL, move_method);
-			if ((new_offset == INVALID_SET_FILE_POINTER) && (::GetLastError() != NO_ERROR))
+			if ((new_offset != INVALID_SET_FILE_POINTER) || (::GetLastError() == NO_ERROR))
 			{
-				// ::SetFilePointer() failed.
-				set_error();
-				return 0;
+				return static_cast<stream_size>(new_offset);
 			}
-
-			return static_cast<std::size_t>(new_offset);
 		}
-
-		auto offset_high = static_cast<::DWORD>(t_offset);
+		// ::SetFilePointer() failed.
+		set_error();
+		return 0;
 	}
 
 	//! @brief Stream flush implementation for buffered_file.
@@ -363,7 +357,7 @@ private:
 	//! @param t_length The length of the area to map.
 	//! @param t_can_write Whether the mapped region should be writable.
 	//! @return A pointer to the beginning of the memory-mapped region on success; nullptr otherwise.
-	void* do_map(std::size_t t_offset, std::size_t t_length, bool t_can_write)
+	void* do_map(stream_size t_offset, stream_size t_length, bool t_can_write)
 	{
 		if (m_file_mapping_handle == INVALID_HANDLE_VALUE)
 		{
@@ -398,7 +392,7 @@ private:
 	//! @param t_address Pointer to the beginning of the range to unmap.
 	//! @param t_length Length of the range to unmap.
 	//! @return true if the range was unmapped successfully, even if the mapping didn't exist; false if an error occurred.
-	bool do_unmap(void* t_address, std::size_t /*t_length*/)
+	bool do_unmap(void* t_address, stream_size /*t_length*/)
 	{
 		return ::UnmapViewOfFile(t_address) != FALSE;
 	}
@@ -407,7 +401,7 @@ private:
 	//! @param t_address Pointer to the beginning of the range to flush.
 	//! @param t_length Length of the range to flush.
 	//! @return true if the operation succeeded; false otherwise.
-	bool do_flush_mmio(void* t_address, std::size_t t_length)
+	bool do_flush_mmio(void* t_address, stream_size t_length)
 	{
 		return ::FlushViewOfFile(t_address, static_cast<::SIZE_T>(t_length)) != FALSE;
 	}
@@ -579,7 +573,7 @@ static bool open(const_string_view t_file_path, file_stream_mode t_mode, void*& 
 #endif
 		);
 		file->set_seekable();
-		file->set_file_size(static_cast<std::size_t>(file_stat.st_size));
+		file->set_file_size(file_stat.st_size);
 	}
 	else if (S_ISBLK(file_stat.st_mode))
 	{
@@ -602,7 +596,7 @@ static bool open(const_string_view t_file_path, file_stream_mode t_mode, void*& 
 	if (int(t_mode & file_stream_mode::unbuffered) == 0)
 	{
 		// Enable buffered I/O.
-		file->setup_io_buffers(static_cast<std::size_t>(file_stat.st_blksize));
+		file->setup_io_buffers(file_stat.st_blksize);
 	}
 
 	t_file = file.release();
@@ -710,7 +704,7 @@ static bool open(const_string_view t_file_path, file_stream_mode t_mode, void*& 
 		if (::GetFileInformationByHandleEx(file_handle, ::FileStandardInfo, &standard_info, sizeof(::FILE_STANDARD_INFO)) != FALSE)
 		{
 			// Regular file.
-			file->set_file_size(static_cast<std::size_t>(standard_info.EndOfFile.QuadPart));
+			file->set_file_size(standard_info.EndOfFile.QuadPart);
 			if (can_map_if_supported)
 			{
 				t_capabilities.add(stream_capability::map);
@@ -740,12 +734,12 @@ static bool open(const_string_view t_file_path, file_stream_mode t_mode, void*& 
 				return false;
 			}
 
-			file->setup_io_buffers(static_cast<std::size_t>(storage_info.PhysicalBytesPerSectorForPerformance));
+			file->setup_io_buffers(static_cast<stream_size>(storage_info.PhysicalBytesPerSectorForPerformance));
 		}
 		else
 		{
 			// Use a fixed buffer size for pipes.
-			file->setup_io_buffers(static_cast<std::size_t>(BUFSIZ));
+			file->setup_io_buffers(BUFSIZ);
 		}
 	}
 
@@ -804,7 +798,7 @@ static bool has_error(void* t_file)
 //! @brief Implementation-dependent file size retrieval.
 //! @param t_file The implementation-dependent file handle.
 //! @return The file's size on success; 0 otherwise.
-static std::optional<std::size_t> get_size(void* t_file)
+static stream_size get_size(void* t_file)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
 
@@ -813,11 +807,11 @@ static std::optional<std::size_t> get_size(void* t_file)
 	if (std::fseek(file, 0, SEEK_END) != 0)
 	{
 		// std::fseek() failed.
-		return std::nullopt;
+		return -1;
 	}
-	std::size_t const file_size = std::ftell(file);
+	stream_size const file_size = std::ftell(file);
 	std::fseek(file, current_offset, SEEK_SET);
-	return std::make_optional(file_size);
+	return file_size;
 
 #elif KM_SERIALIZATION_FILE_STREAM_USE_POSIX_API
 
@@ -836,12 +830,12 @@ static std::optional<std::size_t> get_size(void* t_file)
 //! @param t_file The implementation-dependent file handle.
 //! @param t_buffer The input buffer where to store the data being read.
 //! @return How many bytes have been read on success; 0 otherwise.
-static std::size_t read(void* t_file, span<std::byte> t_buffer)
+static stream_size read(void* t_file, span<std::byte> t_buffer)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
 
 	auto const file = reinterpret_cast<std::FILE*>(t_file);
-	return std::fread(t_buffer.get_data(), 1, t_buffer.get_size(), file);
+	return static_cast<stream_size>(std::fread(t_buffer.get_data(), 1, t_buffer.get_size(), file));
 
 #elif KM_SERIALIZATION_FILE_STREAM_USE_POSIX_API
 
@@ -860,12 +854,12 @@ static std::size_t read(void* t_file, span<std::byte> t_buffer)
 //! @param t_file The implementation-dependent file handle.
 //! @param t_buffer The output buffer that contains the data to write.
 //! @return How many bytes have been written on success; 0 otherwise.
-static std::size_t write(void* t_file, span<std::byte const> t_buffer)
+static stream_size write(void* t_file, span<std::byte const> t_buffer)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
 
 	auto const file = reinterpret_cast<std::FILE*>(t_file);
-	return std::fwrite(t_buffer.get_data(), 1, t_buffer.get_size(), file);
+	return static_cast<stream_size>(std::fwrite(t_buffer.get_data(), 1, t_buffer.get_size(), file));
 
 #elif KM_SERIALIZATION_FILE_STREAM_USE_POSIX_API
 
@@ -883,12 +877,12 @@ static std::size_t write(void* t_file, span<std::byte const> t_buffer)
 //! @brief Implementation-dependent file cursor position retrieval.
 //! @param t_file The implementation-dependent file handle.
 //! @return The cursor's current position on success; 0 otherwise.
-static std::size_t tell(void* t_file)
+static stream_size tell(void* t_file)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
 
 	auto const file = reinterpret_cast<std::FILE*>(t_file);
-	return static_cast<std::size_t>(std::ftell(file));
+	return std::ftell(file);
 
 #elif KM_SERIALIZATION_FILE_STREAM_USE_POSIX_API
 
@@ -908,7 +902,7 @@ static std::size_t tell(void* t_file)
 //! @param t_offset The offset to apply after the cursor's position has been manipulated according to the seek mode.
 //! @param t_mode How to manipulate the cursor's position before applying the offset.
 //! @return The new cursor's position on success; 0 otherwise.
-static std::size_t seek(void* t_file, std::ptrdiff_t t_offset, seek_mode t_mode)
+static stream_size seek(void* t_file, stream_size t_offset, seek_mode t_mode)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
 
@@ -939,7 +933,7 @@ static std::size_t seek(void* t_file, std::ptrdiff_t t_offset, seek_mode t_mode)
 		return 0;
 	}
 
-	return static_cast<std::size_t>(std::ftell(file));
+	return std::ftell(file);
 
 #elif KM_SERIALIZATION_FILE_STREAM_USE_POSIX_API
 
@@ -964,7 +958,7 @@ static std::size_t seek(void* t_file, std::ptrdiff_t t_offset, seek_mode t_mode)
 #endif
 }
 
-static span<std::byte> map(void* t_file, std::size_t t_offset, std::size_t t_length)
+static span<std::byte> map(void* t_file, stream_size t_offset, stream_size t_length)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
 
@@ -984,7 +978,7 @@ static span<std::byte> map(void* t_file, std::size_t t_offset, std::size_t t_len
 #endif
 }
 
-static span<std::byte const> map_read_only(void* t_file, std::size_t t_offset, std::size_t t_length)
+static span<std::byte const> map_read_only(void* t_file, stream_size t_offset, stream_size t_length)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
 
@@ -1089,17 +1083,16 @@ bool file_stream::has_error() const
 	return true;
 }
 
-std::optional<std::size_t> file_stream::get_size() const
+stream_size file_stream::get_size() const
 {
 	if (m_file)
 	{
 		return detail_file_stream::get_size(m_file);
 	}
-
-	return std::nullopt;
+	return -1;
 }
 
-std::size_t file_stream::read(span<std::byte> t_buffer)
+stream_size file_stream::read(span<std::byte> t_buffer)
 {
 	if (m_file && is_input())
 	{
@@ -1109,7 +1102,7 @@ std::size_t file_stream::read(span<std::byte> t_buffer)
 	return stream::read(t_buffer);
 }
 
-std::size_t file_stream::write(span<std::byte const> t_buffer)
+stream_size file_stream::write(span<std::byte const> t_buffer)
 {
 	if (m_file && is_output())
 	{
@@ -1119,7 +1112,7 @@ std::size_t file_stream::write(span<std::byte const> t_buffer)
 	return stream::write(t_buffer);
 }
 
-std::size_t file_stream::tell() const
+stream_size file_stream::tell() const
 {
 	if (m_file && is_seekable())
 	{
@@ -1129,7 +1122,7 @@ std::size_t file_stream::tell() const
 	return stream::tell();
 }
 
-std::size_t file_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
+stream_size file_stream::seek(stream_size t_offset, seek_mode t_mode)
 {
 	if (m_file && is_seekable())
 	{
@@ -1139,7 +1132,7 @@ std::size_t file_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
 	return stream::seek(t_offset, t_mode);
 }
 
-span<std::byte> file_stream::map(std::size_t t_offset, std::size_t t_length)
+span<std::byte> file_stream::map(stream_size t_offset, stream_size t_length)
 {
 	if (m_file && is_mappable() && is_output())
 	{
@@ -1149,7 +1142,7 @@ span<std::byte> file_stream::map(std::size_t t_offset, std::size_t t_length)
 	return stream::map(t_offset, t_length);
 }
 
-span<std::byte const> file_stream::map_read_only(std::size_t t_offset, std::size_t t_length)
+span<std::byte const> file_stream::map_read_only(stream_size t_offset, stream_size t_length)
 {
 	if (m_file && is_mappable())
 	{
@@ -1179,6 +1172,10 @@ bool file_stream::flush()
 	return false;
 }
 
+//! @brief Open a file.
+//! @param t_file_path Path to the file to open.
+//! @param file_stream_mode The file open mode.
+//! @return An implementation-defined struct containing information about the opened file.
 file_stream::info file_stream::open(const_string_view t_file_path, file_stream_mode t_mode)
 {
 	info stream_info;

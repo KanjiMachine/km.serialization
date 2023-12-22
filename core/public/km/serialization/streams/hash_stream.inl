@@ -29,10 +29,10 @@ typename hash_stream<Hash>::digest_type hash_stream<Hash>::finalize() noexcept
 }
 
 template<typename Hash>
-std::size_t hash_stream<Hash>::write(span<std::byte const> t_buffer) noexcept
+stream_size hash_stream<Hash>::write(span<std::byte const> t_buffer) noexcept
 {
 	hashing::process(m_hash, t_buffer);
-	return t_buffer.get_size();
+	return static_cast<stream_size>(t_buffer.get_size());
 }
 
 template<typename Hash>

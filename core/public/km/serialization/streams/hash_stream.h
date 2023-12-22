@@ -41,7 +41,7 @@ public:
 	digest_type finalize() noexcept;
 
 	// stream
-	virtual std::size_t write(span<std::byte const> t_buffer) noexcept override;
+	virtual stream_size write(span<std::byte const> t_buffer) noexcept override;
 	virtual bool flush() noexcept override;
 	// ~stream
 

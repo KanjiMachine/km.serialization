@@ -12,14 +12,12 @@
 #include <km/span.h>
 #include <km/span_utils.h>
 
-#include "streams/common.h"
-
 namespace km::serialization
 {
 
-buffer_stream::buffer_stream(std::size_t t_initial_size) :
+buffer_stream::buffer_stream(stream_size t_initial_size) :
 	stream{ stream_capability::input | stream_capability::output | stream_capability::seek | stream_capability::map },
-	m_buffer{ t_initial_size },
+	m_buffer{ static_cast<std::size_t>(t_initial_size) },
 	m_cursor{}
 {
 }
@@ -38,10 +36,10 @@ span<std::byte const> buffer_stream::get_buffer() const noexcept
 	return to_span(m_buffer);
 }
 
-void buffer_stream::resize_buffer(std::size_t t_size)
+void buffer_stream::resize_buffer(stream_size t_size)
 {
-	m_buffer.resize(t_size);
-	m_cursor = std::min(m_cursor, m_buffer.size());
+	m_buffer.resize(static_cast<std::size_t>(t_size));
+	m_cursor = std::min(m_cursor, t_size);
 }
 
 void buffer_stream::clear_buffer() noexcept
@@ -53,7 +51,6 @@ void buffer_stream::clear_buffer() noexcept
 std::vector<std::byte> buffer_stream::take_buffer() noexcept
 {
 	std::vector<std::byte> buffer = std::move(m_buffer);
-	// Restore a valid internal state.
 	clear_buffer();
 	return buffer;
 }
@@ -61,91 +58,86 @@ std::vector<std::byte> buffer_stream::take_buffer() noexcept
 void buffer_stream::use_buffer(std::vector<std::byte>&& t_buffer) noexcept
 {
 	m_buffer = std::move(t_buffer);
-	m_cursor = std::min(m_cursor, m_buffer.size());
+	m_cursor = std::min(m_cursor, static_cast<stream_size>(m_buffer.size()));
 }
 
-std::size_t buffer_stream::read(span<std::byte> t_buffer) noexcept
+stream_size buffer_stream::read(span<std::byte> t_buffer) noexcept
 {
-	// Don't read more than what's available in the buffer; read operations don't resize the buffer.
-	std::size_t const data_read = std::min(m_buffer.size() - m_cursor, t_buffer.get_size());
-	if (data_read == 0)
+	auto const available_buffer_size = static_cast<stream_size>(m_buffer.size() - m_cursor);
+	auto const read_buffer_size = static_cast<stream_size>(t_buffer.size());
+	stream_size const data_read = std::min(available_buffer_size, read_buffer_size);
+	if (data_read > 0)
 	{
-		return 0;
+		std::memcpy(t_buffer.get_data(), m_buffer.data() + m_cursor, static_cast<std::size_t>(data_read));
+		m_cursor += data_read;
 	}
-
-	std::memcpy(t_buffer.get_data(), m_buffer.data() + m_cursor, data_read);
-	// There's no risk of overflow here.
-	m_cursor += data_read;
 	return data_read;
 }
 
-std::size_t buffer_stream::write(span<std::byte const> t_buffer)
+stream_size buffer_stream::write(span<std::byte const> t_buffer)
 {
-	std::size_t const new_cursor = sum_no_overflow(m_cursor, t_buffer.get_size());
-	std::size_t const data_written = new_cursor - m_cursor;
-	if (data_written == 0)
+	auto const write_buffer_size = static_cast<stream_size>(t_buffer.size());
+	stream_size const new_cursor = sum_no_overflow(m_cursor, write_buffer_size);
+	stream_size const data_written = new_cursor - m_cursor;
+	if (data_written > 0)
 	{
-		return 0;
+		if (m_buffer.size() < static_cast<std::size_t>(new_cursor))
+		{
+			m_buffer.resize(static_cast<std::size_t>(new_cursor));
+		}
+		std::memcpy(m_buffer.data() + m_cursor, t_buffer.get_data(), static_cast<std::size_t>(data_written));
+		m_cursor += data_written;
 	}
-
-	// Extend the buffer if necessary.
-	if (m_buffer.size() < new_cursor)
-	{
-		// No need to zero the new memory, as we're overwriting it immediately after.
-		m_buffer.resize(new_cursor);
-	}
-
-	std::memcpy(m_buffer.data() + m_cursor, t_buffer.get_data(), data_written);
-	m_cursor += data_written;
 	return data_written;
 }
 
-std::size_t buffer_stream::tell() const noexcept
+stream_size buffer_stream::tell() const noexcept
 {
 	return m_cursor;
 }
 
-std::size_t buffer_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
+stream_size buffer_stream::seek(stream_size t_offset, seek_mode t_mode)
 {
 	switch (t_mode)
 	{
 	case seek_mode::offset:
-		m_cursor = streams_utils::sum(m_cursor, t_offset);
+		m_cursor = sum_no_overflow(m_cursor, t_offset);
 		break;
-
 	case seek_mode::begin:
-		m_cursor = streams_utils::sum(0, t_offset);
+		m_cursor = t_offset;
 		break;
-
 	case seek_mode::end:
-		m_cursor = streams_utils::sum(m_buffer.size(), t_offset);
+		m_cursor = sum_no_overflow(static_cast<stream_size>(m_buffer.size()), t_offset);
 		break;
-
 	default:
-		// Ignore the request.
-		return m_cursor;
+		break;
 	}
-
-	if (m_buffer.size() < m_cursor)
+	if (m_cursor < 0)
 	{
-		// Zero the new memory.
-		m_buffer.resize(m_cursor, std::byte{});
+		m_cursor = 0;
 	}
-
+	else if (m_buffer.size() < static_cast<std::size_t>(m_cursor))
+	{
+		m_buffer.resize(static_cast<std::size_t>(m_cursor), std::byte{});
+	}
 	return m_cursor;
 }
 
-span<std::byte> buffer_stream::map(std::size_t t_offset, std::size_t t_length)
+span<std::byte> buffer_stream::map(stream_size t_offset, stream_size t_length)
 {
-	if ((t_length > 0) && (t_offset < m_buffer.size()))
+	if ((t_offset >= 0) && (t_offset < static_cast<stream_size>(m_buffer.size())))
 	{
-		std::size_t const mapped_length = std::min(m_buffer.size() - t_offset, t_length);
-		return { m_buffer.data() + t_offset, mapped_length };
+		stream_size mapped_length = static_cast<stream_size>(m_buffer.size()) - t_offset;
+		if (t_length >= 0)
+		{
+			mapped_length = std::min(mapped_length, t_length);
+		}
+		return { m_buffer.data() + t_offset, static_cast<std::size_t>(mapped_length) };
 	}
 	return {};
 }
 
-span<std::byte const> buffer_stream::map_read_only(std::size_t t_offset, std::size_t t_length) noexcept
+span<std::byte const> buffer_stream::map_read_only(stream_size t_offset, stream_size t_length) noexcept
 {
 	return map(t_offset, t_length);
 }

@@ -49,10 +49,10 @@ public:
 	tee_stream(tee_stream&&) noexcept = delete;
 
 	// stream
-	KM_SERIALIZATION_API virtual std::size_t read(span<std::byte> t_buffer) override;
-	KM_SERIALIZATION_API virtual std::size_t write(span<std::byte const> t_buffer) override;
-	KM_SERIALIZATION_API virtual std::size_t tell() const override;
-	KM_SERIALIZATION_API virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) override;
+	KM_SERIALIZATION_API virtual stream_size read(span<std::byte> t_buffer) override;
+	KM_SERIALIZATION_API virtual stream_size write(span<std::byte const> t_buffer) override;
+	KM_SERIALIZATION_API virtual stream_size tell() const override;
+	KM_SERIALIZATION_API virtual stream_size seek(stream_size t_offset, seek_mode t_mode) override;
 	KM_SERIALIZATION_API virtual bool flush() override;
 	// ~stream
 

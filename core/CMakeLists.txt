@@ -213,8 +213,6 @@ set(
 	"streams/buffer_view_stream.cc"
 	"streams/buffered_file.h"
 	"streams/buffered_file.inl"
-	"streams/common.h"
-	"streams/common.inl"
 	"streams/file_stream.cc"
 	"streams/multiplex_stream.cc"
 	"streams/range_stream.cc"

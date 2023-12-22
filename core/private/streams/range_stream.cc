@@ -41,16 +41,16 @@ static stream_capabilities validate_source_stream(stream const& t_stream, stream
 
 }
 
-range_stream::range_stream(stream& t_source_stream, std::size_t t_window_size) noexcept :
+range_stream::range_stream(stream& t_source_stream, stream_size t_window_size) noexcept :
 	range_stream{ t_source_stream, stream_capability::input | stream_capability::output | stream_capability::seek | stream_capability::map, t_window_size }
 {
 }
 
-range_stream::range_stream(stream& t_source_stream, stream_capabilities t_allowed_capabilities, std::size_t t_window_size) noexcept :
+range_stream::range_stream(stream& t_source_stream, stream_capabilities t_allowed_capabilities, stream_size t_window_size) noexcept :
 	stream{ detail_range_stream::validate_source_stream(t_source_stream, t_allowed_capabilities) },
 	m_source_stream{ t_source_stream },
-	m_window_size{ t_window_size },
-	m_current_window_size{ t_window_size },
+	m_window_size{ std::max(t_window_size, stream_size{ 0 }) },
+	m_current_window_size{ m_window_size },
 	m_window_begin_offset{}
 {
 	if (is_seekable())
@@ -61,22 +61,22 @@ range_stream::range_stream(stream& t_source_stream, stream_capabilities t_allowe
 
 range_stream::~range_stream() = default;
 
-std::size_t range_stream::get_window_size() const
+stream_size range_stream::get_window_size() const
 {
 	return m_window_size;
 }
 
-std::size_t range_stream::get_window_begin_offset() const
+stream_size range_stream::get_window_begin_offset() const
 {
 	return m_window_begin_offset;
 }
 
-std::size_t range_stream::read(span<std::byte> t_buffer)
+stream_size range_stream::read(span<std::byte> t_buffer)
 {
 	if (is_input())
 	{
-		std::size_t const buffer_size = std::min(t_buffer.size(), m_current_window_size);
-		std::size_t const data_read = m_source_stream.read({ t_buffer.get_data(), buffer_size });
+		std::size_t const buffer_size = std::min(t_buffer.get_size(), static_cast<std::size_t>(m_current_window_size));
+		stream_size const data_read = m_source_stream.read({ t_buffer.get_data(), buffer_size });
 		m_current_window_size = diff_no_overflow(m_current_window_size, data_read);
 		return data_read;
 	}
@@ -84,12 +84,12 @@ std::size_t range_stream::read(span<std::byte> t_buffer)
 	return stream::read(t_buffer);
 }
 
-std::size_t range_stream::write(span<std::byte const> t_buffer)
+stream_size range_stream::write(span<std::byte const> t_buffer)
 {
 	if (is_output())
 	{
-		std::size_t const buffer_size = std::min(t_buffer.size(), m_current_window_size);
-		std::size_t const data_written = m_source_stream.write({ t_buffer.get_data(), buffer_size });
+		std::size_t const buffer_size = std::min(t_buffer.size(), static_cast<std::size_t>(m_current_window_size));
+		stream_size const data_written = m_source_stream.write({ t_buffer.get_data(), buffer_size });
 		m_current_window_size = diff_no_overflow(m_current_window_size, data_written);
 		return data_written;
 	}
@@ -97,7 +97,7 @@ std::size_t range_stream::write(span<std::byte const> t_buffer)
 	return stream::write(t_buffer);
 }
 
-std::size_t range_stream::tell() const
+stream_size range_stream::tell() const
 {
 	if (is_seekable())
 	{
@@ -107,62 +107,74 @@ std::size_t range_stream::tell() const
 	return stream::tell();
 }
 
-std::size_t range_stream::seek(std::ptrdiff_t t_offset, seek_mode t_mode)
+stream_size range_stream::seek(stream_size t_offset, seek_mode t_mode)
 {
 	if (is_seekable())
 	{
-		// Adjust the offset to make sure we don't go outside the window.
+		// Convert all the seek operations into a seek from beginning.
+		stream_size absolute_offset_base{};
 		switch (t_mode)
 		{
 		case seek_mode::offset:
-		{
-			std::size_t const current_offset = m_window_begin_offset + _tell();
-			std::size_t const expected_offset = clamp_in_window(static_cast<std::size_t>(current_offset + t_offset));
-			t_offset = static_cast<std::ptrdiff_t>(expected_offset - current_offset);
+			absolute_offset_base = m_window_begin_offset + _tell();
 			break;
-		}
 
 		case seek_mode::begin:
-			t_offset = static_cast<std::ptrdiff_t>(clamp_in_window(static_cast<std::size_t>(m_window_begin_offset + t_offset)));
+			absolute_offset_base = m_window_begin_offset;
 			break;
 
 		case seek_mode::end:
-			// Convert a seek from end to a seek from begin.
-			t_mode = seek_mode::begin;
-			t_offset = static_cast<std::ptrdiff_t>(clamp_in_window(static_cast<std::size_t>(m_window_begin_offset + m_window_size + t_offset)));
+			absolute_offset_base = m_window_begin_offset + m_window_size;
 			break;
 
 		default:
-			break;
+			// Invalid seek mode.
+			return stream::seek(t_offset, t_mode);
 		}
-
-		std::size_t const new_offset = m_source_stream.seek(t_offset, t_mode);
-		m_current_window_size = diff_no_overflow(m_window_begin_offset + m_window_size, new_offset);
+		stream_size absolute_offset = _clamp_in_window(sum_no_overflow(absolute_offset_base, t_offset));
+		absolute_offset = m_source_stream.seek(absolute_offset, seek_mode::begin);
+		m_current_window_size = diff_no_overflow(m_window_begin_offset + m_window_size, absolute_offset);
 		return _tell();
 	}
 
 	return stream::seek(t_offset, t_mode);
 }
 
-span<std::byte> range_stream::map(std::size_t t_offset, std::size_t t_length)
+span<std::byte> range_stream::map(stream_size t_offset, stream_size t_length)
 {
 	if (is_mappable())
 	{
-		std::size_t const source_start_offset = clamp_in_window(sum_no_overflow(m_window_begin_offset, t_offset));
-		std::size_t const source_end_offset = clamp_in_window(sum_no_overflow(source_start_offset, t_length));
-		return m_source_stream.map(source_start_offset, source_end_offset - source_start_offset);
+		if ((t_offset >= 0) && (t_offset <= m_window_size))
+		{
+			stream_size const absolute_offset = m_window_begin_offset + t_offset;
+			stream_size absolute_length = m_window_size - t_offset;
+			if (t_length >= 0)
+			{
+				absolute_length = std::min(absolute_length, t_length);
+			}
+			return m_source_stream.map(absolute_offset, absolute_length);
+		}
+		return {};
 	}
 
 	return stream::map(t_offset, t_length);
 }
 
-span<std::byte const> range_stream::map_read_only(std::size_t t_offset, std::size_t t_length)
+span<std::byte const> range_stream::map_read_only(stream_size t_offset, stream_size t_length)
 {
 	if (is_mappable())
 	{
-		std::size_t const source_start_offset = clamp_in_window(sum_no_overflow(m_window_begin_offset, t_offset));
-		std::size_t const source_end_offset = clamp_in_window(sum_no_overflow(source_start_offset, t_length));
-		return m_source_stream.map_read_only(source_start_offset, source_end_offset - source_start_offset);
+		if ((t_offset >= 0) && (t_offset <= m_window_size))
+		{
+			stream_size const absolute_offset = m_window_begin_offset + t_offset;
+			stream_size absolute_length = m_window_size - t_offset;
+			if (t_length >= 0)
+			{
+				absolute_length = std::min(absolute_length, t_length);
+			}
+			return m_source_stream.map_read_only(absolute_offset, absolute_length);
+		}
+		return {};
 	}
 
 	return stream::map_read_only(t_offset, t_length);
@@ -183,12 +195,17 @@ bool range_stream::flush()
 	return m_source_stream.flush();
 }
 
-std::size_t range_stream::_tell() const noexcept
+//! @brief Get the offset inside the data window.
+//! @return The current offset.
+stream_size range_stream::_tell() const noexcept
 {
 	return m_window_size - m_current_window_size;
 }
 
-std::size_t range_stream::clamp_in_window(std::size_t t_offset) const noexcept
+//! @brief Clamp an absolute offset into the data window.
+//! @param t_offset The offset to clamp.
+//! @return The clamped offset value.
+stream_size range_stream::_clamp_in_window(stream_size t_offset) const noexcept
 {
 	return std::clamp(t_offset, m_window_begin_offset, m_window_begin_offset + m_window_size);
 }

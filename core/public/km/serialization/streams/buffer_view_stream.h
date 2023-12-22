@@ -35,19 +35,19 @@ public:
 	KM_SERIALIZATION_API void set_buffer(span<std::byte> t_buffer) noexcept;
 
 	// stream
-	KM_SERIALIZATION_API virtual std::size_t read(span<std::byte> t_buffer) noexcept override;
-	KM_SERIALIZATION_API virtual std::size_t write(span<std::byte const> t_buffer) noexcept override;
-	KM_SERIALIZATION_API virtual std::size_t tell() const noexcept override;
-	KM_SERIALIZATION_API virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) noexcept override;
-	KM_SERIALIZATION_API virtual span<std::byte> map(std::size_t t_offset, std::size_t t_length) noexcept override;
-	KM_SERIALIZATION_API virtual span<std::byte const> map_read_only(std::size_t t_offset, std::size_t t_length) noexcept override;
+	KM_SERIALIZATION_API virtual stream_size read(span<std::byte> t_buffer) noexcept override;
+	KM_SERIALIZATION_API virtual stream_size write(span<std::byte const> t_buffer) noexcept override;
+	KM_SERIALIZATION_API virtual stream_size tell() const noexcept override;
+	KM_SERIALIZATION_API virtual stream_size seek(std::ptrdiff_t t_offset, seek_mode t_mode) noexcept override;
+	KM_SERIALIZATION_API virtual span<std::byte> map(stream_size t_offset, stream_size t_length) noexcept override;
+	KM_SERIALIZATION_API virtual span<std::byte const> map_read_only(stream_size t_offset, stream_size t_length) noexcept override;
 	KM_SERIALIZATION_API virtual bool unmap(span<std::byte const> t_buffer) noexcept override;
 	KM_SERIALIZATION_API virtual bool flush() noexcept override;
 	// ~stream
 
 private:
 	span<std::byte> m_buffer;
-	std::size_t m_cursor;
+	stream_size m_cursor;
 };
 
 //! @brief Serialization stream using an external non-resizable read-only buffer as backing storage.
@@ -68,17 +68,17 @@ public:
 	KM_SERIALIZATION_API void set_buffer(span<std::byte const> t_buffer) noexcept;
 
 	// stream
-	KM_SERIALIZATION_API virtual std::size_t read(span<std::byte> t_buffer) noexcept override;
-	KM_SERIALIZATION_API virtual std::size_t tell() const noexcept override;
-	KM_SERIALIZATION_API virtual std::size_t seek(std::ptrdiff_t t_offset, seek_mode t_mode) noexcept override;
-	KM_SERIALIZATION_API virtual span<std::byte const> map_read_only(std::size_t t_offset, std::size_t t_length) noexcept override;
+	KM_SERIALIZATION_API virtual stream_size read(span<std::byte> t_buffer) noexcept override;
+	KM_SERIALIZATION_API virtual stream_size tell() const noexcept override;
+	KM_SERIALIZATION_API virtual stream_size seek(std::ptrdiff_t t_offset, seek_mode t_mode) noexcept override;
+	KM_SERIALIZATION_API virtual span<std::byte const> map_read_only(stream_size t_offset, stream_size t_length) noexcept override;
 	KM_SERIALIZATION_API virtual bool unmap(span<std::byte const> t_buffer) noexcept override;
 	KM_SERIALIZATION_API virtual bool flush() noexcept override;
 	// ~stream
 
 private:
 	span<std::byte const> m_buffer;
-	std::size_t m_cursor;
+	stream_size m_cursor;
 };
 
 }
