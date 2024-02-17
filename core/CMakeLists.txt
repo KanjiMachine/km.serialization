@@ -300,6 +300,7 @@ if(BUILD_TESTING)
 		PRIVATE_SOURCES
 		"streams/buffer_stream.cc"
 		"streams/buffer_view_stream.cc"
+		"streams/file_stream.cc"
 		"types/km_uuid.cc"
 		# Utilities.
 		"utils/common.cc"

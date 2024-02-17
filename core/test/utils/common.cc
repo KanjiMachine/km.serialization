@@ -8,6 +8,7 @@
 
 // C++
 #include <cstring>
+#include <fstream>
 
 // km.common
 #include <km/math_utils.h>
@@ -36,6 +37,32 @@ span<std::byte const> string_to_buffer_view(const_string_view t_string) noexcept
 		reinterpret_cast<std::byte const*>(t_string.get_data()),
 		t_string.get_size()
 	};
+}
+
+bool touch_file(std::string const& t_file_path)
+{
+	std::fstream const stream{ t_file_path, std::ios::out };
+	return stream.good();
+}
+
+std::vector<std::byte> read_file(std::string const& t_file_path)
+{
+	std::ifstream file{ t_file_path, std::ios::binary };
+	file.seekg(0, std::ios::end);
+	std::size_t const file_size = file.tellg();
+	file.seekg(0, std::ios::beg);
+	std::vector<std::byte> buffer;
+	buffer.resize(file_size);
+	file.read(reinterpret_cast<char*>(buffer.data()), file_size);
+	return buffer;
+}
+
+bool write_file(std::string const& t_file_path, std::vector<std::byte> const& t_data)
+{
+	std::ofstream file{ t_file_path, std::ios::binary | std::ios::trunc };
+	file.write(reinterpret_cast<char const*>(t_data.data()), t_data.size());
+	file.flush();
+	return file.good();
 }
 
 random_byte_generator::random_byte_generator() :

@@ -39,6 +39,8 @@ enum class file_stream_mode
 constexpr file_stream_mode operator|(file_stream_mode t_left, file_stream_mode t_right) noexcept;
 constexpr file_stream_mode operator&(file_stream_mode t_left, file_stream_mode t_right) noexcept;
 constexpr file_stream_mode operator~(file_stream_mode t_value) noexcept;
+constexpr file_stream_mode& operator|=(file_stream_mode& t_left, file_stream_mode t_right) noexcept;
+constexpr file_stream_mode& operator&=(file_stream_mode& t_left, file_stream_mode t_right) noexcept;
 
 //! @brief Serialization stream using a file system file as backing storage.
 //! Whether the file stream is seekable or mappable depends on the file type and whether the implementation supports those operations;

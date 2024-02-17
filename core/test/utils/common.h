@@ -8,6 +8,8 @@
 
 // C++
 #include <random>
+#include <string>
+#include <vector>
 
 // km.common
 #include <km/span.h>
@@ -31,6 +33,23 @@ const_string_view buffer_to_string_view(span<std::byte const> t_buffer) noexcept
 //! @param t_string The string view.
 //! @return A byte buffer view over the string.
 span<std::byte const> string_to_buffer_view(const_string_view t_string) noexcept;
+
+//! @brief 'Touch' a file (like the UNIX 'touch' command).
+//! @param t_file_path Path to the file to touch.
+//! @return true if the file was touched successfully; false otherwise.
+bool touch_file(std::string const& t_file_path);
+
+//! @brief Read the content of a file.
+//! @param t_file_path Path to the file to read.
+//! @return The file's content.
+std::vector<std::byte> read_file(std::string const& t_file_path);
+
+//! @brief Write data to a file.
+//! The file's content will be overwritten.
+//! @param t_file_path Path to the file to write.
+//! @param t_data Data to write into the file.
+//! @return true on success; false otherwise.
+bool write_file(std::string const& t_file_path, std::vector<std::byte> const& t_data);
 
 //! @brief Byte literal.
 //! @param t_value The byte's value.
