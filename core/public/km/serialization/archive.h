@@ -67,8 +67,6 @@ class archive
 	friend class section;
 	friend class stack_frame;
 
-	class active_scope;
-
 public:
 	virtual ~archive() noexcept(false);
 
