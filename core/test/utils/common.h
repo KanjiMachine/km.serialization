@@ -153,7 +153,36 @@ struct print_byte_buffer
 };
 std::ostream& operator<<(std::ostream& t_stream, print_byte_buffer const& t_object);
 
+//! \brief Helper that prints a std::vector into a narrow char output stream (std::ostream).
+template<typename T, typename Allocator>
+struct print_vector
+{
+	std::vector<T, Allocator> const& value;
+	std::size_t limit;
+
+	explicit print_vector(std::vector<T, Allocator> const& t_value, std::size_t t_limit) :
+		value{ t_value },
+		limit{ t_limit }
+	{}
+};
+template<typename T, typename Allocator>
+std::ostream& operator<<(std::ostream& t_stream, print_vector<T, Allocator> const& t_object);
+
+//! \brief Trait that determines whether a type is an instance of the std::vector class template or not.
+//! \tparam T The type to check.
+template<typename T>
+struct is_std_vector : std::false_type {};
+
+template<typename T, typename Allocator>
+struct is_std_vector<std::vector<T, Allocator>> : std::true_type {};
+
+//! \brief Compile-time constant equal to true iff the type is an instance of the std::vector class template.
+//! \tparam T The type to check.
+template<typename T>
+static constexpr bool is_std_vector_v = is_std_vector<T>::value;
+
 constexpr std::size_t pretty_print_byte_span_limit = 256;
+constexpr std::size_t pretty_print_vector_limit = 32;
 
 //! @brief Get a wrapper that "pretty prints" an object into a narrow char stream (std::ostream).
 //! @param t_object The object to "pretty print".
@@ -191,10 +220,47 @@ auto pretty_print_wrapper(T const& t_object)
 	{
 		return print_byte_buffer{ to_span(t_object), pretty_print_byte_span_limit };
 	}
+	else if constexpr (is_std_vector_v<T>)
+	{
+		return print_vector{ t_object, pretty_print_vector_limit };
+	}
 	else
 	{
 		return static_cast<T const&>(t_object);
 	}
+}
+
+template<typename T, typename Allocator>
+std::ostream& operator<<(std::ostream& t_stream, print_vector<T, Allocator> const& t_object)
+{
+	std::size_t const size = t_object.value.size();
+	t_stream << "[" << size << "]{";
+	if (size > 0)
+	{
+		if ((t_object.limit == 0) || (size <= t_object.limit))
+		{
+			t_stream << " ";
+			bool print_separator = false;
+			for (T const& element : t_object.value)
+			{
+				if (print_separator)
+				{
+					t_stream << ", ";
+				}
+				else
+				{
+					print_separator = true;
+				}
+				t_stream << pretty_print_wrapper(element);
+			}
+			t_stream << " ";
+		}
+		else // Buffer too big.
+		{
+			t_stream << " ... ";
+		}
+	}
+	return t_stream << "}";
 }
 
 }

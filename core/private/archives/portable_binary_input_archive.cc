@@ -13,6 +13,7 @@
 #include <km/format_string.h>
 #include <km/math_utils.h>
 #include <km/number_utils.h>
+#include <km/platform.h>
 #include <km/traits.h>
 
 #include "error.h"
@@ -55,47 +56,63 @@ portable_binary_input_archive::~portable_binary_input_archive()
 
 bool portable_binary_input_archive::process(void* t_object, type_id t_type_id)
 {
-	if (t_type_id == type_id::of<signed int>())
+#if KM_HAS_INT8
+	if (t_type_id == type_id::of<std::int8_t>())
 	{
-		return read_number(*static_cast<signed int*>(t_object));
+		return read_number(*static_cast<std::int8_t*>(t_object));
 	}
-	else if (t_type_id == type_id::of<signed char>())
+	else
+#endif
+#if KM_HAS_INT16
+	if (t_type_id == type_id::of<std::int16_t>())
 	{
-		return read_number(*static_cast<signed char*>(t_object));
+		return read_number(*static_cast<std::int16_t*>(t_object));
 	}
-	else if (t_type_id == type_id::of<signed short int>())
+	else
+#endif
+#if KM_HAS_INT32
+	if (t_type_id == type_id::of<std::int32_t>())
 	{
-		return read_number(*static_cast<signed short int*>(t_object));
+		return read_number(*static_cast<std::int32_t*>(t_object));
 	}
-	else if (t_type_id == type_id::of<signed long int>())
+	else
+#endif
+#if KM_HAS_INT64
+	if (t_type_id == type_id::of<std::int64_t>())
 	{
-		return read_number(*static_cast<signed long int*>(t_object));
+		return read_number(*static_cast<std::int64_t*>(t_object));
 	}
-	else if (t_type_id == type_id::of<signed long long int>())
+	else
+#endif
+#if KM_HAS_UINT8
+	if (t_type_id == type_id::of<std::uint8_t>())
 	{
-		return read_number(*static_cast<signed long long int*>(t_object));
+		return read_number(*static_cast<std::uint8_t*>(t_object));
 	}
-	else if (t_type_id == type_id::of<unsigned int>())
+	else
+#endif
+#if KM_HAS_UINT16
+	if (t_type_id == type_id::of<std::uint16_t>())
 	{
-		return read_number(*static_cast<unsigned int*>(t_object));
+		return read_number(*static_cast<std::uint16_t*>(t_object));
 	}
-	else if (t_type_id == type_id::of<unsigned char>())
+	else
+#endif
+#if KM_HAS_UINT32
+	if (t_type_id == type_id::of<std::uint32_t>())
 	{
-		return read_number(*static_cast<unsigned char*>(t_object));
+		return read_number(*static_cast<std::uint32_t*>(t_object));
 	}
-	else if (t_type_id == type_id::of<unsigned short int>())
+	else
+#endif
+#if KM_HAS_UINT64
+	if (t_type_id == type_id::of<std::uint64_t>())
 	{
-		return read_number(*static_cast<unsigned short int*>(t_object));
+		return read_number(*static_cast<std::uint64_t*>(t_object));
 	}
-	else if (t_type_id == type_id::of<unsigned long int>())
-	{
-		return read_number(*static_cast<unsigned long int*>(t_object));
-	}
-	else if (t_type_id == type_id::of<unsigned long long int>())
-	{
-		return read_number(*static_cast<unsigned long long int*>(t_object));
-	}
-	else if (t_type_id == type_id::of<float>())
+	else
+#endif
+	if (t_type_id == type_id::of<float>())
 	{
 		return read_number(*static_cast<float*>(t_object));
 	}

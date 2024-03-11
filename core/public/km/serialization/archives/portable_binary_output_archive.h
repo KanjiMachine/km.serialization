@@ -27,24 +27,29 @@ class stream;
 namespace km::serialization
 {
 
-//! @brief Flat output serialization archive that serializes data in a compact binary format.
-//! The resulting binary data satisfies the following properties:
-//! - Bytes are 8-bit; multi-byte values are serialized as little-endian.
-//! - Signed integral types are serialized using 2's complement, without padding bits.
-//! - Floating point types are serialized using IEEE 754 binary floating point formats (binary32 for 'float', binary64 for 'double' and binary128 for 'long double'), without padding bits.
+//! \brief Flat output serialization archive that serializes data in a compact platform-independent binary format.
+//! \details Support for primitive serializable types is restricted to the following:
+//! - Fixed-size signed integer types: std::int8_t, std::int16_t, std::int32_t, std::int64_t.
+//! - Fixed-size unsigned integer types: std::uint8_t, std::uint16_t, std::uint32_t, std::uint64_t.
+//! - Floating point types: float (only if IEEE 754 binary32), double (only if IEEE 754 binary64), long double (only if IEEE 754 binary128).
+//! - bool.
+//! - Char types: char, char8_t (since C++20), char16_t, char32_t.
+//! - std::byte.
+//! Support for fixed-size integer types is conditional to their availability in the current platform.
+//! Support for floating point types is conditional, and it has nothing to do with their availability in the current platform; fixed-size floating point types introduced in C++23 are not (yet) supported.
+//! The output binary data has the following properties:
+//! - 8-bit bytes; multi-byte values are serialized little-endian.
+//! - Signed integral types are serialized using 2's complement notation, without padding bits.
+//! - Unsigned integral types are serialized as unsigned binary numbers, without padding bits.
+//! - Floating point types are serialized as IEEE 754 binary floating point numbers, without padding bits.
 //! - bool is serialized as a single byte with the LSB (least significant bit) set to 0 (false) or 1 (true), and 7 padding bits.
-//! - Bytes (as std::byte) are serialized as-is.
-//! Although the data format itself is portable, it's not enough to achieve true portability; all the involved serialization functions must meet the following requirements when dealing with raw archives:
-//! - Serialize only fixed-size integer types (e.g. std::uint32_t).
-//! - Floating point types can be serialized; however, their support is conditional; C++23 fixed-size floating point types are not yet supported.
-//! - bool can be serialized.
-//! - char can be serialized; however, the serialization function must deal with the encoding.
-//! - Don't serialize wchar_t.
-//! - UTF char types (char8_t since C++20, char16_t, char32_t) can be serialized.
-//! - std::byte can be serialized.
-//! - Non-primitive-serializable types can be serialized as long as their serialization functions meet these requirements.
-//! Some primitive serializable types might not be supported at all (like wchar_t), and some types might be conditionally supported (usually depending on the platform).
-//! @see portable_binary_input_archive.
+//! - char is serialized as a 8-bit unsigned binary number, regardless of whether the implementation is signed or not; no encoding conversion is performed.
+//! - Unicode char types are serialized in the same way as their corresponding fixed-size unsigned integer counterpart (even if the fixed-size integer is not supported); no encoding conversion is performed.
+//! - std::byte is serialized as a single byte, as-is.
+//! - Containers, strings and blobs are serialized by emitting their size first (as 32-bit unsigned binary number), then their elements in order.
+//! - Bitsets are serialized by emitting their size first (like containers), then their bits in a packed format: little-endian at the bit level, 8 bits per byte, with padding bits as needed in order to fill the MSB (most significant byte).
+//! \note Remember that fixed-size integer types are typedefs for standard non-fixed-integer types, so these are implicitly supported as well; however, serializing those types without using the fixed-size typedef is highly discouraged due to their serialization behavior being implementation-dependent.
+//! \sa portable_binary_input_archive
 class portable_binary_output_archive final : public archive
 {
 public:

@@ -299,6 +299,7 @@ if(BUILD_TESTING)
 	set(
 		PRIVATE_SOURCES
 		"archives/binary_archive.cc"
+		"archives/portable_binary_archive.cc"
 		"streams/buffer_stream.cc"
 		"streams/buffer_view_stream.cc"
 		"streams/file_stream.cc"

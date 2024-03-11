@@ -27,11 +27,10 @@ class stream;
 namespace km::serialization
 {
 
-//! @brief Flat input serialization archive that deserializes data encoded in a compact binary format.
-//! This class can deserialize data produced by portable_binary_output_archive.
-//! The same requirements and guidelines specified for portable_binary_output_archive apply to this archive as well.
-//! Like with portable_binary_output_archive, some primitive serializable types might not be supported at all (like wchar_t), and some types might be conditionally supported (usually depending on the platform).
-//! @see portable_binary_output_archive.
+//! \brief Flat input serialization archive that deserializes data encoded in a compact platform-independent binary format.
+//! \details This class can deserialize data produced by portable_binary_output_archive.
+//! See portable_binary_output_archive for a detailed description of the binary data format and which primitive serializable types are supported.
+//! \sa portable_binary_output_archive
 class portable_binary_input_archive final : public archive
 {
 	using read_function = void(portable_binary_input_archive::*)(span<std::byte>);
