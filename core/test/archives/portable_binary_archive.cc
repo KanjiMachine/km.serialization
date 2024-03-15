@@ -85,7 +85,7 @@ static void portable_binary_input_archive_test(span<std::byte const> t_input_byt
 			"Value mismatch.\n"
 			"Input buffer: " << pretty_print_wrapper(t_input_bytes) << "\n"
 			"Output value: " << pretty_print_wrapper(output_value) << ".\n"
-			"Expected:" << pretty_print_wrapper(t_expected_value) << ".";
+			"Expected: " << pretty_print_wrapper(t_expected_value) << ".";
 		KM_TEST_FAILED;
 	}
 }
@@ -601,16 +601,16 @@ KM_TEST("km/serialization/archives/portable_binary/output/blob")
 // Test serialization of interface 'km::serialization::blob' with 'km::serialization::portable_binary_input_archive'.
 KM_TEST("km/serialization/archives/portable_binary/input/blob")
 {
-	std::vector<std::byte> const value{ 0xF0_b, 0xE1_b, 0xD2_b, 0xC3_b, 0xB4_b, 0xA5_b, 0x96_b, 0x87_b, 0x78_b, 0x69_b, 0x5A_b, 0x4B_b, 0x3C_b, 0x2D_b, 0x1F_b };
+	std::vector<std::byte> const value{ 0xF0_b, 0xE1_b, 0xD2_b, 0xC3_b, 0xB4_b, 0xA5_b, 0x96_b, 0x87_b, 0x78_b, 0x69_b, 0x5A_b, 0x4B_b, 0x3C_b, 0x2D_b, 0x1E_b, 0x0F_b };
 	std::vector<std::byte> const bytes{
-		0x0F_b, 0x00_b, 0x00_b, 0x00_b, // size = 15
-		0xF0_b, 0xE1_b, 0xD2_b, 0xC3_b, 0xB4_b, 0xA5_b, 0x96_b, 0x87_b, 0x78_b, 0x69_b, 0x5A_b, 0x4B_b, 0x3C_b, 0x2D_b, 0x1F_b
+		0x10_b, 0x00_b, 0x00_b, 0x00_b, // size = 16
+		0xF0_b, 0xE1_b, 0xD2_b, 0xC3_b, 0xB4_b, 0xA5_b, 0x96_b, 0x87_b, 0x78_b, 0x69_b, 0x5A_b, 0x4B_b, 0x3C_b, 0x2D_b, 0x1E_b, 0x0F_b
 	};
 	portable_binary_input_archive_test(to_span(bytes), value);
 }
 
-// Test serialization of interface 'km::serialization::bitset' with 'km::serialization::portable_binary_output_archive'.
-KM_TEST("km/serialization/archives/portable_binary/output/bitset")
+// Test serialization of interface 'km::serialization::bit_set' with 'km::serialization::portable_binary_output_archive'.
+KM_TEST("km/serialization/archives/portable_binary/output/bit_set")
 {
 	std::vector<bool> const value{ true, false, false, true, true, false, false, true, false, true, true, true, false };
 	std::vector<std::byte> const bytes{
@@ -620,8 +620,8 @@ KM_TEST("km/serialization/archives/portable_binary/output/bitset")
 	portable_binary_output_archive_test(value, to_span(bytes));
 }
 
-// Test serialization of interface 'km::serialization::bitset' with 'km::serialization::portable_binary_input_archive'.
-KM_TEST("km/serialization/archives/portable_binary/input/bitset")
+// Test serialization of interface 'km::serialization::bit_set' with 'km::serialization::portable_binary_input_archive'.
+KM_TEST("km/serialization/archives/portable_binary/input/bit_set")
 {
 	std::vector<bool> const value{ true, true, false, true, true, true, false, false, true, false };
 	std::vector<std::byte> const bytes{

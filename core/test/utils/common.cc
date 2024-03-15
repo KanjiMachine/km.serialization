@@ -247,4 +247,23 @@ std::ostream& operator<<(std::ostream& t_stream, print_byte_buffer const& t_obje
 	return t_stream << "}";
 }
 
+std::ostream& operator<<(std::ostream& t_stream, print_text_archive_encoding const& t_object)
+{
+	switch (t_object.value)
+	{
+	case text_archive_encoding::utf8:
+		return t_stream << "UTF-8";
+	case text_archive_encoding::utf16le:
+		return t_stream << "UTF-16LE";
+	case text_archive_encoding::utf16be:
+		return t_stream << "UTF-16BE";
+	case text_archive_encoding::utf32le:
+		return t_stream << "UTF-32LE";
+	case text_archive_encoding::utf32be:
+		return t_stream << "UTF-32BE";
+	default:
+		return t_stream << "<UNKNOWN>";
+	}
+}
+
 }

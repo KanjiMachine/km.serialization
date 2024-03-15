@@ -100,7 +100,7 @@ static void binary_input_archive_test(span<std::byte const> t_input_bytes, T con
 			"Value mismatch.\n"
 			"Input buffer: " << pretty_print_wrapper(t_input_bytes) << "\n"
 			"Output value: " << pretty_print_wrapper(output_value) << ".\n"
-			"Expected:" << pretty_print_wrapper(t_expected_value) << ".";
+			"Expected: " << pretty_print_wrapper(t_expected_value) << ".";
 		KM_TEST_FAILED;
 	}
 }
@@ -493,8 +493,8 @@ KM_TEST("km/serialization/archives/binary/output/blob")
 // Test serialization of interface 'km::serialization::blob' with 'km::serialization::binary_input_archive'.
 KM_TEST("km/serialization/archives/binary/input/blob")
 {
-	std::vector<std::byte> const value{ 0xF0_b, 0xE1_b, 0xD2_b, 0xC3_b, 0xB4_b, 0xA5_b, 0x96_b, 0x87_b, 0x78_b, 0x69_b, 0x5A_b, 0x4B_b, 0x3C_b, 0x2D_b, 0x1F_b };
-	binary_input_archive_test(to_span(to_native_bytes(std::size_t{ 15 }, 0xF0_b, 0xE1_b, 0xD2_b, 0xC3_b, 0xB4_b, 0xA5_b, 0x96_b, 0x87_b, 0x78_b, 0x69_b, 0x5A_b, 0x4B_b, 0x3C_b, 0x2D_b, 0x1F_b)), value);
+	std::vector<std::byte> const value{ 0xF0_b, 0xE1_b, 0xD2_b, 0xC3_b, 0xB4_b, 0xA5_b, 0x96_b, 0x87_b, 0x78_b, 0x69_b, 0x5A_b, 0x4B_b, 0x3C_b, 0x2D_b, 0x1E_b, 0x0F_b };
+	binary_input_archive_test(to_span(to_native_bytes(std::size_t{ 16 }, 0xF0_b, 0xE1_b, 0xD2_b, 0xC3_b, 0xB4_b, 0xA5_b, 0x96_b, 0x87_b, 0x78_b, 0x69_b, 0x5A_b, 0x4B_b, 0x3C_b, 0x2D_b, 0x1E_b, 0x0F_b)), value);
 }
 
 // Test serialization of objects that create sections with 'km::serialization::binary_output_archive'.

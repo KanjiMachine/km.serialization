@@ -667,18 +667,18 @@ std::size_t text_input_archive::_read_field(span<std::byte> t_output, _encoding_
 	return static_cast<std::size_t>(output_current - t_output.get_data());
 }
 
-//! @brief Compute the length of the next field as if it's parsed as string.
-//! @tparam OutputEncoding The output encoding used by the string.
-//! @return The length of the string in bytes.
+//! \brief Compute the length of the next field as if it's parsed as string.
+//! \tparam OutputEncoding The output encoding used by the string.
+//! \return The length of the string in code units.
 template<unicode::encoding OutputEncoding>
 std::size_t text_input_archive::_compute_next_string_length()
 {
-	return _compute_next_string_length(&detail_text_archives::count_bytes<OutputEncoding>);
+	return _compute_next_string_length(&detail_text_archives::count_code_units<OutputEncoding>);
 }
 
-//! @brief Compute the length of the next field as if it's parsed as string.
-//! @tparam t_output_encoding_size Encoding size function for determining the size of an encoded code point in bytes.
-//! @return The length of the string in bytes.
+//! \brief Compute the length of the next field as if it's parsed as string.
+//! \param t_output_encoding_size Encoding size function for determining the size of an encoded code point in bytes.
+//! \return The length of the string in bytes.
 std::size_t text_input_archive::_compute_next_string_length(_encoding_size_function t_output_encoding_size)
 {
 	std::size_t count = 0;

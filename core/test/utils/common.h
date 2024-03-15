@@ -18,6 +18,9 @@
 #include <km/span_utils.h>
 #include <km/string_view.h>
 
+// km.serialization
+#include <km/serialization/archives/text_archive_encoding.h>
+
 namespace km::serialization
 {
 class archive;
@@ -181,6 +184,13 @@ struct is_std_vector<std::vector<T, Allocator>> : std::true_type {};
 template<typename T>
 static constexpr bool is_std_vector_v = is_std_vector<T>::value;
 
+//! \brief Helper that prints a km::serialization::print_text_archive_encoding into a narrow char output stream (std::ostream).
+struct print_text_archive_encoding
+{
+	text_archive_encoding value;
+};
+std::ostream& operator<<(std::ostream& t_stream, print_text_archive_encoding const& t_object);
+
 constexpr std::size_t pretty_print_byte_span_limit = 256;
 constexpr std::size_t pretty_print_vector_limit = 32;
 
@@ -223,6 +233,10 @@ auto pretty_print_wrapper(T const& t_object)
 	else if constexpr (is_std_vector_v<T>)
 	{
 		return print_vector{ t_object, pretty_print_vector_limit };
+	}
+	else if constexpr (std::is_same_v<T, text_archive_encoding>)
+	{
+		return print_text_archive_encoding{ t_object };
 	}
 	else
 	{
