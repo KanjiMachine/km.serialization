@@ -7,9 +7,7 @@
 #include "archives/json_output_archive.h"
 
 // C++
-#include <codecvt>
 #include <functional>
-#include <locale>
 #include <vector>
 
 // RapidJSON
@@ -189,9 +187,9 @@ struct json_output_archive::state
 		value.SetInt64(t_value);
 	}
 
-	//! @brief Set the current scope's value to be a Number.
-	//! This function makes the writer output the value as an unsigned integer.
-	//! @param t_value The value to set.
+	//! \brief Set the current scope's value to be a Number.
+	//! \details This function makes the writer output the value as an unsigned integer.
+	//! \param t_value The value to set.
 	void set_unsigned_integer_number(std::uint64_t t_value)
 	{
 		check_null_scope();
@@ -199,10 +197,10 @@ struct json_output_archive::state
 		value.SetUint64(t_value);
 	}
 
-	//! @brief Set the current scope's value to be a Number.
-	//! This function keeps the output as an integer.
+	//! \brief Set the current scope's value to be a Number.
+	//! \details This function keeps the output as an integer.
 	//! This function makes the writer output the value as a floating-point number.
-	//! @param t_value The value to set.
+	//! \param t_value The value to set.
 	void set_floating_point_number(double t_value)
 	{
 		check_null_scope();
@@ -210,9 +208,9 @@ struct json_output_archive::state
 		value.SetDouble(t_value);
 	}
 
-	//! @brief Set the current scope's value to be a Boolean.
-	//! A Boolean can hold the value true or false.
-	//! @param t_value The value to set.
+	//! \brief Set the current scope's value to be a Boolean.
+	//! \details A Boolean can hold the value true or false.
+	//! \param t_value The value to set.
 	void set_boolean(bool t_value)
 	{
 		check_null_scope();
@@ -220,45 +218,47 @@ struct json_output_archive::state
 		value.SetBool(t_value);
 	}
 
-	//! @brief Set the current scope's value to be a String.
-	//! @tparam T The value's char type; conversion will be attempted if appropriate.
-	//! @param t_value The value to set.
+	//! \brief Set the current scope's value to be a String.
+	//! \tparam T The value's char type; conversion will be attempted if appropriate.
+	//! \param t_value The value to set.
 	template<typename T>
-	void set_string(km::basic_string_view<T const> t_value)
+	void set_string(basic_string_view<T const> t_value)
 	{
 		check_null_scope();
 		detail_json_archives::rapidjson_value& value = stack.back();
-		if constexpr (std::is_same_v<char, T>)
+		static unicode::encoding constexpr char_encoding = detail_json_archives::char_type_to_encoding_v<char>;
+		static unicode::encoding constexpr encoding = detail_json_archives::char_type_to_encoding_v<T>;
+		if constexpr (char_encoding == encoding)
 		{
-			// No conversion required.
-			// Value::SetString() requires a non-null string as parameter, but string_view::get_data() returns nullptr if it's empty.
-			if (t_value.is_empty())
+			if (!t_value.is_empty())
 			{
-				value.SetString("", 0, document.GetAllocator());
+				value.SetString(reinterpret_cast<char const*>(t_value.get_data()), t_value.get_size(), document.GetAllocator());
 			}
 			else
 			{
-				value.SetString(t_value.get_data(), t_value.get_size(), document.GetAllocator());
+				value.SetString("", 0, document.GetAllocator());
 			}
 		}
 		else
 		{
-			// Convert to UTF-8.
-			std::string result;
-			try
+			std::byte const* begin = reinterpret_cast<std::byte const*>(t_value.get_data());
+			std::byte const* const end = reinterpret_cast<std::byte const*>(t_value.get_data() + t_value.get_size());
+			std::size_t const length = unicode::count_code_units<encoding, char_encoding>(begin, end);
+			std::string encoded_string(length, '\0');
+			std::byte* encoded_begin = reinterpret_cast<std::byte*>(encoded_string.data());
+			std::byte* const encoded_end = reinterpret_cast<std::byte*>(encoded_string.data() + length);
+			if (unicode::convert<encoding, char_encoding>(begin, end, encoded_begin, encoded_end))
 			{
-				std::wstring_convert<std::codecvt_utf8<T>, T> converter;
-				result = converter.to_bytes(t_value.get_data(), t_value.get_data() + t_value.get_size());
+				value.SetString(encoded_string.data(), encoded_string.size(), document.GetAllocator());
 			}
-			catch (std::range_error const&)
+			else
 			{
 				throw runtime_error{ owner, "km::serialization::json_output_archive failed conversion of string to UTF-8." };
 			}
-			value.SetString(result.c_str(), result.size(), document.GetAllocator());
 		}
 	}
 
-	//! @brief Set the current scope's value to be an Object.
+	//! \brief Set the current scope's value to be an Object.
 	void set_object()
 	{
 		check_null_scope();

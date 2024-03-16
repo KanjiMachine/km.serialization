@@ -7,9 +7,7 @@
 #include "archives/json_input_archive.h"
 
 // C++
-#include <codecvt>
 #include <functional>
-#include <locale>
 #include <vector>
 
 // RapidJSON
@@ -218,6 +216,38 @@ struct _stack_entry
 	}
 };
 
+//! \brief Convert a string to an UTF-8 encoded character string (char).
+//! \param t_string The string to convert.
+//! \param t_owner The JSON output archive instance.
+//! \return An std::string if CharType != char; t_string otherwise;
+template<typename CharType>
+std::basic_string<CharType> from_utf8_string(const_string_view t_string, json_input_archive& t_owner)
+{
+	static unicode::encoding constexpr char_encoding = detail_json_archives::char_type_to_encoding_v<char>;
+	static unicode::encoding constexpr encoding = detail_json_archives::char_type_to_encoding_v<CharType>;
+
+	if constexpr (char_encoding == encoding)
+	{
+		return { reinterpret_cast<CharType const*>(t_string.get_data()), t_string.get_size() };
+	}
+	else
+	{
+		std::byte const* begin = reinterpret_cast<std::byte const*>(t_string.get_data());
+		std::byte const* const end = reinterpret_cast<std::byte const*>(t_string.get_data() + t_string.get_size());
+
+		std::size_t const length = unicode::count_code_units<encoding, char_encoding>(begin, end);
+		std::string encoded_string(length, '\0');
+		std::byte* encoded_begin = reinterpret_cast<std::byte*>(encoded_string.data());
+		std::byte* const encoded_end = reinterpret_cast<std::byte*>(encoded_string.data() + length);
+		if (unicode::convert<encoding, char_encoding>(begin, end, encoded_begin, encoded_end))
+		{
+			return encoded_string;
+		}
+
+		throw runtime_error{ t_owner, "km::serialization::json_input_archive failed conversion of string from UTF-8." };
+	}
+}
+
 }
 
 struct json_input_archive::state
@@ -249,7 +279,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsInt64())
 		{
-			throw runtime_error{ owner, "km::serialization::json_input_archive expected a Number, but it found something else." };
+			throw runtime_error{ owner, "km::serialization::json_input_archive expected a signed integer Number, but it found something else." };
 		}
 
 		return scope.value.GetInt64();
@@ -262,7 +292,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsUint64())
 		{
-			throw runtime_error{ owner, "km::serialization::json_input_archive expected a Number, but it found something else." };
+			throw runtime_error{ owner, "km::serialization::json_input_archive expected an unsigned integer Number, but it found something else." };
 		}
 
 		return scope.value.GetUint64();
@@ -275,7 +305,7 @@ struct json_input_archive::state
 		detail_json_input_archive::_stack_entry& scope = stack.back();
 		if (!scope.value.IsDouble())
 		{
-			throw runtime_error{ owner, "km::serialization::json_input_archive expected a Number, but it found something else." };
+			throw runtime_error{ owner, "km::serialization::json_input_archive expected a floating-point Number, but it found something else." };
 		}
 
 		return scope.value.GetDouble();
@@ -294,36 +324,38 @@ struct json_input_archive::state
 		return scope.value.GetBool();
 	}
 
-	//! @brief Parse the current value as UTF-8 string.
-	//! @tparam T The destination char type.
-	//! @return The parsed value, as string converted to the destination char type.
+	//! \brief Parse the current value as UTF-8 string.
+	//! \tparam T The destination char type.
+	//! \return The parsed value, as string converted to the destination char type.
 	template<typename T>
 	std::basic_string<T> parse_string()
 	{
 		detail_json_input_archive::_stack_entry& scope = stack.back();
-		if (!scope.value.IsString())
+		if (scope.value.IsString())
 		{
-			throw runtime_error{ owner, "km::serialization::json_input_archive expected a String, but it found something else." };
-		}
-
-		if constexpr (std::is_same_v<T, char>)
-		{
-			// No conversion required.
-			return { scope.value.GetString(), scope.value.GetString() + scope.value.GetStringLength() };
-		}
-		else
-		{
-			// Convert from UTF-8.
-			try
+			static unicode::encoding constexpr char_encoding = detail_json_archives::char_type_to_encoding_v<char>;
+			static unicode::encoding constexpr encoding = detail_json_archives::char_type_to_encoding_v<T>;
+			if constexpr (char_encoding == encoding)
 			{
-				std::wstring_convert<std::codecvt_utf8<T>, T> converter;
-				return converter.from_bytes(scope.value.GetString(), scope.value.GetString() + scope.value.GetStringLength());
+				return { reinterpret_cast<T const*>(scope.value.GetString()), scope.value.GetStringLength() };
 			}
-			catch (std::range_error const&)
+			else
 			{
+				std::byte const* begin = reinterpret_cast<std::byte const*>(scope.value.GetString());
+				std::byte const* const end = reinterpret_cast<std::byte const*>(scope.value.GetString() + scope.value.GetStringLength());
+				std::size_t const length = unicode::count_code_units<char_encoding, encoding>(begin, end);
+				std::basic_string<T> encoded_string(length, T{});
+				std::byte* encoded_begin = reinterpret_cast<std::byte*>(encoded_string.data());
+				std::byte* const encoded_end = reinterpret_cast<std::byte*>(encoded_string.data() + length);
+				if (unicode::convert<char_encoding, encoding>(begin, end, encoded_begin, encoded_end))
+				{
+					return encoded_string;
+				}
 				throw runtime_error{ owner, "km::serialization::json_input_archive failed conversion of string from UTF-8." };
 			}
 		}
+
+		throw runtime_error{ owner, "km::serialization::json_input_archive expected a String, but it found something else." };
 	}
 
 	//! @brief Parse the current value as an Array, and return its size.
@@ -559,7 +591,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			string_object.resize(string_size);
 		}
-		std::memcpy(string_object.get_data(), string_value.data(), std::min(string_object.get_size(), string_size));
+		std::memcpy(string_object.get_data(), string_value.data(), sizeof(string::char_type) * std::min(string_object.get_size(), string_size));
 	}
 	else if (t_type_id == type_id::of<wstring>())
 	{
@@ -570,7 +602,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			string_object.resize(string_size);
 		}
-		std::memcpy(string_object.get_data(), string_value.data(), std::min(string_object.get_size(), string_size));
+		std::memcpy(string_object.get_data(), string_value.data(), sizeof(wstring::char_type) * std::min(string_object.get_size(), string_size));
 	}
 #if KM_HAS_CHAR8
 	else if (t_type_id == type_id::of<u8string>())
@@ -582,7 +614,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			string_object.resize(string_size);
 		}
-		std::memcpy(string_object.get_data(), string_value.data(), std::min(string_object.get_size(), string_size));
+		std::memcpy(string_object.get_data(), string_value.data(), sizeof(u8string::char_type) * std::min(string_object.get_size(), string_size));
 	}
 #endif
 	else if (t_type_id == type_id::of<u16string>())
@@ -594,7 +626,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			string_object.resize(string_size);
 		}
-		std::memcpy(string_object.get_data(), string_value.data(), std::min(string_object.get_size(), string_size));
+		std::memcpy(string_object.get_data(), string_value.data(), sizeof(u16string::char_type) * std::min(string_object.get_size(), string_size));
 	}
 	else if (t_type_id == type_id::of<u32string>())
 	{
@@ -605,7 +637,7 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 		{
 			string_object.resize(string_size);
 		}
-		std::memcpy(string_object.get_data(), string_value.data(), std::min(string_object.get_size(), string_size));
+		std::memcpy(string_object.get_data(), string_value.data(), sizeof(u32string::char_type) * std::min(string_object.get_size(), string_size));
 	}
 	else if (t_type_id == type_id::of<container>())
 	{

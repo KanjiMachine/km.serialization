@@ -62,11 +62,6 @@ std::vector<std::byte> read_file(std::string const& t_file_path);
 //! @return true on success; false otherwise.
 bool write_file(std::string const& t_file_path, std::vector<std::byte> const& t_data);
 
-//! @brief Byte literal.
-//! @param t_value The byte's value.
-//! @return The value as 'std::byte'.
-constexpr std::byte operator""_b(unsigned long long t_value) noexcept { return static_cast<std::byte>(t_value); }
-
 //! @brief Random byte generator.
 class random_byte_generator
 {

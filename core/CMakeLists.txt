@@ -281,11 +281,11 @@ if(BUILD_TESTING)
 	)
 
 	# Make project headers accessible by specifying their path from the source directory.
-	set(PRIVATE_PREFIX "test")
+	set(TEST_PREFIX "test")
 	target_include_directories(
 		km_serialization_unit_tests
 		PRIVATE
-			"${PRIVATE_PREFIX}"
+			"${TEST_PREFIX}"
 	)
 
 	target_link_libraries(
@@ -297,7 +297,7 @@ if(BUILD_TESTING)
 
 	# Private sources.
 	set(
-		PRIVATE_SOURCES
+		TEST_SOURCES
 		"archives/binary_archive.cc"
 		"archives/portable_binary_archive.cc"
 		"archives/text_archive.cc"
@@ -309,19 +309,19 @@ if(BUILD_TESTING)
 		"utils/common.cc"
 		"utils/common.h"
 	)
-	list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
+	list(TRANSFORM TEST_SOURCES PREPEND "${TEST_PREFIX}/")
 
 	target_sources(
 		km_serialization_unit_tests
 		PRIVATE
-			${PRIVATE_SOURCES}
+			${TEST_SOURCES}
 	)
 
 	# Create IDE filters for source files, based on their path.
 	source_group(
-		TREE "${CMAKE_CURRENT_SOURCE_DIR}/${PRIVATE_PREFIX}"
+		TREE "${CMAKE_CURRENT_SOURCE_DIR}/${TEST_PREFIX}"
 		PREFIX "Unit tests sources"
-		FILES ${PRIVATE_SOURCES}
+		FILES ${TEST_SOURCES}
 	)
 
 	if(TARGET km::tools::test_console_runner)

@@ -12,9 +12,34 @@
 
 // km.common
 #include <km/string_view.h>
+#include <km/traits.h>
+#include <km/unicode.h>
 
 namespace km::serialization::detail_json_archives
 {
+
+template<typename CharType>
+struct char_type_to_encoding {};
+
+template<>
+struct char_type_to_encoding<char> : std::integral_constant<unicode::encoding, unicode::encoding::utf8> {};
+
+template<>
+struct char_type_to_encoding<wchar_t> : std::integral_constant<unicode::encoding, (sizeof(wchar_t) == 2) ? unicode::encoding::ucs2 : unicode::encoding::ucs4> {};
+
+#if KM_HAS_CHAR8
+template<>
+struct char_type_to_encoding<char8_t> : std::integral_constant<unicode::encoding, unicode::encoding::utf8> {};
+#endif
+
+template<>
+struct char_type_to_encoding<char16_t> : std::integral_constant<unicode::encoding, unicode::encoding::utf16> {};
+
+template<>
+struct char_type_to_encoding<char32_t> : std::integral_constant<unicode::encoding, unicode::encoding::utf32> {};
+
+template<typename CharType>
+static constexpr unicode::encoding char_type_to_encoding_v = char_type_to_encoding<CharType>::value;
 
 //! @brief Custom stack frame for container elements.
 class container_element_frame : public stack_frame

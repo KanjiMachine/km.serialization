@@ -90,3 +90,69 @@ km_install_target(
 	EXPORT_NAME km::serialization::json
 	COMPONENT json
 )
+
+if(BUILD_TESTING)
+
+	find_package(
+		km.test REQUIRED
+		OPTIONAL_COMPONENTS console_runner
+	)
+	get_target_property(_DEFAULT_UNIT_TESTS_DIRECTORY_NAME km::test KM_TEST_DEFAULT_UNIT_TESTS_DIRECTORY_NAME)
+
+	add_library(km_serialization_json_unit_tests MODULE)
+
+	set_target_properties(
+		km_serialization_json_unit_tests PROPERTIES
+		PROJECT_LABEL "km.serialization.json unit tests"
+		FOLDER "km/unit tests"
+		OUTPUT_NAME "km.serialization.json.unit_tests"
+		LIBRARY_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/${_DEFAULT_UNIT_TESTS_DIRECTORY_NAME}"
+		PDB_OUTPUT_DIRECTORY "${CMAKE_PDB_OUTPUT_DIRECTORY}/${_DEFAULT_UNIT_TESTS_DIRECTORY_NAME}"
+		# Build this module as part of the default build process.
+		EXCLUDE_FROM_ALL FALSE
+	)
+
+	# Make project headers accessible by specifying their path from the source directory.
+	set(TEST_PREFIX "test")
+	target_include_directories(
+		km_serialization_json_unit_tests
+		PRIVATE
+			"${TEST_PREFIX}"
+	)
+
+	target_link_libraries(
+		km_serialization_json_unit_tests
+		PRIVATE
+			km::serialization::json
+			km::serialization::core
+			km::test
+	)
+
+	# Private sources.
+	set(
+		TEST_SOURCES
+		"archives/json_archive.cc"
+		# Utilities.
+		"utils/common.cc"
+		"utils/common.h"
+	)
+	list(TRANSFORM TEST_SOURCES PREPEND "${TEST_PREFIX}/")
+
+	target_sources(
+		km_serialization_json_unit_tests
+		PRIVATE
+			${TEST_SOURCES}
+	)
+
+	# Create IDE filters for source files, based on their path.
+	source_group(
+		TREE "${CMAKE_CURRENT_SOURCE_DIR}/${TEST_PREFIX}"
+		PREFIX "Unit tests sources"
+		FILES ${TEST_SOURCES}
+	)
+
+	if(TARGET km::tools::test_console_runner)
+		km_add_console_runner_test("km.serialization.json.unit_tests" km_serialization_json_unit_tests)
+	endif()
+
+endif()
