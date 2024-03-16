@@ -324,12 +324,12 @@ KM_TEST("km/serialization/archives/portable_binary/output/long_double")
 	if constexpr (traits::is_number_type_convertible_to_bytes_v<long double>)
 	{
 		long double constexpr value{ -2.l };
-		std::vector<std::byte> const bytes{ 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0xC0_b };
+		std::vector<std::byte> const bytes{ 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x80_b, 0x00_b, 0xC0_b };
 		portable_binary_output_archive_test(value, to_span(bytes));
 	}
 	else
 	{
-		test::log() << "Type 'long double' is not represented as IEEE 754 binary128, so it's not supported.";
+		test::log() << "Type 'long double' is not a IEEE 754 double extended precision type, so it's not supported.";
 	}
 }
 
@@ -339,12 +339,12 @@ KM_TEST("km/serialization/archives/portable_binary/input/long_double")
 	if constexpr (traits::is_number_type_convertible_to_bytes_v<long double>)
 	{
 		long double constexpr value{ 1.l };
-		std::vector<std::byte> const bytes{ 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0xFF_b, 0x3F_b };
+		std::vector<std::byte> const bytes{ 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x80_b, 0xFF_b, 0x3F_b };
 		portable_binary_input_archive_test(to_span(bytes), value);
 	}
 	else
 	{
-		test::log() << "Type 'long double' is not represented as IEEE 754 binary128, so it's not supported.";
+		test::log() << "Type 'long double' is not a IEEE 754 double extended precision type, so it's not supported.";
 	}
 }
 

@@ -224,7 +224,7 @@ bool portable_binary_output_archive::write_number(T const& t_number)
 {
 	if constexpr (traits::is_number_type_convertible_to_bytes_v<T>)
 	{
-		std::byte buffer[sizeof(T)];
+		std::byte buffer[get_number_bytes_length<T>()];
 		std::byte* const end = number_to_bytes<detail_portable_binary_archives::multibyte_endian>(t_number, buffer, buffer + sizeof(buffer));
 		if (end == nullptr)
 		{

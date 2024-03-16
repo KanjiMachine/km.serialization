@@ -210,7 +210,7 @@ bool portable_binary_input_archive::read_number(T& t_number)
 {
 	if constexpr (traits::is_number_type_convertible_to_bytes_v<T>)
 	{
-		std::byte buffer[sizeof(T)];
+		std::byte buffer[get_number_bytes_length<T>()];
 		read({ buffer, sizeof(buffer) });
 
 		if (bytes_to_number<detail_portable_binary_archives::multibyte_endian>(t_number, buffer, buffer + sizeof(buffer)) == nullptr)
