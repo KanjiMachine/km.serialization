@@ -1,5 +1,5 @@
 ﻿//!
-//! \file   archives/json_archive.cc
+//! \file   archives/json_archives.cc
 //! \author KanjiMachine
 //! \brief  Unit tests for 'km::serialization::json_input_archive' and 'km::serialization::json_output_archive'.
 //!

@@ -1,5 +1,5 @@
 ﻿//!
-//! \file   archives/portable_binary_archive.cc
+//! \file   archives/portable_binary_archives.cc
 //! \author KanjiMachine
 //! \brief  Unit tests for 'km::serialization::portable_binary_input_archive' and 'km::serialization::portable_binary_output_archive'.
 //!

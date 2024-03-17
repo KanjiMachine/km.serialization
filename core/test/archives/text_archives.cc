@@ -1,5 +1,5 @@
 ﻿//!
-//! \file   archives/text_archive.cc
+//! \file   archives/text_archives.cc
 //! \author KanjiMachine
 //! \brief  Unit tests for 'km::serialization::text_input_archive' and 'km::serialization::text_output_archive'.
 //!

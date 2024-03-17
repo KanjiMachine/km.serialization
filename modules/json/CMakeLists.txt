@@ -131,7 +131,7 @@ if(BUILD_TESTING)
 	# Private sources.
 	set(
 		TEST_SOURCES
-		"archives/json_archive.cc"
+		"archives/json_archives.cc"
 		# Utilities.
 		"utils/common.cc"
 		"utils/common.h"

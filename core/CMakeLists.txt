@@ -298,9 +298,9 @@ if(BUILD_TESTING)
 	# Private sources.
 	set(
 		TEST_SOURCES
-		"archives/binary_archive.cc"
-		"archives/portable_binary_archive.cc"
-		"archives/text_archive.cc"
+		"archives/binary_archives.cc"
+		"archives/portable_binary_archives.cc"
+		"archives/text_archives.cc"
 		"streams/buffer_stream.cc"
 		"streams/buffer_view_stream.cc"
 		"streams/file_stream.cc"
