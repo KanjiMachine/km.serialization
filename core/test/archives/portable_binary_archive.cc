@@ -449,186 +449,407 @@ KM_TEST("km/serialization/archives/portable_binary/input/std_byte")
 // Test serialization of interface 'km::serialization::container' with 'km::serialization::portable_binary_output_archive'.
 KM_TEST("km/serialization/archives/portable_binary/output/container")
 {
-	std::vector<char32_t> const value{ U'a', U'A', U'8', U'8', U'0', U'9' };
-	std::vector<std::byte> const bytes{
-		0x06_b, 0x00_b, 0x00_b, 0x00_b, // size = 6
-		0x61_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'a'
-		0x41_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'A'
-		0x38_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '8'
-		0x38_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '8'
-		0x30_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '0'
-		0x39_b, 0x00_b, 0x00_b, 0x00_b  // UTF-32LE '9'
-	};
-	portable_binary_output_archive_test(value, to_span(bytes));
+	{
+		std::vector<char32_t> const value{ U'a', U'A', U'8', U'8', U'0', U'9' };
+		std::vector<std::byte> const bytes{
+			0x06_b, 0x00_b, 0x00_b, 0x00_b, // size = 6
+			0x61_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'a'
+			0x41_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'A'
+			0x38_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '8'
+			0x38_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '8'
+			0x30_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '0'
+			0x39_b, 0x00_b, 0x00_b, 0x00_b  // UTF-32LE '9'
+		};
+		portable_binary_output_archive_test(value, to_span(bytes));
+	}
+
+	// Empty container.
+	{
+		std::vector<char32_t> const value{};
+		std::vector<std::byte> const bytes{
+			0x00_b, 0x00_b, 0x00_b, 0x00_b // size = 0
+		};
+		portable_binary_output_archive_test(value, to_span(bytes));
+	}
 }
 
 // Test serialization of interface 'km::serialization::container' with 'km::serialization::portable_binary_input_archive'.
 KM_TEST("km/serialization/archives/portable_binary/input/container")
 {
-	std::vector<char32_t> const value{ U'B', U'b', U'7', U'6', U'5' };
-	std::vector<std::byte> const bytes{
-		0x05_b, 0x00_b, 0x00_b, 0x00_b, // size = 5
-		0x42_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'B'
-		0x62_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'b'
-		0x37_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '7'
-		0x36_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '6'
-		0x35_b, 0x00_b, 0x00_b, 0x00_b  // UTF-32LE '5'
-	};
-	portable_binary_input_archive_test(to_span(bytes), value);
+	{
+		std::vector<char32_t> const value{ U'B', U'b', U'7', U'6', U'5' };
+		std::vector<std::byte> const bytes{
+			0x05_b, 0x00_b, 0x00_b, 0x00_b, // size = 5
+			0x42_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'B'
+			0x62_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'b'
+			0x37_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '7'
+			0x36_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '6'
+			0x35_b, 0x00_b, 0x00_b, 0x00_b  // UTF-32LE '5'
+		};
+		portable_binary_input_archive_test(to_span(bytes), value);
+	}
+
+	// Empty container.
+	{
+		std::vector<char32_t> const value{};
+		std::vector<std::byte> const bytes{
+			0x00_b, 0x00_b, 0x00_b, 0x00_b // size = 0
+		};
+		portable_binary_input_archive_test(to_span(bytes), value);
+	}
 }
 
 // Test serialization of interface 'km::serialization::string' with 'km::serialization::portable_binary_output_archive'.
 KM_TEST("km/serialization/archives/portable_binary/output/string")
 {
-	std::string const value{ 0x61, 0x62, 0x63, 0x64 }; // ASCII "abcd".
-	std::vector<std::byte> const bytes{
-		0x04_b, 0x00_b, 0x00_b, 0x00_b, // size = 4
-		0x61_b,
-		0x62_b,
-		0x63_b,
-		0x64_b
-	};
-	portable_binary_output_archive_test(value, to_span(bytes));
+	using namespace std::string_literals;
+
+	{
+		std::string const value{ "abcd"s };
+		std::vector<std::byte> const bytes{
+			0x04_b, 0x00_b, 0x00_b, 0x00_b, // size = 4
+			0x61_b, // UTF-8 'a'
+			0x62_b, // UTF-8 'b'
+			0x63_b, // UTF-8 'c'
+			0x64_b  // UTF-8 'd'
+		};
+		portable_binary_output_archive_test(value, to_span(bytes));
+	}
+
+	// Empty string.
+	{
+		std::string const value{};
+		std::vector<std::byte> const bytes{
+			0x00_b, 0x00_b, 0x00_b, 0x00_b // size = 0
+		};
+		portable_binary_output_archive_test(value, to_span(bytes));
+	}
 }
 
 // Test serialization of interface 'km::serialization::string' with 'km::serialization::portable_binary_input_archive'.
 KM_TEST("km/serialization/archives/portable_binary/input/string")
 {
-	std::string const value{ 0x58, 0x59, 0x5A }; // ASCII "XYZ"
-	std::vector<std::byte> const bytes{
-		0x03_b, 0x00_b, 0x00_b, 0x00_b, // size = 3
-		0x58_b,
-		0x59_b,
-		0x5A_b
-	};
-	portable_binary_input_archive_test(to_span(bytes), value);
+	using namespace std::string_literals;
+
+	{
+		std::string const value{ "XYZ"s };
+		std::vector<std::byte> const bytes{
+			0x03_b, 0x00_b, 0x00_b, 0x00_b, // size = 3
+			0x58_b, // UTF-8 'X'
+			0x59_b, // UTF-8 'Y'
+			0x5A_b  // UTF-8 'Z'
+		};
+		portable_binary_input_archive_test(to_span(bytes), value);
+	}
+
+	// Empty string.
+	{
+		std::string const value{};
+		std::vector<std::byte> const bytes{
+			0x00_b, 0x00_b, 0x00_b, 0x00_b // size = 0
+		};
+		portable_binary_input_archive_test(to_span(bytes), value);
+	}
 }
 
 #if KM_HAS_CHAR8
 // Test serialization of interface 'km::serialization::u8string' with 'km::serialization::portable_binary_output_archive'.
 KM_TEST("km/serialization/archives/portable_binary/output/u8string")
 {
-	std::u8string const value{ u8'a', u8'b', u8'c', u8'd' };
-	std::vector<std::byte> const bytes{
-		0x04_b, 0x00_b, 0x00_b, 0x00_b, // size = 4
-		0x61_b, // UTF-8 'a'
-		0x62_b, // UTF-8 'b'
-		0x63_b, // UTF-8 'c'
-		0x64_b  // UTF-8 'd'
-	};
-	portable_binary_output_archive_test(value, to_span(bytes));
+	using namespace std::string_literals;
+
+	{
+		std::u8string const value{ u8"Test ;\\\r\n\0かれピ🀄"s };
+		std::vector<std::byte> const bytes{
+			0x17_b, 0x00_b, 0x00_b, 0x00_b, // size = 23
+			0x54_b, // UTF-8 'T'
+			0x65_b, // UTF-8 'e'
+			0x73_b, // UTF-8 's'
+			0x74_b, // UTF-8 't'
+			0x20_b, // UTF-8 ' '
+			0x3B_b, // UTF-8 ';'
+			0x5C_b, // UTF-8 '\\'
+			0x0D_b, // UTF-8 '\r'
+			0x0A_b, // UTF-8 '\n'
+			0x00_b, // UTF-8 '\0'
+			0xE3_b, 0x81_b, 0x8B_b, // UTF-8 'か'
+			0xE3_b, 0x82_b, 0x8C_b, // UTF-8 'れ'
+			0xE3_b, 0x83_b, 0x94_b, // UTF-8 'ピ'
+			0xF0_b, 0x9F_b, 0x80_b, 0x84_b // UTF-8 '🀄'
+		};
+		portable_binary_output_archive_test(value, to_span(bytes));
+	}
+
+	// Empty string.
+	{
+		std::u8string const value{};
+		std::vector<std::byte> const bytes{
+			0x00_b, 0x00_b, 0x00_b, 0x00_b // size = 0
+		};
+		portable_binary_output_archive_test(value, to_span(bytes));
+	}
 }
 
 // Test serialization of interface 'km::serialization::u8string' with 'km::serialization::portable_binary_input_archive'.
 KM_TEST("km/serialization/archives/portable_binary/input/u8string")
 {
-	std::u8string const value{ u8'X', u8'Y', u8'Z' };
-	std::vector<std::byte> const bytes{
-		0x03_b, 0x00_b, 0x00_b, 0x00_b, // size = 3
-		0x58_b, // UTF-8 'X'
-		0x59_b, // UTF-8 'Y'
-		0x5A_b  // UTF-8 'Z'
-	};
-	portable_binary_input_archive_test(to_span(bytes), value);
+	using namespace std::string_literals;
+
+	{
+		std::u8string const value{ u8"X|[]*公式𐎣𐎼𐎫"s };
+		std::vector<std::byte> const bytes{
+			0x17_b, 0x00_b, 0x00_b, 0x00_b, // size = 23
+			0x58_b, // UTF-8 'X'
+			0x7C_b, // UTF-8 '|'
+			0x5B_b, // UTF-8 '['
+			0x5D_b, // UTF-8 ']'
+			0x2A_b, // UTF-8 '*'
+			0xE5_b, 0x85_b, 0xAC_b, // UTF-8 '公'
+			0xE5_b, 0xBC_b, 0x8F_b, // UTF-8 '式'
+			0xF0_b, 0x90_b, 0x8E_b, 0xA3_b, // UTF-8 '𐎣'
+			0xF0_b, 0x90_b, 0x8E_b, 0xBC_b, // UTF-8 '𐎼'
+			0xF0_b, 0x90_b, 0x8E_b, 0xAB_b  // UTF-8 '𐎫'
+		};
+		portable_binary_input_archive_test(to_span(bytes), value);
+	}
+
+	// Empty string.
+	{
+		std::u8string const value{};
+		std::vector<std::byte> const bytes{
+			0x00_b, 0x00_b, 0x00_b, 0x00_b // size = 0
+		};
+		portable_binary_input_archive_test(to_span(bytes), value);
+	}
 }
 #endif
 
 // Test serialization of interface 'km::serialization::u16string' with 'km::serialization::portable_binary_output_archive'.
 KM_TEST("km/serialization/archives/portable_binary/output/u16string")
 {
-	std::u16string const value{ u'a', u'b', u'c', u'd' };
-	std::vector<std::byte> const bytes{
-		0x04_b, 0x00_b, 0x00_b, 0x00_b, // size = 4
-		0x61_b, 0x00_b, // UTF-16LE 'a'
-		0x62_b, 0x00_b, // UTF-16LE 'b'
-		0x63_b, 0x00_b, // UTF-16LE 'c'
-		0x64_b, 0x00_b  // UTF-16LE 'd'
-	};
-	portable_binary_output_archive_test(value, to_span(bytes));
+	using namespace std::string_literals;
+
+	{
+		std::u16string const value{ u"Test ;\\\r\n\0かれピ🀄"s };
+		std::vector<std::byte> const bytes{
+			0x0F_b, 0x00_b, 0x00_b, 0x00_b, // size = 15
+			0x54_b, 0x00_b, // UTF-16LE 'T'
+			0x65_b, 0x00_b, // UTF-16LE 'e'
+			0x73_b, 0x00_b, // UTF-16LE 's'
+			0x74_b, 0x00_b, // UTF-16LE 't'
+			0x20_b, 0x00_b, // UTF-16LE ' '
+			0x3B_b, 0x00_b, // UTF-16LE ';'
+			0x5C_b, 0x00_b, // UTF-16LE '\\'
+			0x0D_b, 0x00_b, // UTF-16LE '\r'
+			0x0A_b, 0x00_b, // UTF-16LE '\n'
+			0x00_b, 0x00_b, // UTF-16LE '\0'
+			0x4B_b, 0x30_b, // UTF-16LE 'か'
+			0x8C_b, 0x30_b, // UTF-16LE 'れ'
+			0xD4_b, 0x30_b, // UTF-16LE 'ピ'
+			0x3C_b, 0xD8_b, 0x04_b, 0xDC_b // UTF-16LE '🀄'
+		};
+		portable_binary_output_archive_test(value, to_span(bytes));
+	}
+
+	// Empty string.
+	{
+		std::u16string const value{};
+		std::vector<std::byte> const bytes{
+			0x00_b, 0x00_b, 0x00_b, 0x00_b // size = 0
+		};
+		portable_binary_output_archive_test(value, to_span(bytes));
+	}
 }
 
 // Test serialization of interface 'km::serialization::u16string' with 'km::serialization::portable_binary_input_archive'.
 KM_TEST("km/serialization/archives/portable_binary/input/u16string")
 {
-	std::u16string const value{ u'X', u'Y', u'Z' };
-	std::vector<std::byte> const bytes{
-		0x03_b, 0x00_b, 0x00_b, 0x00_b, // size = 3
-		0x58_b, 0x00_b, // UTF-16LE 'X'
-		0x59_b, 0x00_b, // UTF-16LE 'Y'
-		0x5A_b, 0x00_b  // UTF-16LE 'Z'
-	};
-	portable_binary_input_archive_test(to_span(bytes), value);
+	using namespace std::string_literals;
+
+	{
+		std::u16string const value{ u"X|[]*公式𐎣𐎼𐎫"s };
+		std::vector<std::byte> const bytes{
+			0x0D_b, 0x00_b, 0x00_b, 0x00_b, // size = 13
+			0x58_b, 0x00_b, // UTF-16LE 'X'
+			0x7C_b, 0x00_b, // UTF-16LE '|'
+			0x5B_b, 0x00_b, // UTF-16LE '['
+			0x5D_b, 0x00_b, // UTF-16LE ']'
+			0x2A_b, 0x00_b, // UTF-16LE '*'
+			0x6C_b, 0x51_b, // UTF-16LE '公'
+			0x0F_b, 0x5F_b, // UTF-16LE '式'
+			0x00_b, 0xD8_b, 0xA3_b, 0xDF_b, // UTF-16LE '𐎣'
+			0x00_b, 0xD8_b, 0xBC_b, 0xDF_b, // UTF-16LE '𐎼'
+			0x00_b, 0xD8_b, 0xAB_b, 0xDF_b  // UTF-16LE '𐎫'
+		};
+		portable_binary_input_archive_test(to_span(bytes), value);
+	}
+
+	// Empty string.
+	{
+		std::u16string const value{};
+		std::vector<std::byte> const bytes{
+			0x00_b, 0x00_b, 0x00_b, 0x00_b // size = 0
+		};
+		portable_binary_input_archive_test(to_span(bytes), value);
+	}
 }
 
 // Test serialization of interface 'km::serialization::u32string' with 'km::serialization::portable_binary_output_archive'.
 KM_TEST("km/serialization/archives/portable_binary/output/u32string")
 {
-	std::u32string const value{ U'a', U'b', U'c', U'd' };
-	std::vector<std::byte> const bytes{
-		0x04_b, 0x00_b, 0x00_b, 0x00_b, // size = 4
-		0x61_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'a'
-		0x62_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'b'
-		0x63_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'c'
-		0x64_b, 0x00_b, 0x00_b, 0x00_b  // UTF-32LE 'd'
-	};
-	portable_binary_output_archive_test(value, to_span(bytes));
+	using namespace std::string_literals;
+
+	{
+		std::u32string const value{ U"Test ;\\\r\n\0かれピ🀄"s };
+		std::vector<std::byte> const bytes{
+			0x0E_b, 0x00_b, 0x00_b, 0x00_b, // size = 14
+			0x54_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'T'
+			0x65_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'e'
+			0x73_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 's'
+			0x74_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 't'
+			0x20_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE ' '
+			0x3B_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE ';'
+			0x5C_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '\\'
+			0x0D_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '\r'
+			0x0A_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '\n'
+			0x00_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '\0'
+			0x4B_b, 0x30_b, 0x00_b, 0x00_b, // UTF-32LE 'か'
+			0x8C_b, 0x30_b, 0x00_b, 0x00_b, // UTF-32LE 'れ'
+			0xD4_b, 0x30_b, 0x00_b, 0x00_b, // UTF-32LE 'ピ'
+			0x04_b, 0xF0_b, 0x01_b, 0x00_b  // UTF-32LE '🀄'
+		};
+		portable_binary_output_archive_test(value, to_span(bytes));
+	}
+
+	// Empty string.
+	{
+		std::u32string const value{};
+		std::vector<std::byte> const bytes{
+			0x00_b, 0x00_b, 0x00_b, 0x00_b // size = 0
+		};
+		portable_binary_output_archive_test(value, to_span(bytes));
+	}
 }
 
 // Test serialization of interface 'km::serialization::u32string' with 'km::serialization::portable_binary_input_archive'.
 KM_TEST("km/serialization/archives/portable_binary/input/u32string")
 {
-	std::u32string const value{ U'X', U'Y', U'Z' };
-	std::vector<std::byte> const bytes{
-		0x03_b, 0x00_b, 0x00_b, 0x00_b, // size = 3
-		0x58_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'X'
-		0x59_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'Y'
-		0x5A_b, 0x00_b, 0x00_b, 0x00_b  // UTF-32LE 'Z'
-	};
-	portable_binary_input_archive_test(to_span(bytes), value);
+	using namespace std::string_literals;
+
+	{
+		std::u32string const value{ U"X|[]*公式𐎣𐎼𐎫"s };
+		std::vector<std::byte> const bytes{
+			0x0A_b, 0x00_b, 0x00_b, 0x00_b, // size = 10
+			0x58_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE 'X'
+			0x7C_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '|'
+			0x5B_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '['
+			0x5D_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE ']'
+			0x2A_b, 0x00_b, 0x00_b, 0x00_b, // UTF-32LE '*'
+			0x6C_b, 0x51_b, 0x00_b, 0x00_b, // UTF-32LE '公'
+			0x0F_b, 0x5F_b, 0x00_b, 0x00_b, // UTF-32LE '式'
+			0xA3_b, 0x03_b, 0x01_b, 0x00_b, // UTF-32LE '𐎣'
+			0xBC_b, 0x03_b, 0x01_b, 0x00_b, // UTF-32LE '𐎼'
+			0xAB_b, 0x03_b, 0x01_b, 0x00_b  // UTF-32LE '𐎫'
+		};
+		portable_binary_input_archive_test(to_span(bytes), value);
+	}
+
+	// Empty string.
+	{
+		std::u32string const value{};
+		std::vector<std::byte> const bytes{
+			0x00_b, 0x00_b, 0x00_b, 0x00_b // size = 0
+		};
+		portable_binary_input_archive_test(to_span(bytes), value);
+	}
 }
 
 // Test serialization of interface 'km::serialization::blob' with 'km::serialization::portable_binary_output_archive'.
 KM_TEST("km/serialization/archives/portable_binary/output/blob")
 {
-	std::vector<std::byte> const value{ 0x00_b, 0x11_b, 0x22_b, 0x33_b, 0x44_b, 0x55_b, 0x66_b, 0x77_b };
-	std::vector<std::byte> const bytes{
-		0x08_b, 0x00_b, 0x00_b, 0x00_b, // size = 8
-		0x00_b, 0x11_b, 0x22_b, 0x33_b, 0x44_b, 0x55_b, 0x66_b, 0x77_b
-	};
-	portable_binary_output_archive_test(value, to_span(bytes));
+	{
+		std::vector<std::byte> const value{ 0x00_b, 0x11_b, 0x22_b, 0x33_b, 0x44_b, 0x55_b, 0x66_b, 0x77_b };
+		std::vector<std::byte> const bytes{
+			0x08_b, 0x00_b, 0x00_b, 0x00_b, // size = 8
+			0x00_b, 0x11_b, 0x22_b, 0x33_b, 0x44_b, 0x55_b, 0x66_b, 0x77_b
+		};
+		portable_binary_output_archive_test(value, to_span(bytes));
+	}
+
+	// Empty blob.
+	{
+		std::vector<std::byte> const value{};
+		std::vector<std::byte> const bytes{
+			0x00_b, 0x00_b, 0x00_b, 0x00_b // size = 0
+		};
+		portable_binary_output_archive_test(value, to_span(bytes));
+	}
 }
 
 // Test serialization of interface 'km::serialization::blob' with 'km::serialization::portable_binary_input_archive'.
 KM_TEST("km/serialization/archives/portable_binary/input/blob")
 {
-	std::vector<std::byte> const value{ 0xF0_b, 0xE1_b, 0xD2_b, 0xC3_b, 0xB4_b, 0xA5_b, 0x96_b, 0x87_b, 0x78_b, 0x69_b, 0x5A_b, 0x4B_b, 0x3C_b, 0x2D_b, 0x1E_b, 0x0F_b };
-	std::vector<std::byte> const bytes{
-		0x10_b, 0x00_b, 0x00_b, 0x00_b, // size = 16
-		0xF0_b, 0xE1_b, 0xD2_b, 0xC3_b, 0xB4_b, 0xA5_b, 0x96_b, 0x87_b, 0x78_b, 0x69_b, 0x5A_b, 0x4B_b, 0x3C_b, 0x2D_b, 0x1E_b, 0x0F_b
-	};
-	portable_binary_input_archive_test(to_span(bytes), value);
+	{
+		std::vector<std::byte> const value{ 0xF0_b, 0xE1_b, 0xD2_b, 0xC3_b, 0xB4_b, 0xA5_b, 0x96_b, 0x87_b, 0x78_b, 0x69_b, 0x5A_b, 0x4B_b, 0x3C_b, 0x2D_b, 0x1E_b, 0x0F_b };
+		std::vector<std::byte> const bytes{
+			0x10_b, 0x00_b, 0x00_b, 0x00_b, // size = 16
+			0xF0_b, 0xE1_b, 0xD2_b, 0xC3_b, 0xB4_b, 0xA5_b, 0x96_b, 0x87_b, 0x78_b, 0x69_b, 0x5A_b, 0x4B_b, 0x3C_b, 0x2D_b, 0x1E_b, 0x0F_b
+		};
+		portable_binary_input_archive_test(to_span(bytes), value);
+	}
+
+	// Empty blob.
+	{
+		std::vector<std::byte> const value{};
+		std::vector<std::byte> const bytes{
+			0x00_b, 0x00_b, 0x00_b, 0x00_b // size = 0
+		};
+		portable_binary_input_archive_test(to_span(bytes), value);
+	}
 }
 
 // Test serialization of interface 'km::serialization::bit_set' with 'km::serialization::portable_binary_output_archive'.
 KM_TEST("km/serialization/archives/portable_binary/output/bit_set")
 {
-	std::vector<bool> const value{ true, false, false, true, true, false, false, true, false, true, true, true, false };
-	std::vector<std::byte> const bytes{
-		0x0D_b, 0x00_b, 0x00_b, 0x00_b, // size = 13
-		0x99_b, 0x0E_b // LE: 10011001 ---01110
-	};
-	portable_binary_output_archive_test(value, to_span(bytes));
+	{
+		std::vector<bool> const value{ true, false, false, true, true, false, false, true, false, true, true, true, false };
+		std::vector<std::byte> const bytes{
+			0x0D_b, 0x00_b, 0x00_b, 0x00_b, // size = 13
+			0x99_b, 0x0E_b // LE: 10011001 ---01110
+		};
+		portable_binary_output_archive_test(value, to_span(bytes));
+	}
+
+	// Empty bit set.
+	{
+		std::vector<bool> const value{};
+		std::vector<std::byte> const bytes{
+			0x00_b, 0x00_b, 0x00_b, 0x00_b // size = 0
+		};
+		portable_binary_output_archive_test(value, to_span(bytes));
+	}
 }
 
 // Test serialization of interface 'km::serialization::bit_set' with 'km::serialization::portable_binary_input_archive'.
 KM_TEST("km/serialization/archives/portable_binary/input/bit_set")
 {
-	std::vector<bool> const value{ true, true, false, true, true, true, false, false, true, false };
-	std::vector<std::byte> const bytes{
-		0x0A_b, 0x00_b, 0x00_b, 0x00_b, // size = 10
-		0x3B_b, 0x01_b // LE: 00111011 ------01
-	};
-	portable_binary_input_archive_test(to_span(bytes), value);
+	{
+		std::vector<bool> const value{ true, true, false, true, true, true, false, false, true, false };
+		std::vector<std::byte> const bytes{
+			0x0A_b, 0x00_b, 0x00_b, 0x00_b, // size = 10
+			0x3B_b, 0x01_b // LE: 00111011 ------01
+		};
+		portable_binary_input_archive_test(to_span(bytes), value);
+	}
+
+	// Empty bit set.
+	{
+		std::vector<bool> const value{};
+		std::vector<std::byte> const bytes{
+			0x00_b, 0x00_b, 0x00_b, 0x00_b // size = 0
+		};
+		portable_binary_input_archive_test(to_span(bytes), value);
+	}
 }
 
 //! \brief Serializable type used to test portable binary archives w.r.t. sections.

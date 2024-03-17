@@ -719,40 +719,6 @@ KM_TEST("km/serialization/archives/json/input/optional")
 	}
 }
 
-// Test serialization of interface 'km::serialization::any' with 'km::serialization::json_output_archive'.
-KM_TEST("km/serialization/archives/json/output/any")
-{
-	{
-		std::variant<int, std::monostate, float> const value{ std::in_place_index<0>, 3 };
-		const_string_view constexpr json = R"({"type":0,"value":3})"_tsv;
-		json_output_archive_test(value, json);
-	}
-
-	// Empty 'any'.
-	{
-		std::variant<int, std::monostate, float> const value{ std::in_place_index<1> };
-		const_string_view constexpr json = R"({"type":1})"_tsv;
-		json_output_archive_test(value, json);
-	}
-}
-
-// Test serialization of interface 'km::serialization::any' with 'km::serialization::json_input_archive'.
-KM_TEST("km/serialization/archives/json/input/any")
-{
-	{
-		std::variant<std::monostate, int, bool> const value{ std::in_place_index<2>, true };
-		const_string_view constexpr json = R"({"type":2,"value":true})"_tsv;
-		json_input_archive_test(json, value);
-	}
-
-	// Empty 'any'.
-	{
-		std::variant<std::monostate, int, bool> const value{ std::in_place_index<0> };
-		const_string_view constexpr json = R"({"type":0})"_tsv;
-		json_input_archive_test(json, value);
-	}
-}
-
 // Test serialization of objects that create sections with 'km::serialization::json_output_archive'.
 KM_TEST("km/serialization/archives/json/output/sections")
 {

@@ -391,11 +391,10 @@ struct json_input_archive::state
 			}
 		}
 
-		// Push the value as the current scope.
-		stack.push_back(scope.next_object_member->value);
-
-		// Prepare the iterator for the next element.
+		detail_json_archives::rapidjson_value const& member_value = scope.next_object_member->value;
 		++scope.next_object_member;
+		// Push the member value as the current scope.
+		stack.push_back(member_value);
 	}
 
 	//! @brief Push an array element on the parser stack.
