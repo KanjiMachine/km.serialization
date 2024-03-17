@@ -527,55 +527,25 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 	}
 	else if (t_type_id == type_id::of<char>())
 	{
-		std::string const string_value = m_state->parse_string<char>();
-		if (string_value.size() != 1)
-		{
-			throw runtime_error{ *this, "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
-		}
-
-		*reinterpret_cast<char*>(t_object) = string_value[0];
+		*reinterpret_cast<char*>(t_object) = narrow_cast<char>(m_state->parse_unsigned_integer_number(), *this);
 	}
 	else if (t_type_id == type_id::of<wchar_t>())
 	{
-		std::wstring const string_value = m_state->parse_string<wchar_t>();
-		if (string_value.size() != 1)
-		{
-			throw runtime_error{ *this, "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
-		}
-
-		*reinterpret_cast<wchar_t*>(t_object) = string_value[0];
+		*reinterpret_cast<wchar_t*>(t_object) = narrow_cast<wchar_t>(m_state->parse_unsigned_integer_number(), *this);
 	}
 #if KM_HAS_CHAR8
 	else if (t_type_id == type_id::of<char8_t>())
 	{
-		std::u8string const string_value = m_state->parse_string<char8_t>();
-		if (string_value.size() != 1)
-		{
-			throw runtime_error{ *this, "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
-		}
-
-		*reinterpret_cast<char8_t*>(t_object) = string_value[0];
+		*reinterpret_cast<char8_t*>(t_object) = narrow_cast<char8_t>(m_state->parse_unsigned_integer_number(), *this);
 	}
 #endif
 	else if (t_type_id == type_id::of<char16_t>())
 	{
-		std::u16string const string_value = m_state->parse_string<char16_t>();
-		if (string_value.size() != 1)
-		{
-			throw runtime_error{ *this, "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
-		}
-
-		*reinterpret_cast<char16_t*>(t_object) = string_value[0];
+		*reinterpret_cast<char16_t*>(t_object) = narrow_cast<char16_t>(m_state->parse_unsigned_integer_number(), *this);
 	}
 	else if (t_type_id == type_id::of<char32_t>())
 	{
-		std::u32string const string_value = m_state->parse_string<char32_t>();
-		if (string_value.size() != 1)
-		{
-			throw runtime_error{ *this, "km::serialization::json_input_archive failed to parse value because the found String doesn't contain a single char." };
-		}
-
-		*reinterpret_cast<char32_t*>(t_object) = string_value[0];
+		*reinterpret_cast<char32_t*>(t_object) = narrow_cast<char32_t>(m_state->parse_unsigned_integer_number(), *this);
 	}
 	else if (t_type_id == type_id::of<std::byte>())
 	{

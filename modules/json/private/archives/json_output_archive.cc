@@ -452,29 +452,29 @@ bool json_output_archive::process(void* t_object, type_id t_type_id)
 	}
 	else if (t_type_id == type_id::of<char>())
 	{
-		m_state->set_string(const_string_view{ reinterpret_cast<char const*>(t_object), 1 });
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<char const*>(t_object), *this));
 	}
 	else if (t_type_id == type_id::of<wchar_t>())
 	{
-		m_state->set_string(const_wstring_view{ reinterpret_cast<wchar_t const*>(t_object), 1 });
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<wchar_t const*>(t_object), *this));
 	}
 #if KM_HAS_CHAR8
 	else if (t_type_id == type_id::of<char8_t>())
 	{
-		m_state->set_string(const_u8string_view{ reinterpret_cast<char8_t const*>(t_object), 1 });
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<char8_t const*>(t_object), *this));
 	}
 #endif
 	else if (t_type_id == type_id::of<char16_t>())
 	{
-		m_state->set_string(const_u16string_view{ reinterpret_cast<char16_t const*>(t_object), 1 });
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<char16_t const*>(t_object), *this));
 	}
 	else if (t_type_id == type_id::of<char32_t>())
 	{
-		m_state->set_string(const_u32string_view{ reinterpret_cast<char32_t const*>(t_object), 1 });
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(*reinterpret_cast<char32_t const*>(t_object), *this));
 	}
 	else if (t_type_id == type_id::of<std::byte>())
 	{
-		m_state->set_unsigned_integer_number(static_cast<std::uint64_t>(*reinterpret_cast<std::byte const*>(t_object)));
+		m_state->set_unsigned_integer_number(narrow_cast<std::uint64_t>(static_cast<unsigned char>(*reinterpret_cast<std::byte const*>(t_object)), *this));
 	}
 	else if (t_type_id == type_id::of<string>())
 	{

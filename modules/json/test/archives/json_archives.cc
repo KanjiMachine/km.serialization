@@ -333,7 +333,7 @@ KM_TEST("km/serialization/archives/json/input/bool")
 KM_TEST("km/serialization/archives/json/output/char")
 {
 	char constexpr value{ 'c' };
-	const_string_view constexpr json = R"("c")"_tsv;
+	const_string_view constexpr json = "99"_tsv;
 	json_output_archive_test(value, json);
 }
 
@@ -341,23 +341,23 @@ KM_TEST("km/serialization/archives/json/output/char")
 KM_TEST("km/serialization/archives/json/input/char")
 {
 	char constexpr value{ 'D' };
-	const_string_view constexpr json = R"("D")"_tsv;
+	const_string_view constexpr json = "68"_tsv;
 	json_input_archive_test(json, value);
 }
 
 // Test serialization of value of type 'wchar_t' with 'km::serialization::json_output_archive'.
 KM_TEST("km/serialization/archives/json/output/wchar_t")
 {
-	wchar_t constexpr value{ L'w' };
-	const_string_view constexpr json = R"("w")"_tsv;
+	wchar_t constexpr value{ L'\x77' }; // ASCII 'w'
+	const_string_view constexpr json = "119"_tsv;
 	json_output_archive_test(value, json);
 }
 
 // Test serialization of value of type 'wchar_t' with 'km::serialization::json_input_archive'.
 KM_TEST("km/serialization/archives/json/input/wchar_t")
 {
-	wchar_t constexpr value{ L'W' };
-	const_string_view constexpr json = R"("W")"_tsv;
+	wchar_t constexpr value{ L'\x57' }; // ASCII 'W'
+	const_string_view constexpr json = "87"_tsv;
 	json_input_archive_test(json, value);
 }
 
@@ -366,7 +366,7 @@ KM_TEST("km/serialization/archives/json/input/wchar_t")
 KM_TEST("km/serialization/archives/json/output/char8_t")
 {
 	char8_t constexpr value{ u8'1' };
-	const_string_view constexpr json = R"("1")"_tsv;
+	const_string_view constexpr json = "49"_tsv;
 	json_output_archive_test(value, json);
 }
 
@@ -374,7 +374,7 @@ KM_TEST("km/serialization/archives/json/output/char8_t")
 KM_TEST("km/serialization/archives/json/input/char8_t")
 {
 	char8_t constexpr value{ u8'2' };
-	const_string_view constexpr json = R"("2")"_tsv;
+	const_string_view constexpr json = "50"_tsv;
 	json_input_archive_test(json, value);
 }
 #endif
@@ -383,7 +383,7 @@ KM_TEST("km/serialization/archives/json/input/char8_t")
 KM_TEST("km/serialization/archives/json/output/char16_t")
 {
 	char16_t constexpr value{ u'3' };
-	const_string_view constexpr json = R"("3")"_tsv;
+	const_string_view constexpr json = "51"_tsv;
 	json_output_archive_test(value, json);
 }
 
@@ -391,7 +391,7 @@ KM_TEST("km/serialization/archives/json/output/char16_t")
 KM_TEST("km/serialization/archives/json/input/char16_t")
 {
 	char16_t constexpr value{ u'4' };
-	const_string_view constexpr json = R"("4")"_tsv;
+	const_string_view constexpr json = "52"_tsv;
 	json_input_archive_test(json, value);
 }
 
@@ -399,7 +399,7 @@ KM_TEST("km/serialization/archives/json/input/char16_t")
 KM_TEST("km/serialization/archives/json/output/char32_t")
 {
 	char32_t constexpr value{ U'5' };
-	const_string_view constexpr json = R"("5")"_tsv;
+	const_string_view constexpr json = "53"_tsv;
 	json_output_archive_test(value, json);
 }
 
@@ -407,7 +407,7 @@ KM_TEST("km/serialization/archives/json/output/char32_t")
 KM_TEST("km/serialization/archives/json/input/char32_t")
 {
 	char32_t constexpr value{ U'6' };
-	const_string_view constexpr json = R"("6")"_tsv;
+	const_string_view constexpr json = "54"_tsv;
 	json_input_archive_test(json, value);
 }
 
