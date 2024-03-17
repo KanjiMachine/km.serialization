@@ -17,7 +17,7 @@ class archive;
 namespace km::serialization
 {
 
-//! @brief Serialize a variant through the any interface (km::serialization::any).
+//! @brief Serialize a variant through the variant interface (km::serialization::variant).
 //! If a type in the variant's type list is not default-constructible, then a factory context (km::serialization::factory) for that type is required.
 //! @param t_archive The archive to serialize through.
 //! @param t_object The variant object to serialize.

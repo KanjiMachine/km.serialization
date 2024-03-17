@@ -22,7 +22,7 @@
 #include "../archive.h"
 #include "../contexts/factory.h"
 #include "../error_helpers.h"
-#include "../interfaces/any.h"
+#include "../interfaces/variant.h"
 
 #if !KM_HAS_UINT8 || !KM_HAS_UINT16 || !KM_HAS_UINT32 || !KM_HAS_UINT64
 #error "Serialization of std::variant requires 8-bit, 16-bit, 32-bit and 64-bit fixed-width integer types, but the target platform doesn't define all of them."
@@ -100,9 +100,9 @@ using _context_holders_t = decltype(_make_context_holders<Variant>(std::declval<
 template<typename ...Types>
 std::variant<Types...> _make_variant(Types&&...);
 
-//! @brief Serialization of std::variant as any.
+//! \brief Serialization of std::variant as variant.
 template<typename ...Types>
-class _impl final : public any, private _context_holders_t<std::variant<Types...>>
+class _impl final : public variant, private _context_holders_t<std::variant<Types...>>
 {
 public:
 	using type = std::variant<Types...>;
@@ -112,8 +112,8 @@ private:
 	template<std::size_t Index>
 	using _base_context_holder = _context_holder<type, Index>;
 
-	//! @brief Fixed size type used to serialize the type index.
-	//! It depends on the amount of types in the variant.
+	//! \brief Fixed size type used to serialize the type index.
+	//! \details It depends on the amount of types in the variant.
 	using index_type = std::conditional_t<
 		sizeof...(Types) <= UINT64_C(0xFF),
 		std::uint8_t,
@@ -135,21 +135,21 @@ public:
 	{
 	}
 
-	// any
-	virtual bool is_empty() const noexcept override
+	// variant
+	virtual bool has_value() const noexcept override
 	{
 		return std::visit(
 			[](auto&& t_value) -> bool
 			{
-				// Empty variants hold a value of type std::monostate.
+				// Empty std::variant objects hold a value of type std::monostate.
 				using value_type = traits::remove_cvref_t<decltype(t_value)>;
 				if constexpr (std::is_same_v<value_type, std::monostate>)
 				{
-					return true;
+					return false;
 				}
 				else
 				{
-					return false;
+					return true;
 				}
 			},
 			m_object);
@@ -191,7 +191,7 @@ public:
 			},
 			m_object);
 	}
-	// ~any
+	// ~variant
 
 	template<std::size_t Index>
 	void operator()(std::integral_constant<std::size_t, Index> const&)
@@ -243,4 +243,4 @@ void serialize(archive& t_archive, std::variant<Types...>& t_object)
 }
 
 template<typename ...Types>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_variant::_impl<Types...>), (km::serialization::any))
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_variant::_impl<Types...>), (km::serialization::variant))

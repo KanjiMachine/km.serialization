@@ -122,7 +122,6 @@ set(
 	"contexts/factory.h"
 	"contexts/factory.inl"
 	# Serialization interfaces.
-	"interfaces/any.h"
 	"interfaces/bit_set.h"
 	"interfaces/bit_set.inl"
 	"interfaces/blob.h"
@@ -134,6 +133,7 @@ set(
 	"interfaces/optional.h"
 	"interfaces/string.h"
 	"interfaces/string.inl"
+	"interfaces/variant.h"
 	"interfaces/versioned_data.h"
 	"interfaces/versioned_data.inl"
 	# Serialization streams.
@@ -201,12 +201,12 @@ set(
 	"archives/text_input_archive.cc"
 	"archives/text_output_archive.cc"
 	# Serialization interfaces.
-	"interfaces/any.cc"
 	"interfaces/bit_set.cc"
 	"interfaces/blob.cc"
 	"interfaces/container.cc"
 	"interfaces/key_value_pair.cc"
 	"interfaces/optional.cc"
+	"interfaces/variant.cc"
 	"interfaces/versioned_data.cc"
 	# Serialization streams.
 	"streams/buffer_stream.cc"

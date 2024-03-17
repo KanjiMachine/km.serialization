@@ -1,10 +1,10 @@
 //!
-//! @file   interfaces/any.cc
-//! @author KanjiMachine
-//! @brief  Serialization of objects carrying type information.
+//! \file   interfaces/variant.cc
+//! \author KanjiMachine
+//! \brief  Serialization of variant types.
 //!
 
-#include "interfaces/any.h"
+#include "interfaces/variant.h"
 
 #include "archive.h"
 #include "section.h"
@@ -12,7 +12,7 @@
 namespace km::serialization
 {
 
-void serialize(archive& t_archive, any& t_object)
+void serialize(archive& t_archive, variant& t_object)
 {
 	// Serialize the type information.
 	{
@@ -20,7 +20,7 @@ void serialize(archive& t_archive, any& t_object)
 		t_object.serialize_type(t_archive);
 	}
 
-	if (!t_object.is_empty())
+	if (t_object.has_value())
 	{
 		// Serialize the contained value.
 		section const value_section{ t_archive, "value" };
