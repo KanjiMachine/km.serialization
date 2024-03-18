@@ -197,17 +197,22 @@ private:
 	mutable bool m_has_peek_byte;
 };
 
-//! @brief Parser stack entry.
+//! \brief Parser stack entry.
+//! \sa detail_json_output_archive::_stack_entry.
 struct _stack_entry
 {
-	//! @brief Reference to the value that this stack entry refers to.
+	//! \brief Reference to the value that this stack entry refers to.
 	detail_json_archives::rapidjson_value const& value;
-	//! @brief Iterator to the next Object member to be checked.
+	//! \brief Iterator to the next Object member to be checked.
 	detail_json_archives::rapidjson_value::ConstMemberIterator next_object_member;
+	//! \brief If true, then the current scope is within an optional.
+	//! \details If another optional is serialized within, then a new scope will be created.
+	bool is_optional_scope;
 
 	_stack_entry(detail_json_archives::rapidjson_value const& t_value) :
 		value{ t_value },
-		next_object_member{}
+		next_object_member{},
+		is_optional_scope{ false }
 	{
 		if (t_value.IsObject())
 		{
@@ -703,7 +708,13 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 	{
 		auto& optional_object = *reinterpret_cast<optional*>(t_object);
 
-		m_state->open_object_member_value(detail_json_archives::optional_value_member_name);
+		bool const create_new_scope = m_state->stack.back().is_optional_scope;
+		if (create_new_scope)
+		{
+			m_state->open_object_member_value(detail_json_archives::optional_value_member_name);
+		}
+		m_state->stack.back().is_optional_scope = true;
+
 		if (m_state->value_is_null())
 		{
 			// Empty optional.
@@ -714,7 +725,12 @@ bool json_input_archive::process(void* t_object, type_id t_type_id)
 			// Valid optional.
 			optional_object.serialize_value(*this);
 		}
-		m_state->close_value();
+
+		m_state->stack.back().is_optional_scope = false;
+		if (create_new_scope)
+		{
+			m_state->close_value();
+		}
 	}
 	else
 	{

@@ -135,6 +135,23 @@ private:
 	std::vector<char> m_temp_buffer;
 };
 
+//! \brief Parser stack entry.
+//! \sa detail_json_input_archive::_stack_entry.
+struct _stack_entry
+{
+	//! \brief The stack entry's JSON value.
+	detail_json_archives::rapidjson_value& value;
+	//! \brief If true, then the current scope is within an optional.
+	//! \details If another optional is serialized within, then a new scope will be created.
+	bool is_optional_scope;
+
+	_stack_entry(detail_json_archives::rapidjson_value& t_value) :
+		value{ t_value },
+		is_optional_scope{ false }
+	{
+	}
+};
+
 }
 
 //! @brief Struct storing the internal state of the JSON output archive.
@@ -153,7 +170,7 @@ struct json_output_archive::state
 	detail_json_archives::rapidjson_document document{ &allocator, detail_json_archives::rapidjson_document_initial_stack_capacity, &allocator };
 
 	//! @brief Scope stack of JSON values.
-	std::vector<std::reference_wrapper<detail_json_archives::rapidjson_value>> stack;
+	std::vector<detail_json_output_archive::_stack_entry> stack;
 
 	//! @brief Output indentation settings.
 	//! A negative value disables indentation.
@@ -170,7 +187,7 @@ struct json_output_archive::state
 	//! The archive never outputs null values, so they're used as sentinel for fresh values that needs to be initialized.
 	void check_null_scope()
 	{
-		detail_json_archives::rapidjson_value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back().value;
 		if (!value.IsNull())
 		{
 			throw logic_error{ owner, "km::serialization::json_output_archive cannot set more than one value in the same scope." };
@@ -183,7 +200,7 @@ struct json_output_archive::state
 	void set_signed_integer_number(std::int64_t t_value)
 	{
 		check_null_scope();
-		detail_json_archives::rapidjson_value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back().value;
 		value.SetInt64(t_value);
 	}
 
@@ -193,7 +210,7 @@ struct json_output_archive::state
 	void set_unsigned_integer_number(std::uint64_t t_value)
 	{
 		check_null_scope();
-		detail_json_archives::rapidjson_value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back().value;
 		value.SetUint64(t_value);
 	}
 
@@ -204,7 +221,7 @@ struct json_output_archive::state
 	void set_floating_point_number(double t_value)
 	{
 		check_null_scope();
-		detail_json_archives::rapidjson_value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back().value;
 		value.SetDouble(t_value);
 	}
 
@@ -214,7 +231,7 @@ struct json_output_archive::state
 	void set_boolean(bool t_value)
 	{
 		check_null_scope();
-		detail_json_archives::rapidjson_value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back().value;
 		value.SetBool(t_value);
 	}
 
@@ -225,7 +242,7 @@ struct json_output_archive::state
 	void set_string(basic_string_view<T const> t_value)
 	{
 		check_null_scope();
-		detail_json_archives::rapidjson_value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back().value;
 		static unicode::encoding constexpr char_encoding = detail_json_archives::char_type_to_encoding_v<char>;
 		static unicode::encoding constexpr encoding = detail_json_archives::char_type_to_encoding_v<T>;
 		if constexpr (char_encoding == encoding)
@@ -262,7 +279,7 @@ struct json_output_archive::state
 	void set_object()
 	{
 		check_null_scope();
-		detail_json_archives::rapidjson_value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back().value;
 		value.SetObject();
 	}
 
@@ -270,7 +287,7 @@ struct json_output_archive::state
 	void set_array()
 	{
 		check_null_scope();
-		detail_json_archives::rapidjson_value& value = stack.back();
+		detail_json_archives::rapidjson_value& value = stack.back().value;
 		value.SetArray();
 	}
 
@@ -278,7 +295,7 @@ struct json_output_archive::state
 	//! @param t_key The key to use for the new value.
 	void add_object_member_value(char const* t_key)
 	{
-		detail_json_archives::rapidjson_value& scope = stack.back();
+		detail_json_archives::rapidjson_value& scope = stack.back().value;
 		if (scope.HasMember(t_key))
 		{
 			throw runtime_error{ owner, "km::serialization::json_output_archive cannot add value with duplicate key '%s'.", t_key };
@@ -286,36 +303,32 @@ struct json_output_archive::state
 
 		scope.AddMember(detail_json_archives::rapidjson_value(t_key, document.GetAllocator()), detail_json_archives::rapidjson_value{}, document.GetAllocator());
 		detail_json_archives::rapidjson_value& new_scope = scope.MemberBegin()[scope.MemberCount() - 1].value;
-		stack.push_back(std::ref(new_scope));
+		stack.emplace_back(new_scope);
 	}
 
 	//! @brief Add a new element to the current Array scope.
 	void add_array_element_value()
 	{
-		detail_json_archives::rapidjson_value& scope = stack.back();
+		detail_json_archives::rapidjson_value& scope = stack.back().value;
 		scope.PushBack(detail_json_archives::rapidjson_value{}, document.GetAllocator());
 		detail_json_archives::rapidjson_value& new_scope = scope.Begin()[scope.Size() - 1];
-		stack.push_back(std::ref(new_scope));
+		stack.emplace_back(new_scope);
 	}
 
-	//! @brief Close the value corresponding to the current scope.
-	//! If the current scope contains a Null value, then it's an empty scope and it will be forced to Object.
-	//! The parent of this value will become the current scope.
-	void close_value()
+	//! \brief Force the current scope's value to be an object if it's null.
+	//! \details This ensures than an empty scope always results in an empty object and not the null value, because null is used for empty optionals.
+	void force_object_if_null()
 	{
-		detail_json_archives::rapidjson_value& scope = stack.back();
+		detail_json_archives::rapidjson_value& scope = stack.back().value;
 		if (scope.IsNull())
 		{
 			scope.SetObject();
 		}
-
-		stack.pop_back();
 	}
 
-	//! @brief Close the value corresponding to the current scope.
-	//! If the current scope contains a Null value, then it will be kept as is.
-	//! The parent of this value will become the current scope.
-	void close_null_value()
+	//! \brief Close the value corresponding to the current scope.
+	//! \details The parent of this value will become the current scope.
+	void close_value()
 	{
 		stack.pop_back();
 	}
@@ -335,7 +348,7 @@ json_output_archive::json_output_archive(stream& t_output_stream, int t_indent, 
 	// The document value is the root scope.
 	state->indent = t_indent;
 	state->indent_with_tabs = t_indent_with_tabs;
-	state->stack.push_back(std::ref<detail_json_archives::rapidjson_value>(state->document));
+	state->stack.emplace_back(state->document);
 	m_state = std::move(state);
 }
 
@@ -514,6 +527,7 @@ bool json_output_archive::process(void* t_object, type_id t_type_id)
 			current_element_frame.set_index(i);
 			m_state->add_array_element_value();
 			container_object.serialize_next_element(*this);
+			m_state->force_object_if_null();
 			m_state->close_value();
 		}
 	}
@@ -557,18 +571,25 @@ bool json_output_archive::process(void* t_object, type_id t_type_id)
 	{
 		auto& optional_object = *reinterpret_cast<optional*>(t_object);
 
-		m_state->set_object();
-		m_state->add_object_member_value(detail_json_archives::optional_value_member_name);
+		bool const create_new_scope = m_state->stack.back().is_optional_scope;
+		if (create_new_scope)
+		{
+			m_state->set_object();
+			m_state->add_object_member_value(detail_json_archives::optional_value_member_name);
+		}
+		m_state->stack.back().is_optional_scope = true;
+
 		if (optional_object.has_value())
 		{
 			// Valid optional.
 			optional_object.serialize_value(*this);
-			m_state->close_value();
+			m_state->force_object_if_null();
 		}
-		else
+
+		m_state->stack.back().is_optional_scope = false;
+		if (create_new_scope)
 		{
-			// Empty optional.
-			m_state->close_null_value();
+			m_state->close_value();
 		}
 	}
 	else
@@ -589,7 +610,7 @@ void json_output_archive::enter_section(char const* t_name)
 	}
 
 	// The enclosing section is a JSON object.
-	detail_json_archives::rapidjson_value& scope = m_state->stack.back();
+	detail_json_archives::rapidjson_value& scope = m_state->stack.back().value;
 	if (!scope.IsObject())
 	{
 		// This might be the first sub-section in the current scope.
@@ -608,6 +629,7 @@ void json_output_archive::exit_section()
 	}
 
 	// Close the current scope.
+	m_state->force_object_if_null();
 	m_state->close_value();
 }
 

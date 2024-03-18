@@ -689,14 +689,28 @@ KM_TEST("km/serialization/archives/json/input/bit_set")
 KM_TEST("km/serialization/archives/json/output/optional")
 {
 	{
-		std::optional<int> const value{ 99 };
-		const_string_view constexpr json = R"({"value":99})"_tsv;
+		std::optional<int> const value{ std::in_place, 99 };
+		const_string_view constexpr json = "99"_tsv;
 		json_output_archive_test(value, json);
 	}
 
 	// Empty optional.
 	{
-		std::optional<int> const value{};
+		std::optional<int> const value{ std::nullopt };
+		const_string_view constexpr json = "null"_tsv;
+		json_output_archive_test(value, json);
+	}
+
+	// Optional holding an optional holding a value.
+	{
+		std::optional<std::optional<int>> const value{ std::in_place, std::in_place, 7 };
+		const_string_view constexpr json = R"({"value":7})"_tsv;
+		json_output_archive_test(value, json);
+	}
+
+	// Optional holding an empty optional.
+	{
+		std::optional<std::optional<int>> const value{ std::in_place, std::nullopt };
 		const_string_view constexpr json = R"({"value":null})"_tsv;
 		json_output_archive_test(value, json);
 	}
@@ -706,14 +720,28 @@ KM_TEST("km/serialization/archives/json/output/optional")
 KM_TEST("km/serialization/archives/json/input/optional")
 {
 	{
-		std::optional<int> const value{ 0 };
-		const_string_view constexpr json = R"({"value":0})"_tsv;
+		std::optional<int> const value{ std::in_place, 0 };
+		const_string_view constexpr json = "0"_tsv;
 		json_input_archive_test(json, value);
 	}
 
 	// Empty optional.
 	{
-		std::optional<int> const value{};
+		std::optional<int> const value{ std::nullopt };
+		const_string_view constexpr json = "null"_tsv;
+		json_input_archive_test(json, value);
+	}
+
+	// Optional holding an optional holding a value.
+	{
+		std::optional<std::optional<int>> const value{ std::in_place, std::in_place, -2 };
+		const_string_view constexpr json = R"({"value":-2})"_tsv;
+		json_input_archive_test(json, value);
+	}
+
+	// Optional holding an empty optional.
+	{
+		std::optional<std::optional<int>> const value{ std::in_place, std::nullopt };
 		const_string_view constexpr json = R"({"value":null})"_tsv;
 		json_input_archive_test(json, value);
 	}
