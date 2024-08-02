@@ -1,7 +1,7 @@
 ﻿//!
-//! @file   utils/common.h
-//! @author KanjiMachine
-//! @brief  Common utilities for unit tests.
+//! \file   utils/common.h
+//! \author KanjiMachine
+//! \brief  Common utilities for unit tests.
 //!
 
 #pragma once
@@ -29,48 +29,48 @@ class archive;
 namespace km::serialization::unit_tests
 {
 
-//! @brief Compare 2 byte buffers for equality.
-//! @param t_left The first byte buffer.
-//! @param t_right The second byte buffer.
-//! @return true if the 2 buffers have the same content; false otherwise.
+//! \brief Compare 2 byte buffers for equality.
+//! \param t_left The first byte buffer.
+//! \param t_right The second byte buffer.
+//! \return true if the 2 buffers have the same content; false otherwise.
 bool are_byte_buffers_equal(span<std::byte const> t_left, span<std::byte const> t_right) noexcept;
 
-//! @brief Reinterpret a byte buffer as a UTF-8 or ASCII string view.
-//! @param t_buffer The byte buffer containing the string.
-//! @return A string view over the buffer.
+//! \brief Reinterpret a byte buffer as a UTF-8 or ASCII string view.
+//! \param t_buffer The byte buffer containing the string.
+//! \return A string view over the buffer.
 const_string_view buffer_to_string_view(span<std::byte const> t_buffer) noexcept;
 
-//! @brief Reinterpret an UTF-8 or ASCII string as a byte buffer view.
-//! @param t_string The string view.
-//! @return A byte buffer view over the string.
+//! \brief Reinterpret an UTF-8 or ASCII string as a byte buffer view.
+//! \param t_string The string view.
+//! \return A byte buffer view over the string.
 span<std::byte const> string_to_buffer_view(const_string_view t_string) noexcept;
 
-//! @brief 'Touch' a file (like the UNIX 'touch' command).
-//! @param t_file_path Path to the file to touch.
-//! @return true if the file was touched successfully; false otherwise.
+//! \brief 'Touch' a file (like the UNIX 'touch' command).
+//! \param t_file_path Path to the file to touch.
+//! \return true if the file was touched successfully; false otherwise.
 bool touch_file(std::string const& t_file_path);
 
-//! @brief Read the content of a file.
-//! @param t_file_path Path to the file to read.
-//! @return The file's content.
+//! \brief Read the content of a file.
+//! \param t_file_path Path to the file to read.
+//! \return The file's content.
 std::vector<std::byte> read_file(std::string const& t_file_path);
 
-//! @brief Write data to a file.
-//! The file's content will be overwritten.
-//! @param t_file_path Path to the file to write.
-//! @param t_data Data to write into the file.
-//! @return true on success; false otherwise.
+//! \brief Write data to a file.
+//! \note The file's content will be overwritten.
+//! \param t_file_path Path to the file to write.
+//! \param t_data Data to write into the file.
+//! \return true on success; false otherwise.
 bool write_file(std::string const& t_file_path, std::vector<std::byte> const& t_data);
 
-//! @brief Random byte generator.
+//! \brief Random byte generator.
 class random_byte_generator
 {
 public:
-	//! @brief Create a random byte generator instance.
+	//! \brief Create a random byte generator instance.
 	random_byte_generator();
 
-	//! @brief Get a random byte value.
-	//! @return A random byte value.
+	//! \brief Get a random byte value.
+	//! \return A random byte value.
 	std::byte operator()();
 
 private:
@@ -79,34 +79,34 @@ private:
 	std::size_t m_shift_counter;
 };
 
-//! @brief Serializable type used to test archives w.r.t. sections.
+//! \brief Serializable type used to test archives w.r.t. sections.
 struct section_test
 {
 	int int_section_value;
 	bool bool_section_value;
 	float float_section_value;
 
-	//! @brief Serialization function for 'section_test'.
-	//! This function does the following, in order:
+	//! \brief Serialization function for 'section_test'.
+	//! \details This function does the following, in order:
 	//! - It serializes 'int_section_value' within a section named 'int_section'.
 	//! - It serializes 'bool_section_value' within a section named 'bool_section'.
 	//! - It opens a nested section named 'nested_section'.
 	//!	- It serializes 'float_section_value' within a section named 'float_section'.
 	//! - It closes the nested section 'nested_section'.
-	//! @param t_archive The archive instance processing this object.
+	//! \param t_archive The archive instance processing this object.
 	void serialize(archive& t_archive);
 };
 
 bool operator==(section_test const& t_left, section_test const& t_right) noexcept;
 bool operator!=(section_test const& t_left, section_test const& t_right) noexcept;
 
-//! @brief Pretty print a 'section_test' object.
-//! @param t_stream The output stream.
-//! @param t_object The 'section_test' object.
-//! @return t_stream.
+//! \brief Pretty print a 'section_test' object.
+//! \param t_stream The output stream.
+//! \param t_object The 'section_test' object.
+//! \return t_stream.
 std::ostream& operator<<(std::ostream& t_stream, section_test const& t_object);
 
-//! @brief Helper that prints a std::wstring into a narrow char output stream (std::ostream).
+//! \brief Helper that prints a std::wstring into a narrow char output stream (std::ostream).
 struct print_wstring
 {
 	std::wstring const& value;
@@ -114,7 +114,7 @@ struct print_wstring
 std::ostream& operator<<(std::ostream& t_stream, print_wstring const& t_object);
 
 #if KM_HAS_CHAR8
-//! @brief Helper that prints a std::u8string into a narrow char output stream (std::ostream).
+//! \brief Helper that prints a std::u8string into a narrow char output stream (std::ostream).
 struct print_u8string
 {
 	std::u8string const& value;
@@ -122,28 +122,28 @@ struct print_u8string
 std::ostream& operator<<(std::ostream& t_stream, print_u8string const& t_object);
 #endif
 
-//! @brief Helper that prints a std::u16string into a narrow char output stream (std::ostream).
+//! \brief Helper that prints a std::u16string into a narrow char output stream (std::ostream).
 struct print_u16string
 {
 	std::u16string const& value;
 };
 std::ostream& operator<<(std::ostream& t_stream, print_u16string const& t_object);
 
-//! @brief Helper that prints a std::u32string into a narrow char output stream (std::ostream).
+//! \brief Helper that prints a std::u32string into a narrow char output stream (std::ostream).
 struct print_u32string
 {
 	std::u32string const& value;
 };
 std::ostream& operator<<(std::ostream& t_stream, print_u32string const& t_object);
 
-//! @brief Helper that prints a std::byte into a narrow char output stream (std::ostream).
+//! \brief Helper that prints a std::byte into a narrow char output stream (std::ostream).
 struct print_byte
 {
 	std::byte value;
 };
 std::ostream& operator<<(std::ostream& t_stream, print_byte const& t_object);
 
-//! @brief Helper that prints a km::span<std::byte const> into a narrow char output stream (std::ostream).
+//! \brief Helper that prints a km::span<std::byte const> into a narrow char output stream (std::ostream).
 struct print_byte_buffer
 {
 	span<std::byte const> value;
@@ -189,9 +189,9 @@ std::ostream& operator<<(std::ostream& t_stream, print_text_archive_encoding con
 constexpr std::size_t pretty_print_byte_span_limit = 256;
 constexpr std::size_t pretty_print_vector_limit = 32;
 
-//! @brief Get a wrapper that "pretty prints" an object into a narrow char stream (std::ostream).
-//! @param t_object The object to "pretty print".
-//! @return A suitable wrapper object to be fed to std::ostream, or a const reference to t_object itself if it doesn't have one.
+//! \brief Get a wrapper that "pretty prints" an object into a narrow char stream (std::ostream).
+//! \param t_object The object to "pretty print".
+//! \return A suitable wrapper object to be fed to std::ostream, or a const reference to t_object itself if it doesn't have one.
 template<typename T>
 auto pretty_print_wrapper(T const& t_object)
 {

@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/types/std_bitset.inl
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for std::bitset.
+//! \file   km/serialization/types/std_bitset.inl
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for std::bitset.
 //!
 
 #pragma once
@@ -18,7 +18,7 @@ namespace km::serialization
 namespace detail_std_bitset
 {
 
-//! @brief Serialization of std::bitset as bit set.
+//! \brief Serialization of std::bitset as bit set.
 template<std::size_t Size>
 class _impl final : public bit_set
 {

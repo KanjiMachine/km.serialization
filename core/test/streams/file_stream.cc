@@ -1,7 +1,7 @@
 ﻿//!
-//! @file   streams/file_stream.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for 'km::serialization::file_stream'.
+//! \file   streams/file_stream.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for 'km::serialization::file_stream'.
 //!
 
 // C++
@@ -24,8 +24,8 @@
 namespace km::serialization::unit_tests
 {
 
-//! @brief Get the path to the test file used by file stream tests.
-//! @return The path to the test file.
+//! \brief Get the path to the test file used by file stream tests.
+//! \return The path to the test file.
 std::string get_file_stream_test_file_path()
 {
 	const_string_view const tests_working_dir = test::dir();

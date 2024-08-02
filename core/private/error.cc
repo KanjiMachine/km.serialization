@@ -1,7 +1,7 @@
 //!
-//! @file   error.cc
-//! @author KanjiMachine
-//! @brief  Error handling in serialization code.
+//! \file   error.cc
+//! \author KanjiMachine
+//! \brief  Error handling in serialization code.
 //!
 
 #include "error.h"
@@ -21,12 +21,12 @@ namespace km::serialization
 namespace detail_error
 {
 
-//! @brief Generate the error message to embed in the exception object.
-//! @param t_error_category_name The error category name.
-//! @param t_stack_path The archive's serialization stack path.
-//! @param t_user_message The error message's user-provided content.
-//! @param t_user_args The format string arguments for the user-provided message.
-//! @return The error message to embed in the exception object.
+//! \brief Generate the error message to embed in the exception object.
+//! \param t_error_category_name The error category name.
+//! \param t_stack_path The archive's serialization stack path.
+//! \param t_user_message The error message's user-provided content.
+//! \param t_user_args The format string arguments for the user-provided message.
+//! \return The error message to embed in the exception object.
 static std::string _build_error_message(const_string_view t_error_category_name, std::string const& t_stack_path, char const* t_user_message, std::va_list t_user_args)
 {
 	constexpr char message_prefix_without_stack_path_format[] = KM_FMT_STRING_VIEW " serialization error: ";

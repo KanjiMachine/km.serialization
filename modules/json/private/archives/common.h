@@ -1,7 +1,7 @@
 //!
-//! @file   archives/common.h
-//! @author KanjiMachine
-//! @brief  Implementation details shared by JSON archives.
+//! \file   archives/common.h
+//! \author KanjiMachine
+//! \brief  Implementation details shared by JSON archives.
 //!
 
 #pragma once
@@ -14,6 +14,9 @@
 #include <km/string_view.h>
 #include <km/traits.h>
 #include <km/unicode.h>
+
+// km.serialization
+#include <km/serialization/stack_frame.h>
 
 namespace km::serialization::detail_json_archives
 {
@@ -41,7 +44,7 @@ struct char_type_to_encoding<char32_t> : std::integral_constant<unicode::encodin
 template<typename CharType>
 static constexpr unicode::encoding char_type_to_encoding_v = char_type_to_encoding<CharType>::value;
 
-//! @brief Custom stack frame for container elements.
+//! \brief Custom stack frame for container elements.
 class container_element_frame : public stack_frame
 {
 public:
@@ -68,22 +71,22 @@ private:
 	std::size_t m_index;
 };
 
-//! @brief RapidJSON document type used by the JSON archives.
+//! \brief RapidJSON document type used by the JSON archives.
 using rapidjson_document = rapidjson::GenericDocument<rapidjson::UTF8<char>, rapidjson::CrtAllocator, rapidjson::CrtAllocator>;
 
-//! @brief RapidJSON value type used by the JSON archives.
+//! \brief RapidJSON value type used by the JSON archives.
 using rapidjson_value = rapidjson::GenericValue<rapidjson::UTF8<char>, rapidjson::CrtAllocator>;
 
-//! @brief Initial stack capacity for RapidJSON documents.
+//! \brief Initial stack capacity for RapidJSON documents.
 constexpr std::size_t rapidjson_document_initial_stack_capacity = 1024;
 
-//! @brief The prefix used to identify blob data stored as base64-encoded string.
+//! \brief The prefix used to identify blob data stored as base64-encoded string.
 constexpr const_string_view base64_prefix = "base64:"_sv;
 
-//! @brief The prefix used to idenfity bit set data stored as a bit string (a sequence of '0's and '1's representing bit values).
+//! \brief The prefix used to idenfity bit set data stored as a bit string (a sequence of '0's and '1's representing bit values).
 constexpr const_string_view bit_string_prefix = "bitstring:"_sv;
 
-//! @brief Name of the object member that stores an optional's value.
+//! \brief Name of the object member that stores an optional's value.
 constexpr char optional_value_member_name[] = "value";
 
 }

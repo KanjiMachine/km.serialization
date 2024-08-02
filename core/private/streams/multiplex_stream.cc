@@ -1,7 +1,7 @@
 //!
-//! @file   streams/multiplex_stream.cc
-//! @author KanjiMachine
-//! @brief  Serialization stream that multiplexes the data flow through a dynamic set of streams.
+//! \file   streams/multiplex_stream.cc
+//! \author KanjiMachine
+//! \brief  Serialization stream that multiplexes the data flow through a dynamic set of streams.
 //!
 
 #include "streams/multiplex_stream.h"

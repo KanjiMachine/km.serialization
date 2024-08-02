@@ -1,7 +1,7 @@
 //!
-//! @file   archives/portable_binary_input_archive.cc
-//! @author KanjiMachine
-//! @brief  Input serialization archive that deserializes data encoded in a portable flat binary format.
+//! \file   archives/portable_binary_input_archive.cc
+//! \author KanjiMachine
+//! \brief  Input serialization archive that deserializes data encoded in a portable flat binary format.
 //!
 
 #include "archives/portable_binary_input_archive.h"
@@ -266,10 +266,10 @@ void portable_binary_input_archive::read_bool(bool& t_bool)
 	t_bool = (static_cast<int>(bool_byte) & 0x01);
 }
 
-//! @brief Read a char from an input stream.
-//! @param t_archive The archive.
-//! @param t_stream The input stream.
-//! @param t_char The char to read.
+//! \brief Read a char from an input stream.
+//! \param t_archive The archive.
+//! \param t_stream The input stream.
+//! \param t_char The char to read.
 template<typename T>
 void portable_binary_input_archive::read_char(T& t_char)
 {

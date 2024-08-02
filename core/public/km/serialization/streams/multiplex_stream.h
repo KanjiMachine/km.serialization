@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/streams/multiplex_stream.h
-//! @author KanjiMachine
-//! @brief  Serialization stream that multiplexes the data flow through a dynamic set of streams.
+//! \file   km/serialization/streams/multiplex_stream.h
+//! \author KanjiMachine
+//! \brief  Serialization stream that multiplexes the data flow through a dynamic set of streams.
 //!
 
 #pragma once
@@ -15,43 +15,43 @@
 namespace km::serialization
 {
 
-//! @brief Filter stream that multiplexes all the stream operations through a dynamic set of streams.
-//! The stream where all the operations are redirected to is called the 'active' stream. At most one stream can be active at a certain moment.
-//! This stream is never mappable.
+//! \brief Filter stream that multiplexes all the stream operations through a dynamic set of streams.
+//! \details The stream where all the operations are redirected to is called the 'active' stream. At most one stream can be active at a certain moment.
+//! This stream is not mappable.
 class multiplex_stream final : public stream
 {
 public:
-	//! @brief Construct a multiplex stream.
-	//! @param t_capabilities The stream's capabilities; the value stream_capability::map is ignored.
+	//! \brief Construct a multiplex stream.
+	//! \param t_capabilities The stream's capabilities; the value stream_capability::map is ignored.
 	KM_SERIALIZATION_API explicit multiplex_stream(stream_capabilities t_capabilities) noexcept;
 
 	multiplex_stream(multiplex_stream const&) = delete;
 	multiplex_stream(multiplex_stream&&) noexcept = delete;
 	KM_SERIALIZATION_API ~multiplex_stream();
 
-	//! @brief Check if there's an active stream set.
-	//! @return true if there's an active stream set; false otherwise.
+	//! \brief Check if there's an active stream set.
+	//! \return true if there's an active stream set; false otherwise.
 	KM_SERIALIZATION_API bool has_active_stream() const noexcept;
 
-	//! @brief Add a stream.
-	//! If the stream to add is not compatible with this stream's capabilities then it won't be added.
-	//! @param t_stream The stream to add.
-	//! @return true if the stream was added successfully; false otherwise.
+	//! \brief Add a stream.
+	//! \details If the stream to add is not compatible with this stream's capabilities then it won't be added.
+	//! \param t_stream The stream to add.
+	//! \return true if the stream was added successfully; false otherwise.
 	KM_SERIALIZATION_API bool add_stream(stream& t_stream);
 
-	//! @brief Remove a stream.
-	//! If the active stream is being removed, then the active stream needs to be set again.
-	//! @param t_stream The stream to add.
-	//! @return true if the stream was added successfully; false otherwise.
+	//! \brief Remove a stream.
+	//! \details If the active stream is being removed, then the active stream needs to be set again.
+	//! \param t_stream The stream to add.
+	//! \return true if the stream was added successfully; false otherwise.
 	KM_SERIALIZATION_API bool remove_stream(stream& t_stream);
 
-	//! @brief Remove all the streams.
+	//! \brief Remove all the streams.
 	KM_SERIALIZATION_API void remove_all_streams();
 
-	//! @brief Set the active stream.
-	//! The stream must have been added with add_stream().
-	//! @param t_stream The stream to set as active.
-	//! @return true if the stream was successfully set as active; false otherwise.
+	//! \brief Set the active stream.
+	//! \details The stream must have been added with add_stream().
+	//! \param t_stream The stream to set as active.
+	//! \return true if the stream was successfully set as active; false otherwise.
 	KM_SERIALIZATION_API bool set_active_stream(stream& t_stream);
 
 	// stream
@@ -66,9 +66,9 @@ public:
 	multiplex_stream& operator=(multiplex_stream&&) noexcept = delete;
 
 private:
-	//! @brief Get the active stream.
-	//! Precondition: this stream has an active stream.
-	//! @return The active stream.
+	//! \brief Get the active stream.
+	//! \note Precondition: this stream has an active stream.
+	//! \return The active stream.
 	stream& get_active_stream() const noexcept;
 
 private:

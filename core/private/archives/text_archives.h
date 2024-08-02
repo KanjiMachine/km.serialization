@@ -1,7 +1,7 @@
 //!
-//! @file   archives/text_archives.h
-//! @author KanjiMachine
-//! @brief  Implementation details shared by text archives implementations.
+//! \file   archives/text_archives.h
+//! \author KanjiMachine
+//! \brief  Implementation details shared by text archives implementations.
 //!
 
 #pragma once
@@ -29,49 +29,49 @@
 namespace km::serialization::detail_text_archives
 {
 
-//! @brief Code point of the separator character (semicolon).
+//! \brief Code point of the separator character (semicolon).
 constexpr unicode::code_point separator_code_point = 0x003B_uc;
 
-//! @brief Code point of the container open character (open square bracket).
+//! \brief Code point of the container open character (open square bracket).
 constexpr unicode::code_point container_open_code_point = 0x005B_uc;
 
-//! @brief Code point of the container close character (close square bracket).
+//! \brief Code point of the container close character (close square bracket).
 constexpr unicode::code_point container_close_code_point = 0x005D_uc;
 
-//! @brief Code point of the container element separator character (vertical line).
+//! \brief Code point of the container element separator character (vertical line).
 constexpr unicode::code_point container_element_separator_code_point = 0x007C_uc;
 
-//! @brief Code point of the special character that identifies an empty string (asterisk).
+//! \brief Code point of the special character that identifies an empty string (asterisk).
 constexpr unicode::code_point empty_string_code_point = 0x002A_uc;
 
-//! @brief Code point of the escape character (backslash).
+//! \brief Code point of the escape character (backslash).
 constexpr unicode::code_point escape_code_point = 0x005C_uc;
 
-//! @brief The last code point supported by the ASCII encoding.
-//! All the code points from 0 up to this value represent ASCII characters.
+//! \brief The last code point supported by the ASCII encoding.
+//! \details All the code points from 0 up to this value represent ASCII characters.
 //! ASCII escape tables must contain one entry per ASCII character.
 constexpr unicode::code_point last_ascii_code_point = 0x007F_uc;
 
-//! @brief The boolean value 'true', as string.
-//! This string is actually encoded in UTF-8, but it must be ASCII-compatible.
+//! \brief The boolean value 'true', as string.
+//! \details This string is actually encoded in UTF-8, but it must be ASCII-compatible.
 constexpr const_u8string_view string_true_ascii = u8"true"_sv;
 
-//! @brief The boolean value 'false', as string.
-//! This string is actually encoded in UTF-8, but it must be ASCII-compatible.
+//! \brief The boolean value 'false', as string.
+//! \details This string is actually encoded in UTF-8, but it must be ASCII-compatible.
 constexpr const_u8string_view string_false_ascii = u8"false"_sv;
 
-//! @brief Field value prefix used to identify blob data stored in the form of a base64-encoded string.
-//! This string is actually encoded in UTF-8, but it must be ASCII-compatible.
+//! \brief Field value prefix used to identify blob data stored in the form of a base64-encoded string.
+//! \details This string is actually encoded in UTF-8, but it must be ASCII-compatible.
 constexpr const_u8string_view base64_prefix_ascii = u8"base64:"_sv;
 
-//! @brief Field value prefix used to identify bit set data stored in the form of a bit string (a sequence of '0's and '1's representing bit values).
-//! This string is actually encoded in UTF-8, but it must be ASCII-compatible.
+//! \brief Field value prefix used to identify bit set data stored in the form of a bit string (a sequence of '0's and '1's representing bit values).
+//! \details This string is actually encoded in UTF-8, but it must be ASCII-compatible.
 constexpr const_u8string_view bit_string_prefix_ascii = u8"bitstring:"_sv;
 
-//! @brief Helper free function that computes the length in bytes of a code point using a specific encoding.
-//! @tparam Encoding The encoding to use.
-//! @param t_code_point The code point.
-//! @return The length in bytes of t_code_point when encoded with Encoding.
+//! \brief Helper free function that computes the length in bytes of a code point using a specific encoding.
+//! \tparam Encoding The encoding to use.
+//! \param t_code_point The code point.
+//! \return The length in bytes of t_code_point when encoded with Encoding.
 template<unicode::encoding Encoding>
 std::size_t count_bytes(unicode::code_point t_code_point) noexcept
 {
@@ -93,9 +93,9 @@ namespace traits
 
 using namespace ::km::traits;
 
-//! @brief Trait class that maps an encoding to its name.
-//! The name is usually embedded in error messages.
-//! @tparam Encoding The encoding.
+//! \brief Trait class that maps an encoding to its name.
+//! \details The name is usually embedded in error messages.
+//! \tparam Encoding The encoding.
 template<unicode::encoding Encoding>
 struct encoding_name {};
 
@@ -153,17 +153,17 @@ struct encoding_name<unicode::encoding::ucs2>
 	static constexpr char value[] = "UCS-2";
 };
 
-//! @brief String used when the encoding is not recognized.
+//! \brief String used when the encoding is not recognized.
 constexpr char unknown_encoding_name[] = "<unknown>";
 
-//! @brief Compile-time constant equal to the encoding's name.
-//! The name is usually embedded in error messages.
-//! @tparam Encoding The encoding.
+//! \brief Compile-time constant equal to the encoding's name.
+//! \details The name is usually embedded in error messages.
+//! \tparam Encoding The encoding.
 template<unicode::encoding Encoding>
 constexpr char const* encoding_name_v = encoding_name<Encoding>::value;
 
-//! @brief Trait class that maps a char type to the encoding assumed for strings of such type.
-//! @tparam T The char type.
+//! \brief Trait class that maps a char type to the encoding assumed for strings of such type.
+//! \tparam T The char type.
 template<typename T>
 struct char_encoding {};
 
@@ -217,13 +217,13 @@ static_assert(
 	unicode::code_unit_size<char_encoding<char32_t>::value>() == sizeof(char32_t),
 	"Text archives assume that 'char32_t' has the same size as an UTF-32 code unit.");
 
-//! @brief Compile-time constant equal to the encoding assumed for strings of a specific char type.
-//! @tparam T The char type.
+//! \brief Compile-time constant equal to the encoding assumed for strings of a specific char type.
+//! \tparam T The char type.
 template<typename T>
 constexpr unicode::encoding char_encoding_v = char_encoding<T>::value;
 
-//! @brief Trait class that maps a type that must be parsed as number to its corresponding numeric type.
-//! @tparam T The type.
+//! \brief Trait class that maps a type that must be parsed as number to its corresponding numeric type.
+//! \tparam T The type.
 template<typename T>
 struct parse_as_number_type {};
 
@@ -247,8 +247,8 @@ struct parse_as_number_type<char32_t> : type_identity<std::uint32_t> {};
 template<>
 struct parse_as_number_type<std::byte> : type_identity<unsigned char> {};
 
-//! @brief Typedef corresponding to the numeric type used for a specific type that must be parsed as number.
-//! @tparam T The type.
+//! \brief Typedef corresponding to the numeric type used for a specific type that must be parsed as number.
+//! \tparam T The type.
 template<typename T>
 using parse_as_number_type_t = typename parse_as_number_type<T>::type;
 

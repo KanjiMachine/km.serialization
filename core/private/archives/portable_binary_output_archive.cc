@@ -1,7 +1,7 @@
 //!
-//! @file   archives/portable_binary_output_archive.cc
-//! @author KanjiMachine
-//! @brief  Output serialization archive that serializes data in a portable flat binary format.
+//! \file   archives/portable_binary_output_archive.cc
+//! \author KanjiMachine
+//! \brief  Output serialization archive that serializes data in a portable flat binary format.
 //!
 
 #include "archives/portable_binary_output_archive.h"

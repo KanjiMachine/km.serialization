@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/types/km_span.inl
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for km::span.
+//! \file   km/serialization/types/km_span.inl
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for km::span.
 //!
 
 #pragma once
@@ -23,7 +23,7 @@ namespace km::serialization
 namespace detail_km_span
 {
 
-//! @brief Serialization of km::span as bit set (bool only).
+//! \brief Serialization of km::span as bit set (bool only).
 template<typename T>
 class _bit_set_impl final : public bit_set
 {
@@ -160,7 +160,7 @@ private:
 	type m_container;
 };
 
-//! @brief Serialization of km::span as blob (std::byte only).
+//! \brief Serialization of km::span as blob (std::byte only).
 template<typename T>
 class _blob_impl final : public blob
 {
@@ -234,7 +234,7 @@ private:
 	type m_container;
 };
 
-//! @brief Serialization of km::span as generic container.
+//! \brief Serialization of km::span as generic container.
 template<typename T>
 class _container_impl final : public container
 {

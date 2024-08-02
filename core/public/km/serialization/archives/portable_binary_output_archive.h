@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/archives/portable_binary_output_archive.h
-//! @author KanjiMachine
-//! @brief  Output serialization archive that serializes data in a portable flat binary format.
+//! \file   km/serialization/archives/portable_binary_output_archive.h
+//! \author KanjiMachine
+//! \brief  Output serialization archive that serializes data in a portable flat binary format.
 //!
 
 #pragma once
@@ -53,8 +53,8 @@ namespace km::serialization
 class portable_binary_output_archive final : public archive
 {
 public:
-	//! @brief Construct a portable binary output archive.
-	//! @param t_output_stream The stream where to write the output data.
+	//! \brief Construct a portable binary output archive.
+	//! \param t_output_stream The stream where to write the output data.
 	KM_SERIALIZATION_API explicit portable_binary_output_archive(stream& t_output_stream);
 
 	portable_binary_output_archive(portable_binary_output_archive const&) = delete;
@@ -70,40 +70,40 @@ protected:
 	// ~archive
 
 private:
-	//! @brief Write data.
-	//! @param t_data The buffer containing the data to write; its length determines how many bytes to write.
+	//! \brief Write data.
+	//! \param t_data The buffer containing the data to write; its length determines how many bytes to write.
 	void write(span<std::byte const> t_data);
 
-	//! @brief Write a number.
-	//! @param t_number Data to write.
-	//! @return true if the numeric type is supported; false otherwise.
+	//! \brief Write a number.
+	//! \param t_number Data to write.
+	//! \return true if the numeric type is supported; false otherwise.
 	template<typename T>
 	bool write_number(T const& t_number);
 
-	//! @brief Write a bool.
-	//! @param t_bool Data to write.
+	//! \brief Write a bool.
+	//! \param t_bool Data to write.
 	void write_bool(bool t_bool);
 
-	//! @brief Write a char.
-	//! @param t_char Data to write.
+	//! \brief Write a char.
+	//! \param t_char Data to write.
 	template<typename T>
 	void write_char(T const& t_char);
 
-	//! @brief Write a container.
-	//! @param t_container Data to write.
+	//! \brief Write a container.
+	//! \param t_container Data to write.
 	void write_container(container& t_container);
 
-	//! @brief Write a string.
-	//! @param t_string Data to write.
+	//! \brief Write a string.
+	//! \param t_string Data to write.
 	template<typename T, typename Traits>
 	void write_string(basic_string<T, Traits> const& t_string);
 
-	//! @brief Write a blob.
-	//! @param t_blob Data to write.
+	//! \brief Write a blob.
+	//! \param t_blob Data to write.
 	void write_blob(blob const& t_blob);
 
-	//! @brief Write a bit set.
-	//! @param t_bit_set Data to write.
+	//! \brief Write a bit set.
+	//! \param t_bit_set Data to write.
 	void write_bit_set(bit_set& t_bit_set);
 
 private:

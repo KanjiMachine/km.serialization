@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/narrow_cast.inl
-//! @author KanjiMachine
-//! @brief  Narrow cast for integral types that throws a run-time serialization error if the cast fails.
+//! \file   km/serialization/narrow_cast.inl
+//! \author KanjiMachine
+//! \brief  Narrow cast for integral types that throws a run-time serialization error if the cast fails.
 //!
 
 #pragma once
@@ -20,7 +20,7 @@
 namespace km::serialization
 {
 
-template<typename T, typename U, typename>
+template<typename T, typename U, std::enable_if_t<std::conjunction_v<std::is_arithmetic<T>, std::is_arithmetic<U>>>*>
 constexpr T narrow_cast(U t_value, archive const& t_archive)
 {
 	if constexpr (traits::is_non_narrowing_conversion_v<T, U>)

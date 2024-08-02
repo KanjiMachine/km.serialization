@@ -1,7 +1,7 @@
 //!
-//! @file   interfaces/optional.cc
-//! @author KanjiMachine
-//! @brief  Optional value serialization.
+//! \file   interfaces/optional.cc
+//! \author KanjiMachine
+//! \brief  Optional value serialization.
 //!
 
 #include "interfaces/optional.h"

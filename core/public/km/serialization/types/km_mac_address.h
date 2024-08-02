@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/types/km_mac_address.h
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for km::mac_address.
+//! \file   km/serialization/types/km_mac_address.h
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for km::mac_address.
 //!
 
 #pragma once

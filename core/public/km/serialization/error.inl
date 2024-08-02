@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/error.inl
-//! @author KanjiMachine
-//! @brief  Error handling in serialization code.
+//! \file   km/serialization/error.inl
+//! \author KanjiMachine
+//! \brief  Error handling in serialization code.
 //!
 
 #pragma once

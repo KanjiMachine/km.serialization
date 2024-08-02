@@ -1,7 +1,7 @@
 //!
-//! @file   archives/binary_input_archive.cc
-//! @author KanjiMachine
-//! @brief  Input serialization archive that deserializes data encoded in a flat binary format.
+//! \file   archives/binary_input_archive.cc
+//! \author KanjiMachine
+//! \brief  Input serialization archive that deserializes data encoded in a flat binary format.
 //!
 
 #include "archives/binary_input_archive.h"

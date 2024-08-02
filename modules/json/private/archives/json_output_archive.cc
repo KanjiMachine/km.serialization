@@ -1,7 +1,7 @@
 //!
-//! @file   archives/json_output_archive.cc
-//! @author KanjiMachine
-//! @brief  Output archive based on the JSON standard.
+//! \file   archives/json_output_archive.cc
+//! \author KanjiMachine
+//! \brief  Output archive based on the JSON standard.
 //!
 
 #include "archives/json_output_archive.h"
@@ -43,8 +43,8 @@ namespace km::serialization
 namespace detail_json_output_archive
 {
 
-//! @brief Custom RapidJSON stream class that funnels the output through the km::serialization::stream object.
-//! Check the RapidJSON documentation for more details about the implemented member functions.
+//! \brief Custom RapidJSON stream class that funnels the output through the km::serialization::stream object.
+//! \details Check the RapidJSON documentation for more details about the implemented member functions.
 //! This class might follow a different naming convention for its members in order to meet the requirements for RapidJSON streams.
 class _rapidjson_stream
 {
@@ -127,11 +127,11 @@ private:
 	}
 
 private:
-	//! @brief The JSON archive associated to this RapidJSON stream.
+	//! \brief The JSON archive associated to this RapidJSON stream.
 	json_output_archive& m_archive;
-	//! @brief The serialization stream object where the data will be written.
+	//! \brief The serialization stream object where the data will be written.
 	stream& m_stream;
-	//! @brief An intermediate buffer that stores the data received from the writer before being written into the serialization stream object.
+	//! \brief An intermediate buffer that stores the data received from the writer before being written into the serialization stream object.
 	std::vector<char> m_temp_buffer;
 };
 
@@ -154,37 +154,37 @@ struct _stack_entry
 
 }
 
-//! @brief Struct storing the internal state of the JSON output archive.
+//! \brief Struct storing the internal state of the JSON output archive.
 struct json_output_archive::state
 {
-	//! @brief The JSON archive owning this state.
+	//! \brief The JSON archive owning this state.
 	json_output_archive& owner;
 
-	//! @brief The output stream.
+	//! \brief The output stream.
 	stream& output_stream;
 
-	//! @brief Allocator instance for all the RapidJSON objects.
+	//! \brief Allocator instance for all the RapidJSON objects.
 	rapidjson::CrtAllocator allocator;
 
-	//! @brief The JSON document object that is being built.
+	//! \brief The JSON document object that is being built.
 	detail_json_archives::rapidjson_document document{ &allocator, detail_json_archives::rapidjson_document_initial_stack_capacity, &allocator };
 
-	//! @brief Scope stack of JSON values.
+	//! \brief Scope stack of JSON values.
 	std::vector<detail_json_output_archive::_stack_entry> stack;
 
-	//! @brief Output indentation settings.
-	//! A negative value disables indentation.
+	//! \brief Output indentation settings.
+	//! \details A negative value disables indentation.
 	int indent;
 
-	//! @brief Whether or not to use tabs instead of spaces for indentation.
-	//! It's meaningful only if indent is non-negative.
+	//! \brief Whether or not to use tabs instead of spaces for indentation.
+	//! \details It's meaningful only if indent is non-negative.
 	bool indent_with_tabs;
 
-	//! @brief Uncaught exceptions count. Used to determine whether exceptions should be rethrown by the destructor.
+	//! \brief Uncaught exceptions count. Used to determine whether exceptions should be rethrown by the destructor.
 	int uncaught_exceptions = std::uncaught_exceptions();
 
-	//! @brief Check whether the current scope represents a null value.
-	//! The archive never outputs null values, so they're used as sentinel for fresh values that needs to be initialized.
+	//! \brief Check whether the current scope represents a null value.
+	//! \details The archive never outputs null values, so they're used as sentinel for fresh values that needs to be initialized.
 	void check_null_scope()
 	{
 		detail_json_archives::rapidjson_value& value = stack.back().value;
@@ -194,9 +194,9 @@ struct json_output_archive::state
 		}
 	}
 
-	//! @brief Set the current scope's value to be a Number.
-	//! This function makes the writer output the value as a signed integer.
-	//! @param t_value The value to set.
+	//! \brief Set the current scope's value to be a Number.
+	//! \details This function makes the writer output the value as a signed integer.
+	//! \param t_value The value to set.
 	void set_signed_integer_number(std::int64_t t_value)
 	{
 		check_null_scope();
@@ -283,7 +283,7 @@ struct json_output_archive::state
 		value.SetObject();
 	}
 
-	//! @brief Set the current scope's value to be an Array.
+	//! \brief Set the current scope's value to be an Array.
 	void set_array()
 	{
 		check_null_scope();
@@ -291,8 +291,8 @@ struct json_output_archive::state
 		value.SetArray();
 	}
 
-	//! @brief Add a new member to the current Object scope.
-	//! @param t_key The key to use for the new value.
+	//! \brief Add a new member to the current Object scope.
+	//! \param t_key The key to use for the new value.
 	void add_object_member_value(char const* t_key)
 	{
 		detail_json_archives::rapidjson_value& scope = stack.back().value;
@@ -306,7 +306,7 @@ struct json_output_archive::state
 		stack.emplace_back(new_scope);
 	}
 
-	//! @brief Add a new element to the current Array scope.
+	//! \brief Add a new element to the current Array scope.
 	void add_array_element_value()
 	{
 		detail_json_archives::rapidjson_value& scope = stack.back().value;

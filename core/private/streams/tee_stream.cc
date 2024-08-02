@@ -1,7 +1,7 @@
 //!
-//! @file   streams/tee_stream.cc
-//! @author KanjiMachine
-//! @brief  Serialization stream that writes all the data to an additional stream.
+//! \file   streams/tee_stream.cc
+//! \author KanjiMachine
+//! \brief  Serialization stream that writes all the data to an additional stream.
 //!
 
 #include "streams/tee_stream.h"
@@ -12,10 +12,10 @@ namespace km::serialization
 namespace detail_tee_stream
 {
 
-//! @brief Compute the capabilities of the tee stream.
-//! @param t_main_stream The main stream.
-//! @param t_side_stream The side stream.
-//! @return The set of capabilities for the tee stream if the streams configuration is valid; an empty set otherwise.
+//! \brief Compute the capabilities of the tee stream.
+//! \param t_main_stream The main stream.
+//! \param t_side_stream The side stream.
+//! \return The set of capabilities for the tee stream if the streams configuration is valid; an empty set otherwise.
 static stream_capabilities compute_capabilities(stream const& t_main_stream, stream const& t_side_stream) noexcept
 {
 	return t_side_stream.is_output() *

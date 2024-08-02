@@ -1,7 +1,7 @@
 //!
-//! @file   streams/buffer_stream.cc
-//! @author KanjiMachine
-//! @brief  Serialization stream that keeps data in an internal buffer.
+//! \file   streams/buffer_stream.cc
+//! \author KanjiMachine
+//! \brief  Serialization stream that keeps data in an internal buffer.
 //!
 
 #include "streams/buffer_stream.h"

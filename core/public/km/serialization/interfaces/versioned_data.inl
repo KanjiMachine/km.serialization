@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/interfaces/versioned_data.h
-//! @author KanjiMachine
-//! @brief  Serialization of data with version information.
+//! \file   km/serialization/interfaces/versioned_data.h
+//! \author KanjiMachine
+//! \brief  Serialization of data with version information.
 //!
 
 #pragma once
@@ -45,7 +45,7 @@ private:
 
 }
 
-template<typename Version, typename SerializeDataCallback, typename>
+template<typename Version, typename SerializeDataCallback, std::enable_if_t<std::is_invocable_v<SerializeDataCallback, archive&, Version>>*>
 auto as_versioned_data(Version t_current_version, SerializeDataCallback&& t_serialize_data_callback)
 {
 	return detail_versioned_data::_impl{ std::move(t_current_version), std::move(t_serialize_data_callback) };

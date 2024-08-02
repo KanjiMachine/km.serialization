@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/streams/hash_stream.inl
-//! @author KanjiMachine
-//! @brief  Serialization stream that computes the hash of the data written to it.
+//! \file   km/serialization/streams/hash_stream.inl
+//! \author KanjiMachine
+//! \brief  Serialization stream that computes the hash of the data written to it.
 //!
 
 #pragma once

@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/types/std_array.inl
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for std::array.
+//! \file   km/serialization/types/std_array.inl
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for std::array.
 //!
 
 #pragma once
@@ -20,7 +20,7 @@ namespace km::serialization
 namespace detail_std_array
 {
 
-//! @brief Serialization of std::array as bit set (bool only).
+//! \brief Serialization of std::array as bit set (bool only).
 template<std::size_t Size>
 class _bit_set_impl final : public bit_set
 {
@@ -110,7 +110,7 @@ private:
 	type& m_container;
 };
 
-//! @brief Serialization of std::array as blob (std::byte only).
+//! \brief Serialization of std::array as blob (std::byte only).
 template<std::size_t Size>
 class _blob_impl final : public blob
 {
@@ -184,7 +184,7 @@ private:
 	type& m_container;
 };
 
-//! @brief Serialization of std::array as generic container.
+//! \brief Serialization of std::array as generic container.
 template<typename T, std::size_t Size>
 class _container_impl final : public container
 {

@@ -1,7 +1,7 @@
 //!
-//! @file   interfaces/bit_set.cc
-//! @author KanjiMachine
-//! @brief  Serialization of a collection of bits.
+//! \file   interfaces/bit_set.cc
+//! \author KanjiMachine
+//! \brief  Serialization of a collection of bits.
 //!
 
 #include "interfaces/bit_set.h"
@@ -13,7 +13,7 @@
 namespace km::serialization::detail_bit_set
 {
 
-//! @brief Serialize bit_set as generic container.
+//! \brief Serialize bit_set as generic container.
 class _container_impl : public container
 {
 public:

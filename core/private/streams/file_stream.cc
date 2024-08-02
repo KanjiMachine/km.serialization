@@ -1,7 +1,7 @@
 //!
-//! @file   streams/file_stream.cc
-//! @author KanjiMachine
-//! @brief  Serialization stream using a file system file as backing storage.
+//! \file   streams/file_stream.cc
+//! \author KanjiMachine
+//! \brief  Serialization stream using a file system file as backing storage.
 //!
 
 #include "streams/file_stream.h"
@@ -32,7 +32,7 @@
 #include "buffered_file.h"
 
 #if defined(_XOPEN_UNIX) || defined(_POSIX_SHARED_MEMORY_OBJECTS)
-//! @brief km::serialization::stream_capability::map is supported.
+//! \brief km::serialization::stream_capability::map is supported.
 #define KM_SERIALIZATION_FILE_STREAM_CAN_MAP 1
 #endif
 
@@ -69,7 +69,7 @@ namespace detail_file_stream
 
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
 
-//! @brief Deleter class used with std::unique_ptr of std::FILE that takes care of closing the file.
+//! \brief Deleter class used with std::unique_ptr of std::FILE that takes care of closing the file.
 class file_deleter
 {
 public:
@@ -81,7 +81,7 @@ public:
 
 #elif KM_SERIALIZATION_FILE_STREAM_USE_POSIX_API
 
-//! @brief Low-level file I/O implementation via POSIX API.
+//! \brief Low-level file I/O implementation via POSIX API.
 class posix_file : public streams_utils::buffered_file<posix_file>
 {
 	using _base = streams_utils::buffered_file<posix_file>;
@@ -102,10 +102,10 @@ public:
 	}
 
 private:
-	//! @brief Read implementation for buffered_file.
-	//! @param t_input_buffer Pointer to the input buffer.
-	//! @param t_amount Length of the input buffer.
-	//! @return The amount of bytes read on success; 0 otherwise (m_has_error must be set).
+	//! \brief Read implementation for buffered_file.
+	//! \param t_input_buffer Pointer to the input buffer.
+	//! \param t_amount Length of the input buffer.
+	//! \return The amount of bytes read on success; 0 otherwise (m_has_error must be set).
 	stream_size do_read(std::byte* t_input_buffer, stream_size t_amount)
 	{
 		::ssize_t const bytes_read = ::read(m_fd, t_input_buffer, static_cast<std::size_t>(t_amount));
@@ -118,10 +118,10 @@ private:
 		return 0;
 	}
 
-	//! @brief Write implementation for buffered_file.
-	//! @param t_output_buffer Pointer to the output buffer.
-	//! @param t_amount Length of the output buffer.
-	//! @return The amount of bytes written on success; 0 otherwise (m_has_error must be set).
+	//! \brief Write implementation for buffered_file.
+	//! \param t_output_buffer Pointer to the output buffer.
+	//! \param t_amount Length of the output buffer.
+	//! \return The amount of bytes written on success; 0 otherwise (m_has_error must be set).
 	stream_size do_write(std::byte const* t_output_buffer, stream_size t_amount)
 	{
 		::ssize_t const bytes_written = ::write(m_fd, t_output_buffer, static_cast<std::size_t>(t_amount));
@@ -134,10 +134,10 @@ private:
 		return 0;
 	}
 
-	//! @brief Seek implementation for buffered_file.
-	//! @param t_offset The seek offset.
-	//! @param t_mode The seek mode.
-	//! @return The new offset on success; 0 otherwise (m_has_error must be set).
+	//! \brief Seek implementation for buffered_file.
+	//! \param t_offset The seek offset.
+	//! \param t_mode The seek mode.
+	//! \return The new offset on success; 0 otherwise (m_has_error must be set).
 	stream_size do_seek(stream_size t_offset, seek_mode t_mode)
 	{
 		int whence;
@@ -171,18 +171,18 @@ private:
 		return 0;
 	}
 
-	//! @brief Stream flush implementation for buffered_file.
-	//! @return true if the operation succeeded; false otherwise.
+	//! \brief Stream flush implementation for buffered_file.
+	//! \return true if the operation succeeded; false otherwise.
 	bool do_flush_stream()
 	{
 		return ::fsync(m_fd) == 0;
 	}
 
-	//! @brief Map implementation for buffered_file.
-	//! @param t_offset The offset from the beginning of the file where the mapping should start.
-	//! @param t_length The length of the area to map.
-	//! @param t_can_write Whether the mapped region should be writable.
-	//! @return A pointer to the beginning of the memory-mapped region on success; nullptr otherwise.
+	//! \brief Map implementation for buffered_file.
+	//! \param t_offset The offset from the beginning of the file where the mapping should start.
+	//! \param t_length The length of the area to map.
+	//! \param t_can_write Whether the mapped region should be writable.
+	//! \return A pointer to the beginning of the memory-mapped region on success; nullptr otherwise.
 	void* do_map(stream_size t_offset, stream_size t_length, bool t_can_write)
 	{
 		void* const mapped_address = ::mmap(
@@ -201,26 +201,26 @@ private:
 		return nullptr;
 	}
 
-	//! @brief Unmap implementation for buffered_file.
-	//! @param t_address Pointer to the beginning of the range to unmap.
-	//! @param t_length Length of the range to unmap.
-	//! @return true if the range was unmapped successfully, even if the mapping didn't exist; false if an error occurred.
+	//! \brief Unmap implementation for buffered_file.
+	//! \param t_address Pointer to the beginning of the range to unmap.
+	//! \param t_length Length of the range to unmap.
+	//! \return true if the range was unmapped successfully, even if the mapping didn't exist; false if an error occurred.
 	bool do_unmap(void* t_address, stream_size t_length)
 	{
 		return ::munmap(t_address, static_cast<std::size_t>(t_length)) == 0;
 	}
 
-	//! @brief Memory-mapped I/O flush implementation for buffered_file.
-	//! @param t_address Pointer to the beginning of the range to flush.
-	//! @param t_length Length of the range to flush.
-	//! @return true if the operation succeeded; false otherwise.
+	//! \brief Memory-mapped I/O flush implementation for buffered_file.
+	//! \param t_address Pointer to the beginning of the range to flush.
+	//! \param t_length Length of the range to flush.
+	//! \return true if the operation succeeded; false otherwise.
 	bool do_flush_mmio(void* t_address, stream_size t_length)
 	{
 		return ::msync(t_address, static_cast<std::size_t>(t_length), MS_SYNC | MS_INVALIDATE) == 0;
 	}
 
-	//! @brief Get the alignment requirements for offsets of memory-mapped regions.
-	//! @return The alignment value.
+	//! \brief Get the alignment requirements for offsets of memory-mapped regions.
+	//! \return The alignment value.
 	static std::uintptr_t get_map_alignment() noexcept
 	{
 		// This value doesn't change for the entire lifetime of the program, so we can cache it.
@@ -229,13 +229,13 @@ private:
 	}
 
 private:
-	//! @brief The file descriptor.
+	//! \brief The file descriptor.
 	int m_fd;
 };
 
 #elif KM_SERIALIZATION_FILE_STREAM_USE_WINDOWS_API
 
-//! @brief Struct representing an open Windows file.
+//! \brief Struct representing an open Windows file.
 class windows_file : public streams_utils::buffered_file<windows_file>
 {
 	using _base = streams_utils::buffered_file<windows_file>;
@@ -262,10 +262,10 @@ public:
 	}
 
 private:
-	//! @brief Read implementation for buffered_file.
-	//! @param t_input_buffer Pointer to the input buffer.
-	//! @param t_amount Length of the input buffer.
-	//! @return The amount of bytes read on success; 0 otherwise (m_has_error must be set).
+	//! \brief Read implementation for buffered_file.
+	//! \param t_input_buffer Pointer to the input buffer.
+	//! \param t_amount Length of the input buffer.
+	//! \return The amount of bytes read on success; 0 otherwise (m_has_error must be set).
 	stream_size do_read(std::byte* t_input_buffer, stream_size t_amount)
 	{
 		::DWORD bytes_read;
@@ -278,10 +278,10 @@ private:
 		return 0;
 	}
 
-	//! @brief Write implementation for buffered_file.
-	//! @param t_output_buffer Pointer to the output buffer.
-	//! @param t_amount Length of the output buffer.
-	//! @return The amount of bytes written on success; 0 otherwise (m_has_error must be set).
+	//! \brief Write implementation for buffered_file.
+	//! \param t_output_buffer Pointer to the output buffer.
+	//! \param t_amount Length of the output buffer.
+	//! \return The amount of bytes written on success; 0 otherwise (m_has_error must be set).
 	stream_size do_write(std::byte const* t_output_buffer, stream_size t_amount)
 	{
 		::DWORD bytes_written;
@@ -294,10 +294,10 @@ private:
 		return 0;
 	}
 
-	//! @brief Seek implementation for buffered_file.
-	//! @param t_offset The seek offset.
-	//! @param t_mode The seek mode.
-	//! @return The new offset on success; 0 otherwise (m_has_error must be set).
+	//! \brief Seek implementation for buffered_file.
+	//! \param t_offset The seek offset.
+	//! \param t_mode The seek mode.
+	//! \return The new offset on success; 0 otherwise (m_has_error must be set).
 	stream_size do_seek(stream_size t_offset, seek_mode t_mode)
 	{
 		::DWORD move_method;
@@ -345,18 +345,18 @@ private:
 		return 0;
 	}
 
-	//! @brief Stream flush implementation for buffered_file.
-	//! @return true if the operation succeeded; false otherwise.
+	//! \brief Stream flush implementation for buffered_file.
+	//! \return true if the operation succeeded; false otherwise.
 	bool do_flush_stream()
 	{
 		return ::FlushFileBuffers(m_handle) != FALSE;
 	}
 
-	//! @brief Map implementation for buffered_file.
-	//! @param t_offset The offset from the beginning of the file where the mapping should start.
-	//! @param t_length The length of the area to map.
-	//! @param t_can_write Whether the mapped region should be writable.
-	//! @return A pointer to the beginning of the memory-mapped region on success; nullptr otherwise.
+	//! \brief Map implementation for buffered_file.
+	//! \param t_offset The offset from the beginning of the file where the mapping should start.
+	//! \param t_length The length of the area to map.
+	//! \param t_can_write Whether the mapped region should be writable.
+	//! \return A pointer to the beginning of the memory-mapped region on success; nullptr otherwise.
 	void* do_map(stream_size t_offset, stream_size t_length, bool t_can_write)
 	{
 		if (m_file_mapping_handle == INVALID_HANDLE_VALUE)
@@ -388,26 +388,26 @@ private:
 		);
 	}
 
-	//! @brief Unmap implementation for buffered_file.
-	//! @param t_address Pointer to the beginning of the range to unmap.
-	//! @param t_length Length of the range to unmap.
-	//! @return true if the range was unmapped successfully, even if the mapping didn't exist; false if an error occurred.
+	//! \brief Unmap implementation for buffered_file.
+	//! \param t_address Pointer to the beginning of the range to unmap.
+	//! \param t_length Length of the range to unmap.
+	//! \return true if the range was unmapped successfully, even if the mapping didn't exist; false if an error occurred.
 	bool do_unmap(void* t_address, stream_size /*t_length*/)
 	{
 		return ::UnmapViewOfFile(t_address) != FALSE;
 	}
 
-	//! @brief Memory-mapped I/O flush implementation for buffered_file.
-	//! @param t_address Pointer to the beginning of the range to flush.
-	//! @param t_length Length of the range to flush.
-	//! @return true if the operation succeeded; false otherwise.
+	//! \brief Memory-mapped I/O flush implementation for buffered_file.
+	//! \param t_address Pointer to the beginning of the range to flush.
+	//! \param t_length Length of the range to flush.
+	//! \return true if the operation succeeded; false otherwise.
 	bool do_flush_mmio(void* t_address, stream_size t_length)
 	{
 		return ::FlushViewOfFile(t_address, static_cast<::SIZE_T>(t_length)) != FALSE;
 	}
 
-	//! @brief Get the alignment requirements for offsets of memory-mapped regions.
-	//! @return The alignment value.
+	//! \brief Get the alignment requirements for offsets of memory-mapped regions.
+	//! \return The alignment value.
 	static std::uintptr_t get_map_alignment() noexcept
 	{
 		// This value doesn't change for the entire lifetime of the program, so we can cache it.
@@ -423,18 +423,18 @@ private:
 	}
 
 private:
-	//! @brief The file handle.
+	//! \brief The file handle.
 	::HANDLE m_handle;
 
-	//! @brief The handle for the file mapping.
+	//! \brief The handle for the file mapping.
 	::HANDLE m_file_mapping_handle;
 };
 
 #endif
 
-//! @brief Extract the file open mode.
-//! @param t_mode The mode parameter passed to file_stream's constructor.
-//! @return The file open mode, without extra flags.
+//! \brief Extract the file open mode.
+//! \param t_mode The mode parameter passed to file_stream's constructor.
+//! \return The file open mode, without extra flags.
 static file_stream_mode get_file_mode(file_stream_mode t_mode) noexcept
 {
 	// The file mode is stored in the first 2 bits.
@@ -445,12 +445,12 @@ static file_stream_mode get_file_mode(file_stream_mode t_mode) noexcept
 	return t_mode & file_stream_mode(3);
 }
 
-//! @brief Implementation-dependent file open.
-//! @param t_file_path Path to the file to open.
-//! @param t_mode The mode parameter passed to file_stream's constructor.
-//! @param t_file Output parameter where to store an implementation-dependent file handle on success.
-//! @param t_capabilities Output parameter where to store the stream's computed capabilities on success.
-//! @return true if the file was opened successfully; false otherwise.
+//! \brief Implementation-dependent file open.
+//! \param t_file_path Path to the file to open.
+//! \param t_mode The mode parameter passed to file_stream's constructor.
+//! \param t_file Output parameter where to store an implementation-dependent file handle on success.
+//! \param t_capabilities Output parameter where to store the stream's computed capabilities on success.
+//! \return true if the file was opened successfully; false otherwise.
 static bool open(const_string_view t_file_path, file_stream_mode t_mode, void*& t_file, stream_capabilities& t_capabilities)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
@@ -750,8 +750,8 @@ static bool open(const_string_view t_file_path, file_stream_mode t_mode, void*& 
 #endif
 }
 
-//! @brief Implementation-dependent file close.
-//! @param t_file The implementation-dependent file handle.
+//! \brief Implementation-dependent file close.
+//! \param t_file The implementation-dependent file handle.
 static void close(void* t_file)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
@@ -772,9 +772,9 @@ static void close(void* t_file)
 #endif
 }
 
-//! @brief Implementation-dependent file error state check.
-//! @param t_file The implementation-dependent file handle.
-//! @return true if the file has errors; false otherwise.
+//! \brief Implementation-dependent file error state check.
+//! \param t_file The implementation-dependent file handle.
+//! \return true if the file has errors; false otherwise.
 static bool has_error(void* t_file)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
@@ -795,9 +795,9 @@ static bool has_error(void* t_file)
 #endif
 }
 
-//! @brief Implementation-dependent file size retrieval.
-//! @param t_file The implementation-dependent file handle.
-//! @return The file's size on success; 0 otherwise.
+//! \brief Implementation-dependent file size retrieval.
+//! \param t_file The implementation-dependent file handle.
+//! \return The file's size on success; 0 otherwise.
 static stream_size get_size(void* t_file)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
@@ -826,10 +826,10 @@ static stream_size get_size(void* t_file)
 #endif
 }
 
-//! @brief Implementation-dependent file read.
-//! @param t_file The implementation-dependent file handle.
-//! @param t_buffer The input buffer where to store the data being read.
-//! @return How many bytes have been read on success; 0 otherwise.
+//! \brief Implementation-dependent file read.
+//! \param t_file The implementation-dependent file handle.
+//! \param t_buffer The input buffer where to store the data being read.
+//! \return How many bytes have been read on success; 0 otherwise.
 static stream_size read(void* t_file, span<std::byte> t_buffer)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
@@ -850,10 +850,10 @@ static stream_size read(void* t_file, span<std::byte> t_buffer)
 #endif
 }
 
-//! @brief Implementation-dependent file write.
-//! @param t_file The implementation-dependent file handle.
-//! @param t_buffer The output buffer that contains the data to write.
-//! @return How many bytes have been written on success; 0 otherwise.
+//! \brief Implementation-dependent file write.
+//! \param t_file The implementation-dependent file handle.
+//! \param t_buffer The output buffer that contains the data to write.
+//! \return How many bytes have been written on success; 0 otherwise.
 static stream_size write(void* t_file, span<std::byte const> t_buffer)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
@@ -874,9 +874,9 @@ static stream_size write(void* t_file, span<std::byte const> t_buffer)
 #endif
 }
 
-//! @brief Implementation-dependent file cursor position retrieval.
-//! @param t_file The implementation-dependent file handle.
-//! @return The cursor's current position on success; 0 otherwise.
+//! \brief Implementation-dependent file cursor position retrieval.
+//! \param t_file The implementation-dependent file handle.
+//! \return The cursor's current position on success; 0 otherwise.
 static stream_size tell(void* t_file)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
@@ -897,11 +897,11 @@ static stream_size tell(void* t_file)
 #endif
 }
 
-//! @brief Implementation-dependent file cursor position change.
-//! @param t_file The implementation-dependent file handle.
-//! @param t_offset The offset to apply after the cursor's position has been manipulated according to the seek mode.
-//! @param t_mode How to manipulate the cursor's position before applying the offset.
-//! @return The new cursor's position on success; 0 otherwise.
+//! \brief Implementation-dependent file cursor position change.
+//! \param t_file The implementation-dependent file handle.
+//! \param t_offset The offset to apply after the cursor's position has been manipulated according to the seek mode.
+//! \param t_mode How to manipulate the cursor's position before applying the offset.
+//! \return The new cursor's position on success; 0 otherwise.
 static stream_size seek(void* t_file, stream_size t_offset, seek_mode t_mode)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
@@ -1018,9 +1018,9 @@ static bool unmap(void* t_file, span<std::byte const> t_buffer)
 #endif
 }
 
-//! @brief Implementation-dependent file flush.
-//! @param t_file The implementation-dependent file handle.
-//! @return true on success; false otherwise.
+//! \brief Implementation-dependent file flush.
+//! \param t_file The implementation-dependent file handle.
+//! \return true on success; false otherwise.
 static bool flush(void* t_file)
 {
 #if KM_SERIALIZATION_FILE_STREAM_USE_ISO_C_API
@@ -1043,13 +1043,13 @@ static bool flush(void* t_file)
 
 }
 
-//! @brief Struct used to forward the result of file_stream::open() to another constructor.
+//! \brief Struct used to forward the result of file_stream::open() to another constructor.
 struct file_stream::info
 {
-	//! @brief Implementation-dependent file handle associated to the opened file.
+	//! \brief Implementation-dependent file handle associated to the opened file.
 	void* file = nullptr;
 
-	//! @brief The computed stream capabilities.
+	//! \brief The computed stream capabilities.
 	stream_capabilities capabilities;
 };
 
@@ -1172,10 +1172,10 @@ bool file_stream::flush()
 	return false;
 }
 
-//! @brief Open a file.
-//! @param t_file_path Path to the file to open.
-//! @param file_stream_mode The file open mode.
-//! @return An implementation-defined struct containing information about the opened file.
+//! \brief Open a file.
+//! \param t_file_path Path to the file to open.
+//! \param file_stream_mode The file open mode.
+//! \return An implementation-defined struct containing information about the opened file.
 file_stream::info file_stream::open(const_string_view t_file_path, file_stream_mode t_mode)
 {
 	info stream_info;

@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/archives/text_input_archive.h
-//! @author KanjiMachine
-//! @brief  Output serialization archive that deserializes data from a flat one-line textual format.
+//! \file   km/serialization/archives/text_input_archive.h
+//! \author KanjiMachine
+//! \brief  Output serialization archive that deserializes data from a flat one-line textual format.
 //!
 
 #include "archives/text_input_archive.h"
@@ -29,18 +29,18 @@ namespace km::serialization
 namespace detail_text_input_archive
 {
 
-//! @brief Check if the the buffer contains a NIL code unit (all zeros).
-//! @param t_code_unit_buffer The buffer to check; it must be big enough.
-//! @return true if it contains a NIL code unit; false otherwise.
+//! \brief Check if the the buffer contains a NIL code unit (all zeros).
+//! \param t_code_unit_buffer The buffer to check; it must be big enough.
+//! \return true if it contains a NIL code unit; false otherwise.
 template<std::size_t ...Indices>
 constexpr bool _is_nil_code_unit(std::byte const* t_code_unit_buffer, std::index_sequence<Indices...>) noexcept
 {
 	return (t_code_unit_buffer[Indices] | ...) == std::byte{};
 }
 
-//! @brief Check if the the buffer contains a NIL code unit (all zeros).
-//! @param t_code_unit_buffer The buffer to check; it must be big enough.
-//! @return true if it contains a NIL code unit; false otherwise.
+//! \brief Check if the the buffer contains a NIL code unit (all zeros).
+//! \param t_code_unit_buffer The buffer to check; it must be big enough.
+//! \return true if it contains a NIL code unit; false otherwise.
 template<unicode::encoding Encoding>
 constexpr bool is_nil_code_unit(std::byte const* t_code_unit_buffer) noexcept
 {
@@ -48,10 +48,10 @@ constexpr bool is_nil_code_unit(std::byte const* t_code_unit_buffer) noexcept
 	return _is_nil_code_unit(t_code_unit_buffer, std::make_index_sequence<code_unit_size>{});
 }
 
-//! @brief ASCII escape table used for input.
-//! This table maps ASCII code points (used as index) to the character it represents when it's part of an escape sequence (the escape character followed by the escape code point).
+//! \brief ASCII escape table used for input.
+//! \details This table maps ASCII code points (used as index) to the character it represents when it's part of an escape sequence (the escape character followed by the escape code point).
 //! If the mapped value is an invalid code point, then the escape sequence is considered invalid.
-//! @note This table must be the reverse of 'detail_text_output_archive::ascii_output_escape_table'.
+//! \note This table must be the reverse of 'detail_text_output_archive::ascii_output_escape_table'.
 static constexpr unicode::code_point ascii_input_escape_table[] = {
 	/* 0x00 is not an escape code point */ {},
 	/* 0x01 is not an escape code point */ {},
@@ -286,9 +286,9 @@ text_input_archive::~text_input_archive()
 {
 }
 
-//! @brief Fill the decoding buffer from the input stream.
-//! @tparam InputEncoding The character encoding of the input data.
-//! @param t_input_stream The input string from which data is read.
+//! \brief Fill the decoding buffer from the input stream.
+//! \tparam InputEncoding The character encoding of the input data.
+//! \param t_input_stream The input string from which data is read.
 template<unicode::encoding InputEncoding>
 void text_input_archive::_fill_decoding_buffer(stream& t_input_stream)
 {
@@ -325,9 +325,9 @@ void text_input_archive::_fill_decoding_buffer(stream& t_input_stream)
 	}
 }
 
-//! @brief Resize the decoding buffer to its logical end.
-//! The buffer will be truncated at the first nil code unit.
-//! @tparam InputEncoding The character encoding of the input data.
+//! \brief Resize the decoding buffer to its logical end.
+//! \details The buffer will be truncated at the first nil code unit.
+//! \tparam InputEncoding The character encoding of the input data.
 template<unicode::encoding InputEncoding>
 void text_input_archive::_resize_decoding_buffer()
 {
@@ -355,9 +355,9 @@ void text_input_archive::_resize_decoding_buffer()
 	}
 }
 
-//! @brief Get the encoding's name from its read function.
-//! @param t_encoding_read The encoding read function.
-//! @return The encoding's name.
+//! \brief Get the encoding's name from its read function.
+//! \param t_encoding_read The encoding read function.
+//! \return The encoding's name.
 char const* text_input_archive::_get_encoding_name_by_read_function(_encoding_read_function t_encoding_read) noexcept
 {
 	// One entry per input encoding (text_archive_encoding).
@@ -387,9 +387,9 @@ char const* text_input_archive::_get_encoding_name_by_read_function(_encoding_re
 	}
 }
 
-//! @brief Get the encoding's name from its write function.
-//! @param t_encoding_write The encoding write function.
-//! @return The encoding's name.
+//! \brief Get the encoding's name from its write function.
+//! \param t_encoding_write The encoding write function.
+//! \return The encoding's name.
 char const* text_input_archive::_get_encoding_name_by_write_function(_encoding_write_function t_encoding_write) noexcept
 {
 	// One entry per supported encoding in native byte order.
@@ -553,8 +553,8 @@ bool text_input_archive::process(void* t_object, type_id t_type_id)
 	}
 }
 
-//! @brief Read the next code point as-is, without any special processing.
-//! @return The next code point in the decoding buffer.
+//! \brief Read the next code point as-is, without any special processing.
+//! \return The next code point in the decoding buffer.
 unicode::code_point text_input_archive::_read_raw_code_point()
 {
 	unicode::code_point code_point_read;
@@ -562,11 +562,11 @@ unicode::code_point text_input_archive::_read_raw_code_point()
 	return code_point_read;
 }
 
-//! @brief Read the next code point.
-//! Escape sequences are processed.
+//! \brief Read the next code point.
+//! \details Escape sequences are processed.
 //! If a special code point that represents end-of-field is found, then an invalid code point is returned and the position in the decoding buffer is left unchanged.
 //! If any other special code point is found, then serialization fails.
-//! @return The next code point in the decoding buffer; an invalid code point if end-of-field was reached.
+//! \return The next code point in the decoding buffer; an invalid code point if end-of-field was reached.
 unicode::code_point text_input_archive::_read_code_point()
 {
 	std::byte const* const decoding_buffer_backup = m_decoding_buffer_current;
@@ -619,20 +619,20 @@ unicode::code_point text_input_archive::_read_code_point()
 	return code_point_read;
 }
 
-//! @brief Read the content of an entire field.
-//! @tparam OutputEncoding The encoding to use when writing data into the output buffer.
-//! @param t_output Output buffer where the field's data will be written; if it's not big enough to contain the entire field's content, then serialization fails.
-//! @return How many bytes have been written in the output buffer.
+//! \brief Read the content of an entire field.
+//! \tparam OutputEncoding The encoding to use when writing data into the output buffer.
+//! \param t_output Output buffer where the field's data will be written; if it's not big enough to contain the entire field's content, then serialization fails.
+//! \return How many bytes have been written in the output buffer.
 template<unicode::encoding OutputEncoding>
 std::size_t text_input_archive::_read_field(span<std::byte> t_output)
 {
 	return _read_field(t_output, &unicode::write_code_point<OutputEncoding>);
 }
 
-//! @brief Read the content of an entire field.
-//! @param t_output Output buffer where the field's data will be written; if it's not big enough to contain the entire field's content, then serialization fails.
-//! @param t_output_encoding_write Encoding write function to use when writing data into the output buffer.
-//! @return How many bytes have been written in the output buffer.
+//! \brief Read the content of an entire field.
+//! \param t_output Output buffer where the field's data will be written; if it's not big enough to contain the entire field's content, then serialization fails.
+//! \param t_output_encoding_write Encoding write function to use when writing data into the output buffer.
+//! \return How many bytes have been written in the output buffer.
 std::size_t text_input_archive::_read_field(span<std::byte> t_output, _encoding_write_function t_output_encoding_write)
 {
 	std::byte* output_current = t_output.get_data();
@@ -700,8 +700,8 @@ std::size_t text_input_archive::_compute_next_string_length(_encoding_size_funct
 	return count;
 }
 
-//! @brief Parse the separator code point.
-//! If the next code point in the decoding buffer is not the field separator, then serialization fails.
+//! \brief Parse the separator code point.
+//! \details If the next code point in the decoding buffer is not the field separator, then serialization fails.
 void text_input_archive::_parse_separator()
 {
 	if (m_parse_separator)
@@ -714,8 +714,8 @@ void text_input_archive::_parse_separator()
 	}
 }
 
-//! @brief Parse a raw code point.
-//! If the next code point is not the requested one, then serialization fails.
+//! \brief Parse a raw code point.
+//! \details If the next code point is not the requested one, then serialization fails.
 void text_input_archive::_parse_raw_code_point(unicode::code_point t_code_point)
 {
 	std::byte const* const decoding_buffer_backup = m_decoding_buffer_current;
@@ -733,9 +733,9 @@ void text_input_archive::_parse_raw_code_point(unicode::code_point t_code_point)
 	}
 }
 
-//! @brief Parse the next field as number.
-//! @param t_number The output object with numeric type.
-//! @return true if the numeric type is supported for string-to-number conversions; false otherwise.
+//! \brief Parse the next field as number.
+//! \param t_number The output object with numeric type.
+//! \return true if the numeric type is supported for string-to-number conversions; false otherwise.
 template<typename T>
 bool text_input_archive::_parse_number(T& t_number)
 {
@@ -760,10 +760,10 @@ bool text_input_archive::_parse_number(T& t_number)
 	}
 }
 
-//! @brief Parse the next field as a number.
-//! This function parses a non-numeric type through its corresponding numeric type.
-//! @param t_number The output object with non-numeric type.
-//! @return true if the numeric type is supported for string-to-number conversions; false otherwise.
+//! \brief Parse the next field as a number.
+//! \details This function parses a non-numeric type through its corresponding numeric type.
+//! \param t_number The output object with non-numeric type.
+//! \return true if the numeric type is supported for string-to-number conversions; false otherwise.
 template<typename T>
 bool text_input_archive::_parse_as_number(T& t_object)
 {
@@ -782,8 +782,8 @@ bool text_input_archive::_parse_as_number(T& t_object)
 	}
 }
 
-//! @brief Parse the next field as a boolean value.
-//! @param t_number The output object.
+//! \brief Parse the next field as a boolean value.
+//! \param t_number The output object.
 void text_input_archive::_parse_bool(bool& t_object)
 {
 	_parse_separator();
@@ -806,8 +806,8 @@ void text_input_archive::_parse_bool(bool& t_object)
 	}
 }
 
-//! @brief Parse the next field as a container.
-//! @param t_number The output object.
+//! \brief Parse the next field as a container.
+//! \param t_number The output object.
 void text_input_archive::_parse_container(container& t_object)
 {
 	_parse_separator();
@@ -878,8 +878,8 @@ void text_input_archive::_parse_container(container& t_object)
 	_parse_raw_code_point(detail_text_archives::container_close_code_point);
 }
 
-//! @brief Parse the next field as a string.
-//! @param t_number The output object.
+//! \brief Parse the next field as a string.
+//! \param t_number The output object.
 template<typename T, typename Traits>
 void text_input_archive::_parse_string(basic_string<T, Traits>& t_object)
 {
@@ -910,8 +910,8 @@ void text_input_archive::_parse_string(basic_string<T, Traits>& t_object)
 	}
 }
 
-//! @brief Parse the next field as a blob.
-//! @param t_number The output object.
+//! \brief Parse the next field as a blob.
+//! \param t_number The output object.
 void text_input_archive::_parse_blob(blob& t_object)
 {
 	_parse_separator();
@@ -954,8 +954,8 @@ void text_input_archive::_parse_blob(blob& t_object)
 	}
 }
 
-//! @brief Parse the next field as a bit set.
-//! @param t_number The output object.
+//! \brief Parse the next field as a bit set.
+//! \param t_number The output object.
 void text_input_archive::_parse_bit_set(bit_set& t_object)
 {
 	_parse_separator();
@@ -1003,8 +1003,8 @@ void text_input_archive::_parse_bit_set(bit_set& t_object)
 	}
 }
 
-//! @brief Throw a serialization run-time error informing that a full code unit couldn't be parsed from the non-seekable input stream.
-//! @param t_bytes_read How many bytes have been actually read.
+//! \brief Throw a serialization run-time error informing that a full code unit couldn't be parsed from the non-seekable input stream.
+//! \param t_bytes_read How many bytes have been actually read.
 [[noreturn]] void text_input_archive::_throw_incomplete_code_unit(std::size_t t_bytes_read, std::size_t t_code_unit_size)
 {
 	throw runtime_error{
@@ -1016,9 +1016,9 @@ void text_input_archive::_parse_bit_set(bit_set& t_object)
 	};
 }
 
-//! @brief Throw a serialization run-time error informing that a full code unit couldn't be parsed from the seekable input stream/buffer.
-//! @param t_bytes_read How many bytes have been actually read.
-//! @param t_offset Input stream/buffer offset where the incomplete code point was found.
+//! \brief Throw a serialization run-time error informing that a full code unit couldn't be parsed from the seekable input stream/buffer.
+//! \param t_bytes_read How many bytes have been actually read.
+//! \param t_offset Input stream/buffer offset where the incomplete code point was found.
 [[noreturn]] void text_input_archive::_throw_incomplete_code_unit(std::size_t t_bytes_read, std::size_t t_code_unit_size, std::size_t t_offset)
 {
 	throw runtime_error{
@@ -1031,9 +1031,9 @@ void text_input_archive::_parse_bit_set(bit_set& t_object)
 	};
 }
 
-//! @brief Throw a serialization run-time error informing that an incomplete escape sequence was found in the input data.
-//! @param t_where Position in the input buffer where the incomplete escape sequence was found.
-//! @param t_offset Decoding buffer offset where the incomplete escape sequence was found.
+//! \brief Throw a serialization run-time error informing that an incomplete escape sequence was found in the input data.
+//! \param t_where Position in the input buffer where the incomplete escape sequence was found.
+//! \param t_offset Decoding buffer offset where the incomplete escape sequence was found.
 [[noreturn]] void text_input_archive::_throw_incomplete_escape_sequence(std::byte const* t_where)
 {
 	auto const offset = static_cast<std::size_t>(m_decoding_buffer_current - t_where);
@@ -1048,10 +1048,10 @@ void text_input_archive::_parse_bit_set(bit_set& t_object)
 namespace detail_text_input_archive
 {
 
-//! @brief Convert a code point to an UTF-8 string.
-//! @param t_code_point The code point to convert.
-//! @param t_conversion_buffer Buffer used for the conversion of the code point to UTF-8.
-//! @return A string view pointing to the subset of the conversion buffer that contains the converted code point.
+//! \brief Convert a code point to an UTF-8 string.
+//! \param t_code_point The code point to convert.
+//! \param t_conversion_buffer Buffer used for the conversion of the code point to UTF-8.
+//! \return A string view pointing to the subset of the conversion buffer that contains the converted code point.
 const_string_view _to_utf8(unicode::code_point t_code_point, std::byte* t_conversion_buffer) noexcept
 {
 	bool error;
@@ -1076,9 +1076,9 @@ const_string_view _to_utf8(unicode::code_point t_code_point, std::byte* t_conver
 
 }
 
-//! @brief Throw a serialization run-time error informing that an invalid escape sequence was found in the input data.
-//! @param t_where Position in the input buffer where the invalid escape sequence was found.
-//! @param t_escape_code_point The code point found in the escape sequence.
+//! \brief Throw a serialization run-time error informing that an invalid escape sequence was found in the input data.
+//! \param t_where Position in the input buffer where the invalid escape sequence was found.
+//! \param t_escape_code_point The code point found in the escape sequence.
 [[noreturn]] void text_input_archive::_throw_invalid_escape_sequence(std::byte const* t_where, unicode::code_point t_escape_code_point)
 {
 	auto const offset = static_cast<std::size_t>(m_decoding_buffer_current - t_where);
@@ -1094,9 +1094,9 @@ const_string_view _to_utf8(unicode::code_point t_code_point, std::byte* t_conver
 	};
 }
 
-//! @brief Throw a serialization run-time error informing that an unexpected character was found in the input data.
-//! @param t_where Position in the input buffer where the unexpected character was found.
-//! @param t_code_point The code point found.
+//! \brief Throw a serialization run-time error informing that an unexpected character was found in the input data.
+//! \param t_where Position in the input buffer where the unexpected character was found.
+//! \param t_code_point The code point found.
 [[noreturn]] void text_input_archive::_throw_unexpected_character(std::byte const* t_where, unicode::code_point t_code_point)
 {
 	auto const offset = static_cast<std::size_t>(m_decoding_buffer_current - t_where);
@@ -1112,8 +1112,8 @@ const_string_view _to_utf8(unicode::code_point t_code_point, std::byte* t_conver
 	};
 }
 
-//! @brief Throw a serialization run-time error informing that the end of the input data was reached unexpectedly.
-//! @param t_where Position in the input buffer before reaching the end-of-data.
+//! \brief Throw a serialization run-time error informing that the end of the input data was reached unexpectedly.
+//! \param t_where Position in the input buffer before reaching the end-of-data.
 [[noreturn]] void text_input_archive::_throw_unexpected_end_of_input(std::byte const* t_where)
 {
 	auto const offset = static_cast<std::size_t>(m_decoding_buffer_current - t_where);
@@ -1125,8 +1125,8 @@ const_string_view _to_utf8(unicode::code_point t_code_point, std::byte* t_conver
 	};
 }
 
-//! @brief Throw a serialization logic error informing that the output buffer allocated for the field is too small.
-//! @param t_where Position in the input buffer when the output buffer went out of space.
+//! \brief Throw a serialization logic error informing that the output buffer allocated for the field is too small.
+//! \param t_where Position in the input buffer when the output buffer went out of space.
 [[noreturn]] void text_input_archive::_throw_output_buffer_too_small(std::byte const* t_where)
 {
 	auto const offset = static_cast<std::size_t>(m_decoding_buffer_current - t_where);
@@ -1138,10 +1138,10 @@ const_string_view _to_utf8(unicode::code_point t_code_point, std::byte* t_conver
 	};
 }
 
-//! @brief Throw a serialization run-time error informing that the parsed code point cannot be encoded in the target encoding.
-//! @param t_where Position in the input buffer where the code point was parsed.
-//! @param t_code_point The code point that failed encoding.
-//! @param t_output_encoding_write Encoding function for output encoding.
+//! \brief Throw a serialization run-time error informing that the parsed code point cannot be encoded in the target encoding.
+//! \param t_where Position in the input buffer where the code point was parsed.
+//! \param t_code_point The code point that failed encoding.
+//! \param t_output_encoding_write Encoding function for output encoding.
 [[noreturn]] void text_input_archive::_throw_code_point_not_encodable(std::byte const* t_where, unicode::code_point t_code_point, _encoding_write_function t_output_encoding_write)
 {
 	auto const offset = static_cast<std::size_t>(m_decoding_buffer_current - t_where);
@@ -1155,10 +1155,10 @@ const_string_view _to_utf8(unicode::code_point t_code_point, std::byte* t_conver
 	};
 }
 
-//! @brief Throw a serialization run-time error informing that the field didn't contain a valid value.
-//! @param t_where Position in the input buffer where the value was parsed.
-//! @param t_field_type_name Name of the field type being parsed.
-//! @param t_reason Optional reason string to append at the end of the error message.
+//! \brief Throw a serialization run-time error informing that the field didn't contain a valid value.
+//! \param t_where Position in the input buffer where the value was parsed.
+//! \param t_field_type_name Name of the field type being parsed.
+//! \param t_reason Optional reason string to append at the end of the error message.
 [[noreturn]] void text_input_archive::_throw_invalid_field_value(std::byte const* t_where, const_string_view t_field_type_name, const_string_view t_reason)
 {
 	auto const offset = static_cast<std::size_t>(m_decoding_buffer_current - t_where);

@@ -1,7 +1,7 @@
 //!
-//! @file   interfaces/container.cc
-//! @author KanjiMachine
-//! @brief  Container serialization.
+//! \file   interfaces/container.cc
+//! \author KanjiMachine
+//! \brief  Container serialization.
 //!
 
 #include "interfaces/container.h"
@@ -25,10 +25,10 @@ namespace km::serialization
 namespace detail_container
 {
 
-//! @brief The key used when serializing the container's size.
+//! \brief The key used when serializing the container's size.
 constexpr char size_name[] = "size";
 
-//! @brief Prefix of keys used when serializing the container's elements.
+//! \brief Prefix of keys used when serializing the container's elements.
 constexpr char item_name_prefix[] = "item_";
 
 }

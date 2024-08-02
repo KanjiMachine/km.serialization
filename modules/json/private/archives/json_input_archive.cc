@@ -1,7 +1,7 @@
 //!
-//! @file   archives/json_input_archive.cc
-//! @author KanjiMachine
-//! @brief  Input archive based on the JSON standard.
+//! \file   archives/json_input_archive.cc
+//! \author KanjiMachine
+//! \brief  Input archive based on the JSON standard.
 //!
 
 #include "archives/json_input_archive.h"
@@ -41,8 +41,8 @@ namespace km::serialization
 namespace detail_json_input_archive
 {
 
-//! @brief Custom RapidJSON stream class that reads from a memory buffer (memory-mapped I/O).
-//! Check the RapidJSON documentation for more details about the implemented member functions.
+//! \brief Custom RapidJSON stream class that reads from a memory buffer (memory-mapped I/O).
+//! \details Check the RapidJSON documentation for more details about the implemented member functions.
 //! This class might follow a different naming convention for its members in order to meet the requirements for RapidJSON streams.
 class _rapidjson_mmio_stream
 {
@@ -112,8 +112,8 @@ private:
 	char const* m_end;
 };
 
-//! @brief Custom RapidJSON stream class that reads from the km::serialization::stream object via read().
-//! Check the RapidJSON documentation for more details about the implemented member functions.
+//! \brief Custom RapidJSON stream class that reads from the km::serialization::stream object via read().
+//! \details Check the RapidJSON documentation for more details about the implemented member functions.
 //! This class might follow a different naming convention for its members in order to meet the requirements for RapidJSON streams.
 class _rapidjson_read_stream
 {
@@ -257,28 +257,28 @@ std::basic_string<CharType> from_utf8_string(const_string_view t_string, json_in
 
 struct json_input_archive::state
 {
-	//! @brief The JSON archive owning this state.
+	//! \brief The JSON archive owning this state.
 	json_input_archive& owner;
 
-	//! @brief Allocator instance for all the RapidJSON objects.
+	//! \brief Allocator instance for all the RapidJSON objects.
 	rapidjson::CrtAllocator allocator;
 
-	//! @brief The parsed JSON document.
+	//! \brief The parsed JSON document.
 	detail_json_archives::rapidjson_document document{ &allocator, detail_json_archives::rapidjson_document_initial_stack_capacity, &allocator };
 
-	//! @brief The parser stack.
+	//! \brief The parser stack.
 	std::vector<detail_json_input_archive::_stack_entry> stack;
 
-	//! @brief Check if the current value is null or not.
-	//! @return true if it's null; false otherwise.
+	//! \brief Check if the current value is null or not.
+	//! \return true if it's null; false otherwise.
 	bool value_is_null() const
 	{
 		detail_json_input_archive::_stack_entry const& scope = stack.back();
 		return scope.value.IsNull();
 	}
 
-	//! @brief Parse the current value as a signed integer Number.
-	//! @return The parsed value, as signed integer.
+	//! \brief Parse the current value as a signed integer Number.
+	//! \return The parsed value, as signed integer.
 	std::int64_t parse_signed_integer_number()
 	{
 		detail_json_input_archive::_stack_entry& scope = stack.back();
@@ -290,8 +290,8 @@ struct json_input_archive::state
 		return scope.value.GetInt64();
 	}
 
-	//! @brief Parse the current value as a unsigned integer Number.
-	//! @return The parsed value, as unsigned integer.
+	//! \brief Parse the current value as a unsigned integer Number.
+	//! \return The parsed value, as unsigned integer.
 	std::uint64_t parse_unsigned_integer_number()
 	{
 		detail_json_input_archive::_stack_entry& scope = stack.back();
@@ -303,8 +303,8 @@ struct json_input_archive::state
 		return scope.value.GetUint64();
 	}
 
-	//! @brief Parse the current value as a floating point Number.
-	//! @return The parsed value, as floating point number.
+	//! \brief Parse the current value as a floating point Number.
+	//! \return The parsed value, as floating point number.
 	double parse_floating_point_number()
 	{
 		detail_json_input_archive::_stack_entry& scope = stack.back();
@@ -316,8 +316,8 @@ struct json_input_archive::state
 		return scope.value.GetDouble();
 	}
 
-	//! @brief Parse the current value as Boolean.
-	//! @return The parsed value, as boolean.
+	//! \brief Parse the current value as Boolean.
+	//! \return The parsed value, as boolean.
 	bool parse_boolean()
 	{
 		detail_json_input_archive::_stack_entry& scope = stack.back();
@@ -363,8 +363,8 @@ struct json_input_archive::state
 		throw runtime_error{ owner, "km::serialization::json_input_archive expected a String, but it found something else." };
 	}
 
-	//! @brief Parse the current value as an Array, and return its size.
-	//! @return The number of elements in the parsed Array.
+	//! \brief Parse the current value as an Array, and return its size.
+	//! \return The number of elements in the parsed Array.
 	std::size_t parse_array_size()
 	{
 		detail_json_input_archive::_stack_entry& scope = stack.back();
@@ -376,8 +376,8 @@ struct json_input_archive::state
 		return scope.value.Size();
 	}
 
-	//! @brief Find an object member and push it on the parser stack.
-	//! @param t_key The key of the object member to find.
+	//! \brief Find an object member and push it on the parser stack.
+	//! \param t_key The key of the object member to find.
 	void open_object_member_value(char const* t_key)
 	{
 		detail_json_input_archive::_stack_entry& scope = stack.back();
@@ -402,8 +402,8 @@ struct json_input_archive::state
 		stack.push_back(member_value);
 	}
 
-	//! @brief Push an array element on the parser stack.
-	//! @param t_index The index of the array element.
+	//! \brief Push an array element on the parser stack.
+	//! \param t_index The index of the array element.
 	void open_array_element_value(std::size_t t_index)
 	{
 		detail_json_input_archive::_stack_entry& scope = stack.back();
@@ -420,8 +420,8 @@ struct json_input_archive::state
 		stack.push_back(scope.value.Begin()[t_index]);
 	}
 
-	//! @brief Remove the current value from the parser stack.
-	//! The value's parent will become the new current value.
+	//! \brief Remove the current value from the parser stack.
+	//! \details The value's parent will become the new current value.
 	void close_value()
 	{
 		stack.pop_back();

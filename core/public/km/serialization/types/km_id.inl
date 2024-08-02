@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/types/km_span.inl
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for km::span.
+//! \file   km/serialization/types/km_span.inl
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for km::span.
 //!
 
 #pragma once

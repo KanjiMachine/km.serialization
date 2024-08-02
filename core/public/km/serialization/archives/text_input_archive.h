@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/archives/text_input_archive.h
-//! @author KanjiMachine
-//! @brief  Output serialization archive that deserializes data from a flat one-line textual format.
+//! \file   km/serialization/archives/text_input_archive.h
+//! \author KanjiMachine
+//! \brief  Output serialization archive that deserializes data from a flat one-line textual format.
 //!
 
 // C++
@@ -33,9 +33,9 @@ enum class encoding : unsigned int;
 namespace km::serialization
 {
 
-//! @brief Flat input serialization archive that deserializes data from a one-line textual format.
-//! This class can deserialize data produced by text_output_archive.
-//! @see text_output_archive.
+//! \brief Flat input serialization archive that deserializes data from a one-line textual format.
+//! \details This class can deserialize data produced by text_output_archive.
+//! \sa text_output_archive.
 class text_input_archive final : public archive
 {
 	using _encoding_read_function = std::byte const*(*)(std::byte const*, std::byte const*, unicode::code_point&) noexcept;
@@ -43,16 +43,16 @@ class text_input_archive final : public archive
 	using _encoding_size_function = std::size_t(*)(unicode::code_point) noexcept;
 
 public:
-	//! @brief Construct a text input archive.
-	//! The data will be read from a stream using the stream API.
-	//! @param t_encoding The input encoding format.
-	//! @param t_input_stream The stream from which input data will be read.
+	//! \brief Construct a text input archive.
+	//! \details The data will be read from a stream using the stream API.
+	//! \param t_encoding The input encoding format.
+	//! \param t_input_stream The stream from which input data will be read.
 	KM_SERIALIZATION_API explicit text_input_archive(text_archive_encoding t_encoding, stream& t_input_stream);
 
-	//! @brief Construct a text input archive.
-	//! The data will be read from a memory buffer (mmio).
-	//! @param t_encoding The input encoding format.
-	//! @param t_input_buffer The input buffer from which input data will be read.
+	//! \brief Construct a text input archive.
+	//! \details The data will be read from a memory buffer (mmio).
+	//! \param t_encoding The input encoding format.
+	//! \param t_input_buffer The input buffer from which input data will be read.
 	KM_SERIALIZATION_API explicit text_input_archive(text_archive_encoding t_encoding, span<std::byte const> t_input_buffer);
 
 	text_input_archive(text_input_archive const&) = delete;

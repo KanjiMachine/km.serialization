@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/error_helpers.inl
-//! @author KanjiMachine
-//! @brief  Helper methods to generate predefined error objects for common serialization errors.
+//! \file   km/serialization/error_helpers.inl
+//! \author KanjiMachine
+//! \brief  Helper methods to generate predefined error objects for common serialization errors.
 //!
 
 #pragma once

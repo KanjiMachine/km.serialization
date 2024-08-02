@@ -1,7 +1,7 @@
 //!
-//! @file   archives/binary_output_archive.cc
-//! @author KanjiMachine
-//! @brief  Output serialization archive that serializes data in a flat binary format.
+//! \file   archives/binary_output_archive.cc
+//! \author KanjiMachine
+//! \brief  Output serialization archive that serializes data in a flat binary format.
 //!
 
 #include "archives/binary_output_archive.h"

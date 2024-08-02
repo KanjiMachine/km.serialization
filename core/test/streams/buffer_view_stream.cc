@@ -1,7 +1,7 @@
 ﻿//!
-//! @file   streams/buffer_view_stream.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for 'km::serialization::(const_)buffer_view_stream'.
+//! \file   streams/buffer_view_stream.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for 'km::serialization::(const_)buffer_view_stream'.
 //!
 
 // C++

@@ -1,7 +1,7 @@
 //!
-//! @file   archives/portable_binary_archives.h
-//! @author KanjiMachine
-//! @brief  Implementation details shared by portable binary archives implementations.
+//! \file   archives/portable_binary_archives.h
+//! \author KanjiMachine
+//! \brief  Implementation details shared by portable binary archives implementations.
 //!
 
 #pragma once
@@ -28,8 +28,8 @@
 namespace km::serialization::detail_portable_binary_archives
 {
 
-//! @brief Trait class that provides the fixed-size integer type that will be used for a specific char type.
-//! @tparam T The type to check.
+//! \brief Trait class that provides the fixed-size integer type that will be used for a specific char type.
+//! \tparam T The type to check.
 template<typename T>
 struct char_fixed_size_type {};
 
@@ -47,20 +47,20 @@ struct char_fixed_size_type<char16_t> : traits::type_identity<std::uint16_t> {};
 template<>
 struct char_fixed_size_type<char32_t> : traits::type_identity<std::uint32_t> {};
 
-//! @brief Typedef that provides the fixed-size integer type that will be used for a specific char type.
-//! @tparam T The type to check.
+//! \brief Typedef that provides the fixed-size integer type that will be used for a specific char type.
+//! \tparam T The type to check.
 template<typename T>
 using char_fixed_size_type_t = typename char_fixed_size_type<T>::type;
 
-//! @brief Write multi-byte values as little-endian.
+//! \brief Write multi-byte values as little-endian.
 constexpr endian multibyte_endian = endian::little;
 
-//! @brief Fixed-width integer type used for serializing size values.
-//! std::size_t could have a different bit size in different platforms, so it's not good for raw (binary) serialization.
+//! \brief Fixed-width integer type used for serializing size values.
+//! \details std::size_t could have a different bit size in different platforms, so it's not good for raw (binary) serialization.
 //! Containe/string sizes usually fit a 32-bit integer, so we use std::uint32_t.
 using size_t = std::uint32_t;
 
-//! @brief Custom stack frame representing container elements.
+//! \brief Custom stack frame representing container elements.
 class container_element_frame : public stack_frame
 {
 public:

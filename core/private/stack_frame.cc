@@ -1,7 +1,7 @@
 //!
-//! @file   stack_frame.cc
-//! @author KanjiMachine
-//! @brief  Serialization stack frame.
+//! \file   stack_frame.cc
+//! \author KanjiMachine
+//! \brief  Serialization stack frame.
 //!
 
 #include "stack_frame.h"

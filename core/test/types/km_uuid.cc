@@ -1,7 +1,7 @@
 ﻿//!
-//! @file   types/km_uuid.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for serialization of 'km::uuid'.
+//! \file   types/km_uuid.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for serialization of 'km::uuid'.
 //!
 
 // km.common

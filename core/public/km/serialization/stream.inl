@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/stream.inl
-//! @author KanjiMachine
-//! @brief  Serialization stream interface.
+//! \file   km/serialization/stream.inl
+//! \author KanjiMachine
+//! \brief  Serialization stream interface.
 //!
 
 #pragma once

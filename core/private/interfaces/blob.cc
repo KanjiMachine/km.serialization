@@ -1,7 +1,7 @@
 //!
-//! @file   interfaces/blob.cc
-//! @author KanjiMachine
-//! @brief  Serialization of byte blocks.
+//! \file   interfaces/blob.cc
+//! \author KanjiMachine
+//! \brief  Serialization of byte blocks.
 //!
 
 #include "interfaces/blob.h"
@@ -13,7 +13,7 @@
 namespace km::serialization::detail_blob
 {
 
-//! @brief Serialize blob as generic container.
+//! \brief Serialize blob as generic container.
 class _container_impl : public container
 {
 public:

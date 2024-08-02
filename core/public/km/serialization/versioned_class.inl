@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/versioned_class.inl
-//! @author KanjiMachine
-//! @brief  Helper macros to define classes with versioned state and upgrade logic.
+//! \file   km/serialization/versioned_class.inl
+//! \author KanjiMachine
+//! \brief  Helper macros to define classes with versioned state and upgrade logic.
 //!
 
 #pragma once

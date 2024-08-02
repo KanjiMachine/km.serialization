@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/interfaces/bit_set.inl
-//! @author KanjiMachine
-//! @brief  Serialization of a collection of bits.
+//! \file   km/serialization/interfaces/bit_set.inl
+//! \author KanjiMachine
+//! \brief  Serialization of a collection of bits.
 //!
 
 #pragma once

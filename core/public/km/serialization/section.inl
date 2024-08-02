@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/section.inl
-//! @author KanjiMachine
-//! @brief  Serialization sections.
+//! \file   km/serialization/section.inl
+//! \author KanjiMachine
+//! \brief  Serialization sections.
 //!
 
 #pragma once

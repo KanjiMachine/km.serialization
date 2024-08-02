@@ -1,7 +1,7 @@
 //!
-//! @file   types/enum.cc
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for enumeration types.
+//! \file   types/enum.cc
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for enumeration types.
 //!
 
 #include "types/enum.h"

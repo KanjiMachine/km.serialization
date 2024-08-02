@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/interfaces/container.inl
-//! @author KanjiMachine
-//! @brief  Container serialization.
+//! \file   km/serialization/interfaces/container.inl
+//! \author KanjiMachine
+//! \brief  Container serialization.
 //!
 
 #pragma once

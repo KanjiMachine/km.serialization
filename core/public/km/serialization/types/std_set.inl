@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/types/std_set.inl
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for std::set.
+//! \file   km/serialization/types/std_set.inl
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for std::set.
 //!
 
 #pragma once
@@ -26,9 +26,9 @@ namespace km::serialization
 namespace detail_std_set
 {
 
-//! @brief Class that manages factory contexts for the set's element type.
-//! The factory context is stored and used only if the type is non-default-constructible.
-//! @tparam Set The set type.
+//! \brief Class that manages factory contexts for the set's element type.
+//! \details The factory context is stored and used only if the type is non-default-constructible.
+//! \tparam Set The set type.
 template<typename Set, typename = void>
 class _context_holder
 {
@@ -146,9 +146,9 @@ public:
 		set_size(t_size);
 	}
 
-	//! @brief Set the size of the container.
-	//! It also resets the internal state.
-	//! @param t_new_size The new size.
+	//! \brief Set the size of the container.
+	//! \details It also resets the internal state.
+	//! \param t_new_size The new size.
 	void set_size(std::size_t t_new_size)
 	{
 		m_size = t_new_size;

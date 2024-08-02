@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/types/std_unordered_map.inl
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for std::unordered_map.
+//! \file   km/serialization/types/std_unordered_map.inl
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for std::unordered_map.
 //!
 
 #pragma once
@@ -34,10 +34,10 @@ using _key_or_value_type = std::conditional_t<
 	typename UnorderedMap::mapped_type
 >;
 
-//! @brief Class that manages factory contexts for the unordered map's key or value type.
-//! The factory context is stored and used only if the type is non-default-constructible.
-//! @tparam UnorderedMap The unordered map type.
-//! @tparam IsKeyType If true, then the managed type is the unordered map's key type; if false, then it's the value type.
+//! \brief Class that manages factory contexts for the unordered map's key or value type.
+//! \details The factory context is stored and used only if the type is non-default-constructible.
+//! \tparam UnorderedMap The unordered map type.
+//! \tparam IsKeyType If true, then the managed type is the unordered map's key type; if false, then it's the value type.
 template<typename UnorderedMap, bool IsKeyType, typename = void>
 class _context_holder
 {
@@ -179,9 +179,9 @@ public:
 		set_size(t_size);
 	}
 
-	//! @brief Set the size of the container.
-	//! It also resets the internal state.
-	//! @param t_new_size The new size.
+	//! \brief Set the size of the container.
+	//! \details It also resets the internal state.
+	//! \param t_new_size The new size.
 	void set_size(std::size_t t_new_size)
 	{
 		m_size = t_new_size;

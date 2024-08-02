@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/interfaces/string.inl
-//! @author KanjiMachine
-//! @brief  String serialization.
+//! \file   km/serialization/interfaces/string.inl
+//! \author KanjiMachine
+//! \brief  String serialization.
 //!
 
 #pragma once
@@ -18,7 +18,7 @@ namespace km::serialization
 namespace detail_basic_string
 {
 
-//! @brief Serialize basic_string as generic container.
+//! \brief Serialize basic_string as generic container.
 template<typename T, typename Traits>
 class _container_impl : public container
 {

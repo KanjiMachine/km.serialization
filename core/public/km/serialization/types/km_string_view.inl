@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/types/km_string_view.inl
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for km::basic_string_view.
+//! \file   km/serialization/types/km_string_view.inl
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for km::basic_string_view.
 //!
 
 #pragma once
@@ -18,7 +18,7 @@ namespace km::serialization
 namespace detail_km_string_view
 {
 
-//! @brief Serialize km::basic_string_view as string.
+//! \brief Serialize km::basic_string_view as string.
 template<typename T, typename Traits>
 class _impl final : public basic_string<std::remove_const_t<T>, Traits>
 {

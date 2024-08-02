@@ -1,7 +1,7 @@
 //!
-//! @file   utils/container_element_frame.cc
-//! @author KanjiMachine
-//! @brief  Custom frame that provides info about the current container element.
+//! \file   utils/container_element_frame.cc
+//! \author KanjiMachine
+//! \brief  Custom frame that provides info about the current container element.
 //!
 
 #include "container_element_frame.h"

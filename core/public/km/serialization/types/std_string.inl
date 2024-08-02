@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/types/std_string.inl
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for std::basic_string.
+//! \file   km/serialization/types/std_string.inl
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for std::basic_string.
 //!
 
 #pragma once
@@ -18,7 +18,7 @@ namespace km::serialization
 namespace detail_std_string
 {
 
-//! @brief Serialize std::basic_string as string.
+//! \brief Serialize std::basic_string as string.
 template<typename T, typename Traits, typename Allocator>
 class _impl final : public basic_string<T, Traits>
 {

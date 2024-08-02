@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/types/std_variant.inl
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for std::variant.
+//! \file   km/serialization/types/std_variant.inl
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for std::variant.
 //!
 
 #pragma once
@@ -34,10 +34,10 @@ namespace km::serialization
 namespace detail_std_variant
 {
 
-//! @brief Class that manages factory contexts for a specific type in the variant's type list.
-//! The factory context is stored and used only if the type is non-default-constructible.
-//! @tparam Variant The variant type.
-//! @tparam Index Index of the type in the variant's type list that this context holder refers to.
+//! \brief Class that manages factory contexts for a specific type in the variant's type list.
+//! \details The factory context is stored and used only if the type is non-default-constructible.
+//! \tparam Variant The variant type.
+//! \tparam Index Index of the type in the variant's type list that this context holder refers to.
 template<typename Variant, std::size_t Index, typename = void>
 class _context_holder
 {
@@ -95,8 +95,8 @@ _context_holders<Variant, Indices...> _make_context_holders(std::index_sequence<
 template<typename Variant>
 using _context_holders_t = decltype(_make_context_holders<Variant>(std::declval<std::make_index_sequence<std::variant_size_v<Variant>>>()));
 
-//! @brief Helper function used in decltype expressions to build a variant type out of a list of types.
-//! @tparam ...Types The list of types to put in the variant.
+//! \brief Helper function used in decltype expressions to build a variant type out of a list of types.
+//! \tparam ...Types The list of types to put in the variant.
 template<typename ...Types>
 std::variant<Types...> _make_variant(Types&&...);
 

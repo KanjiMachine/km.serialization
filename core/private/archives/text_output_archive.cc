@@ -1,7 +1,7 @@
 //!
-//! @file   archives/text_output_archive.cc
-//! @author KanjiMachine
-//! @brief  Output serialization archive that serializes data to a flat one-line textual format.
+//! \file   archives/text_output_archive.cc
+//! \author KanjiMachine
+//! \brief  Output serialization archive that serializes data to a flat one-line textual format.
 //!
 
 #include "archives/text_output_archive.h"
@@ -27,8 +27,8 @@ namespace km::serialization
 namespace detail_text_output_archive
 {
 
-//! @brief ASCII escape table used for output.
-//! This table maps ASCII code points (used as index) to the escape code point that will be part of the escape sequence (the escape character followed by the escape code point).
+//! \brief ASCII escape table used for output.
+//! \details This table maps ASCII code points (used as index) to the escape code point that will be part of the escape sequence (the escape character followed by the escape code point).
 //! If the mapped value is an invalid code point, then the code point won't be escaped.
 constexpr unicode::code_point ascii_output_escape_table[] = {
 	/* 0x00 is \0          */ 0x0030_uc, // Null character.
@@ -363,8 +363,8 @@ bool text_output_archive::process(void* t_object, type_id t_type_id)
 	}
 }
 
-//! @brief Write raw data to the output stream.
-//! @param t_data The data to write, encoded in the output format.
+//! \brief Write raw data to the output stream.
+//! \param t_data The data to write, encoded in the output format.
 void text_output_archive::_write(span<std::byte const> t_data)
 {
 	std::size_t const data_written = m_output_stream.write(t_data);
@@ -394,8 +394,8 @@ void text_output_archive::_write(span<std::byte const> t_data)
 	}
 }
 
-//! @brief Write a single character.
-//! The character will be encoded to the destination format. No escaping is performed.
+//! \brief Write a single character.
+//! \details The character will be encoded to the destination format. No escaping is performed.
 void text_output_archive::_write_raw_char(unicode::code_point t_char)
 {
 	bool error;
@@ -427,8 +427,8 @@ void text_output_archive::_write_raw_char(unicode::code_point t_char)
 	_write({ begin, static_cast<std::size_t>(end - begin) });
 }
 
-//! @brief Write the separator character.
-//! The separator won't be written the first time this function is called, since there's no separator before the first field.
+//! \brief Write the separator character.
+//! \details The separator won't be written the first time this function is called, since there's no separator before the first field.
 void text_output_archive::_write_separator()
 {
 	if (m_write_separator)
@@ -442,10 +442,10 @@ void text_output_archive::_write_separator()
 	}
 }
 
-//! @brief Write a field.
-//! The field's text content will be encoded to the destination format, and certain characters will be escaped.
-//! @tparam Encoding The encoding of t_field_content.
-//! @param t_field_content The field's text content, as a sequence of bytes; don't use the encoding buffer as source, as this function will overwrite it.
+//! \brief Write a field.
+//! \details The field's text content will be encoded to the destination format, and certain characters will be escaped.
+//! \tparam Encoding The encoding of t_field_content.
+//! \param t_field_content The field's text content, as a sequence of bytes; don't use the encoding buffer as source, as this function will overwrite it.
 template<unicode::encoding InputEncoding>
 void text_output_archive::_write_field(span<std::byte const> t_field_content)
 {
@@ -453,10 +453,10 @@ void text_output_archive::_write_field(span<std::byte const> t_field_content)
 	_write_field(t_field_content, encoding_read);
 }
 
-//! @brief Write a field.
-//! The field's text content will be encoded to the destination format, and certain characters will be escaped.
-//! @param t_field_content The field's text content, as a sequence of bytes; don't use the encoding buffer as source, as this function will overwrite it.
-//! @param t_encoding_read Encoding read function used to read code points from the field content buffer.
+//! \brief Write a field.
+//! \details The field's text content will be encoded to the destination format, and certain characters will be escaped.
+//! \param t_field_content The field's text content, as a sequence of bytes; don't use the encoding buffer as source, as this function will overwrite it.
+//! \param t_encoding_read Encoding read function used to read code points from the field content buffer.
 void text_output_archive::_write_field(span<std::byte const> t_field_content, _encoding_read_function t_encoding_read)
 {
 	_write_separator();
@@ -561,9 +561,9 @@ void text_output_archive::_write_field(span<std::byte const> t_field_content, _e
 	}
 }
 
-//! @brief Write a number.
-//! @param t_number The value to write.
-//! @return true if the numeric type is supported; false otherwise.
+//! \brief Write a number.
+//! \param t_number The value to write.
+//! \return true if the numeric type is supported; false otherwise.
 template<typename T>
 bool text_output_archive::_write_number(T const& t_number)
 {
@@ -615,9 +615,9 @@ bool text_output_archive::_write_number(T const& t_number)
 	}
 }
 
-//! @brief Write an object as a number.
-//! @param t_object The object to write.
-//! @return true if the corresponding numeric type is supported; false otherwise.
+//! \brief Write an object as a number.
+//! \param t_object The object to write.
+//! \return true if the corresponding numeric type is supported; false otherwise.
 template<typename T>
 bool text_output_archive::_write_as_number(T const& t_object)
 {
@@ -634,8 +634,8 @@ bool text_output_archive::_write_as_number(T const& t_object)
 	}
 }
 
-//! @brief Write a boolean.
-//! @param t_object The boolean to write.
+//! \brief Write a boolean.
+//! \param t_object The boolean to write.
 void text_output_archive::_write_bool(bool t_object)
 {
 	span<std::byte const> const bool_value_span =
@@ -645,8 +645,8 @@ void text_output_archive::_write_bool(bool t_object)
 	_write_field<unicode::encoding::ascii>(bool_value_span);
 }
 
-//! @brief Write a container.
-//! @param t_object The container to write.
+//! \brief Write a container.
+//! \param t_object The container to write.
 void text_output_archive::_write_container(container& t_object)
 {
 	_write_separator();
@@ -668,8 +668,8 @@ void text_output_archive::_write_container(container& t_object)
 	_write_raw_char(detail_text_archives::container_close_code_point);
 }
 
-//! @brief Write a string.
-//! @param t_object The string to write.
+//! \brief Write a string.
+//! \param t_object The string to write.
 template<typename T, typename Traits>
 void text_output_archive::_write_string(basic_string<T, Traits> const& t_object)
 {
@@ -687,8 +687,8 @@ void text_output_archive::_write_string(basic_string<T, Traits> const& t_object)
 	}
 }
 
-//! @brief Write a blob.
-//! @param t_object The blob to write.
+//! \brief Write a blob.
+//! \param t_object The blob to write.
 void text_output_archive::_write_blob(blob const& t_object)
 {
 	span<std::byte const> const blob_span{ t_object.get_const_data(), t_object.get_size() };
@@ -705,8 +705,8 @@ void text_output_archive::_write_blob(blob const& t_object)
 	_write_field<unicode::encoding::ascii>({ reinterpret_cast<std::byte const*>(base64_data.get()), base64_data_length });
 }
 
-//! @brief Write a bit set.
-//! @param t_object The bit set to write.
+//! \brief Write a bit set.
+//! \param t_object The bit set to write.
 void text_output_archive::_write_bit_set(bit_set& t_object)
 {
 	std::size_t const bit_string_length = t_object.get_size();
@@ -723,9 +723,9 @@ void text_output_archive::_write_bit_set(bit_set& t_object)
 	_write_field<unicode::encoding::ascii>({ reinterpret_cast<std::byte const*>(bit_string_data.get()), bit_string_data_length });
 }
 
-//! @brief Get the encoding's name from its read function.
-//! @param t_encoding_read The encoding read function.
-//! @return The encoding's name.
+//! \brief Get the encoding's name from its read function.
+//! \param t_encoding_read The encoding read function.
+//! \return The encoding's name.
 char const* text_output_archive::_get_encoding_name_by_read_function(_encoding_read_function t_encoding_read) noexcept
 {
 	// One entry per supported encoding in native byte order.
@@ -755,9 +755,9 @@ char const* text_output_archive::_get_encoding_name_by_read_function(_encoding_r
 	}
 }
 
-//! @brief Get the encoding's name from its write function.
-//! @param t_encoding_write The encoding write function.
-//! @return The encoding's name.
+//! \brief Get the encoding's name from its write function.
+//! \param t_encoding_write The encoding write function.
+//! \return The encoding's name.
 char const* text_output_archive::_get_encoding_name_by_write_function(_encoding_write_function t_encoding_write) noexcept
 {
 	// One entry per output encoding (text_archive_encoding).

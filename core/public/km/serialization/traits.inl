@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/traits.inl
-//! @author KanjiMachine
-//! @brief  Type traits for serializable types.
+//! \file   km/serialization/traits.inl
+//! \author KanjiMachine
+//! \brief  Type traits for serializable types.
 //!
 
 #pragma once
@@ -31,13 +31,13 @@
 
 #if !KM_SERIALIZATION_DISABLE_COMPILE_TIME_TESTS
 
-//! @brief Compile-time tests for serialization traits.
+//! \brief Compile-time tests for serialization traits.
 namespace km::serialization::detail_traits::static_tests
 {
 
 using namespace serialization::traits;
 
-//! @brief Test type that is serializable via member serialize function.
+//! \brief Test type that is serializable via member serialize function.
 struct serializable1
 {
 	void serialize(archive&);
@@ -47,10 +47,8 @@ static_assert(has_member_serialize_v<serializable1>);
 static_assert(!has_non_member_serialize_v<serializable1>);
 static_assert(is_serializable_v<serializable1>);
 
-//! @brief Test type that is serializable via non-member serialize function.
-struct serializable2
-{
-};
+//! \brief Test type that is serializable via non-member serialize function.
+struct serializable2 {};
 
 void serialize(archive&, serializable2&);
 
@@ -58,7 +56,7 @@ static_assert(!has_member_serialize_v<serializable2>);
 static_assert(has_non_member_serialize_v<serializable2>);
 static_assert(is_serializable_v<serializable2>);
 
-//! @brief Test type that is not serializable because it provides both member and non-member serialize functions (ambiguous).
+//! \brief Test type that is not serializable because it provides both member and non-member serialize functions (ambiguous).
 struct non_serializable1
 {
 	void serialize(archive&);
@@ -70,7 +68,7 @@ static_assert(has_member_serialize_v<non_serializable1>);
 static_assert(has_non_member_serialize_v<non_serializable1>);
 static_assert(!is_serializable_v<non_serializable1>);
 
-//! @brief Test type that doesn't provide a serialize function with the correct signature.
+//! \brief Test type that doesn't provide a serialize function with the correct signature.
 struct non_serializable2
 {
 	bool serialize(archive&);
@@ -91,7 +89,7 @@ static_assert(!has_member_serialize_v<non_serializable2>);
 static_assert(!has_non_member_serialize_v<non_serializable2>);
 static_assert(!is_serializable_v<non_serializable2>);
 
-//! @brief Test type that doesn't provide a serialize function with the correct signature.
+//! \brief Test type that doesn't provide a serialize function with the correct signature.
 struct non_serializable3
 {
 	void serialize(archive);

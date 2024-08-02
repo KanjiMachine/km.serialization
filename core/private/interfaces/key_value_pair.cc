@@ -1,7 +1,7 @@
 //!
-//! @file   interfaces/key_value_pair.cc
-//! @author KanjiMachine
-//! @brief  Key-value pair serialization.
+//! \file   interfaces/key_value_pair.cc
+//! \author KanjiMachine
+//! \brief  Key-value pair serialization.
 //!
 
 #include "interfaces/key_value_pair.h"

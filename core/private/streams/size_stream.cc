@@ -1,7 +1,7 @@
 //!
-//! @file   streams/size_stream.cc
-//! @author KanjiMachine
-//! @brief  Serialization stream that keeps track only of the size of the data written to it.
+//! \file   streams/size_stream.cc
+//! \author KanjiMachine
+//! \brief  Serialization stream that keeps track only of the size of the data written to it.
 //!
 
 #include "streams/size_stream.h"

@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/types/std_optional.inl
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for std::optional.
+//! \file   km/serialization/types/std_optional.inl
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for std::optional.
 //!
 
 #pragma once
@@ -25,9 +25,9 @@ namespace km::serialization
 namespace detail_std_optional
 {
 
-//! @brief Class that manages factory contexts for the optional's value type.
-//! The factory context is stored and used only if the type is non-default-constructible.
-//! @tparam T The optional's value type.
+//! \brief Class that manages factory contexts for the optional's value type.
+//! \details The factory context is stored and used only if the type is non-default-constructible.
+//! \tparam T The optional's value type.
 template<typename T, typename = void>
 class _context_holder
 {
@@ -67,7 +67,7 @@ private:
 	factory<T> const* m_factory;
 };
 
-//! @brief Serialization of std::optional as optional.
+//! \brief Serialization of std::optional as optional.
 template<typename T>
 class _impl final : public optional, private _context_holder<T>
 {

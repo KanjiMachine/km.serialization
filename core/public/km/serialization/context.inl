@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/context.inl
-//! @author KanjiMachine
-//! @brief  Serialization context.
+//! \file   km/serialization/context.inl
+//! \author KanjiMachine
+//! \brief  Serialization context.
 //!
 
 #pragma once
@@ -16,7 +16,7 @@
 namespace km::serialization
 {
 
-template<typename T, typename>
+template<typename T, std::enable_if_t<std::is_lvalue_reference_v<T>>*>
 context::context(archive& t_archive, T&& t_object) noexcept :
 	m_archive{ &t_archive },
 	m_next_context{ km::exchange(t_archive.m_context_list_head, this) },

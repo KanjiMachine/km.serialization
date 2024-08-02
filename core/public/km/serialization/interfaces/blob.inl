@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/interfaces/blob.inl
-//! @author KanjiMachine
-//! @brief  Serialization of byte blocks.
+//! \file   km/serialization/interfaces/blob.inl
+//! \author KanjiMachine
+//! \brief  Serialization of byte blocks.
 //!
 
 #pragma once

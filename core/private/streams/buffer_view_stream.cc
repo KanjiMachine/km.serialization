@@ -1,7 +1,7 @@
 //!
-//! @file   streams/buffer_view_stream.cc
-//! @author KanjiMachine
-//! @brief  Serialization stream using an external non-resizable buffer as backing storage.
+//! \file   streams/buffer_view_stream.cc
+//! \author KanjiMachine
+//! \brief  Serialization stream using an external non-resizable buffer as backing storage.
 //!
 
 #include "streams/buffer_view_stream.h"

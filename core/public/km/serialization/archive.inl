@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/archive.inl
-//! @author KanjiMachine
-//! @brief  Serialization archive interface.
+//! \file   km/serialization/archive.inl
+//! \author KanjiMachine
+//! \brief  Serialization archive interface.
 //!
 
 #pragma once
@@ -69,7 +69,7 @@ inline bool archive::is_binary() const noexcept
 	return m_capabilities.has(archive_capability::binary);
 }
 
-template<typename T, typename>
+template<typename T, std::enable_if_t<traits::is_serializable_v<T>>*>
 void archive::operator()(T&& t_object)
 {
 	using object_type = std::remove_reference_t<T>;
@@ -84,7 +84,7 @@ void archive::operator()(T&& t_object)
 	process_object(const_cast<std::remove_const_t<object_type>&>(t_object));
 }
 
-template<typename T, typename>
+template<typename T, std::enable_if_t<traits::is_serializable_v<T>>*>
 void archive::operator()(T&& t_object, char const* t_key)
 {
 	using object_type = std::remove_reference_t<T>;
@@ -100,7 +100,7 @@ void archive::operator()(T&& t_object, char const* t_key)
 	process_object(const_cast<std::remove_const_t<object_type>&>(t_object));
 }
 
-template<typename T, typename>
+template<typename T, std::enable_if_t<!std::is_reference_v<T>>*>
 T* archive::find_context() const noexcept
 {
 	context* const found_context = find_context(cvr_type_id::of<T>());

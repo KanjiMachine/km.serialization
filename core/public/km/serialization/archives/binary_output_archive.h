@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/archives/binary_output_archive.h
-//! @author KanjiMachine
-//! @brief  Output serialization archive that serializes data in a flat binary format.
+//! \file   km/serialization/archives/binary_output_archive.h
+//! \author KanjiMachine
+//! \brief  Output serialization archive that serializes data in a flat binary format.
 //!
 
 #pragma once
@@ -22,14 +22,14 @@ class stream;
 namespace km::serialization
 {
 
-//! @brief Flat output serialization archive that serializes data in a compact binary format.
-//! The data format is system-dependent without any guarantee of portability, so it's not suited for sharing data among different systems.
-//! @see binary_input_archive.
+//! \brief Flat output serialization archive that serializes data in a compact binary format.
+//! \details The data format is system-dependent without any guarantee of portability, so it's not suited for sharing data among different systems.
+//! \sa binary_input_archive.
 class binary_output_archive final : public archive
 {
 public:
-	//! @brief Construct a binary output archive.
-	//! @param t_output_stream The stream where to write the output data.
+	//! \brief Construct a binary output archive.
+	//! \param t_output_stream The stream where to write the output data.
 	KM_SERIALIZATION_API explicit binary_output_archive(stream& t_output_stream);
 
 	binary_output_archive(binary_output_archive const&) = delete;
@@ -45,8 +45,8 @@ protected:
 	// ~archive
 
 private:
-	//! @brief Write data.
-	//! @param t_data The buffer containing the data to write; its length determines how many bytes to write.
+	//! \brief Write data.
+	//! \param t_data The buffer containing the data to write; its length determines how many bytes to write.
 	void write(span<std::byte const> t_data);
 
 private:

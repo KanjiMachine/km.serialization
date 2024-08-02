@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/types/std_unordered_set.inl
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for std::unordered_set.
+//! \file   km/serialization/types/std_unordered_set.inl
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for std::unordered_set.
 //!
 
 #pragma once
@@ -30,9 +30,9 @@ namespace km::serialization
 namespace detail_std_unordered_set
 {
 
-//! @brief Class that manages factory contexts for the unordered set's element type.
-//! The factory context is stored and used only if the type is non-default-constructible.
-//! @tparam UnorderedSet The unordered set type.
+//! \brief Class that manages factory contexts for the unordered set's element type.
+//! \details The factory context is stored and used only if the type is non-default-constructible.
+//! \tparam UnorderedSet The unordered set type.
 template<typename UnorderedSet, typename = void>
 class _context_holder
 {
@@ -150,9 +150,9 @@ public:
 		set_size(t_size);
 	}
 
-	//! @brief Set the size of the container.
-	//! It also resets the internal state.
-	//! @param t_new_size The new size.
+	//! \brief Set the size of the container.
+	//! \details It also resets the internal state.
+	//! \param t_new_size The new size.
 	void set_size(std::size_t t_new_size)
 	{
 		m_size = t_new_size;

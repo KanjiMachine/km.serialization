@@ -1,7 +1,7 @@
 //!
-//! @file   types/km_mac_address.cc
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for km::mac_address.
+//! \file   types/km_mac_address.cc
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for km::mac_address.
 //!
 
 #include "types/km_mac_address.h"
@@ -24,10 +24,10 @@ namespace km::serialization
 namespace detail_km_mac_address
 {
 
-//! @brief Create an error object denoting that the parsed string is not a valid MAC address.
-//! @param t_archive The archive used for serialization.
-//! @param t_mac_address_string The parsed string.
-//! @return A run-time error object to throw.
+//! \brief Create an error object denoting that the parsed string is not a valid MAC address.
+//! \param t_archive The archive used for serialization.
+//! \param t_mac_address_string The parsed string.
+//! \return A run-time error object to throw.
 static runtime_error _invalid_mac_address_string(archive& t_archive, const_string_view t_mac_address_string)
 {
 	return runtime_error{
@@ -37,10 +37,10 @@ static runtime_error _invalid_mac_address_string(archive& t_archive, const_strin
 	};
 }
 
-//! @brief Create a serialization error object denoting a fault in the serialization logic for km::mac_address (wrong buffer size).
-//! @param t_archive The archive used for serialization.
-//! @param t_size The size of the buffer as assumed by the serialization logic.
-//! @return A logic error object to throw.
+//! \brief Create a serialization error object denoting a fault in the serialization logic for km::mac_address (wrong buffer size).
+//! \param t_archive The archive used for serialization.
+//! \param t_size The size of the buffer as assumed by the serialization logic.
+//! \return A logic error object to throw.
 static logic_error _wrong_mac_address_buffer_size(archive& t_archive, std::size_t t_size)
 {
 	return logic_error{

@@ -1,7 +1,7 @@
 //!
-//! @file   streams/buffered_file.inl
-//! @author KanjiMachine
-//! @brief  Buffered I/O functionality for file streams.
+//! \file   streams/buffered_file.inl
+//! \author KanjiMachine
+//! \brief  Buffered I/O functionality for file streams.
 //!
 
 #pragma once
@@ -497,7 +497,7 @@ bool buffered_file<Derived>::fill_read_buffer()
 		{
 			// Seek to the right position in the file before reading.
 			stream_size const expected_position = m_file_offset + m_io_buffer_size;
-			// @todo Check if std::size_t seek_start(std::ptrdiff_t) improves the performance.
+			// \todo Check if std::size_t seek_start(std::ptrdiff_t) improves the performance.
 			stream_size const new_position = static_cast<Derived*>(this)->do_seek(expected_position, seek_mode::begin);
 			if (m_has_error || (new_position != expected_position))
 			{

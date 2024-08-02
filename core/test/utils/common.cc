@@ -1,7 +1,7 @@
 ﻿//!
-//! @file   utils/common.cc
-//! @author KanjiMachine
-//! @brief  Common utilities for unit tests.
+//! \file   utils/common.cc
+//! \author KanjiMachine
+//! \brief  Common utilities for unit tests.
 //!
 
 #include "common.h"
@@ -131,11 +131,11 @@ std::ostream& operator<<(std::ostream& t_stream, section_test const& t_object)
 	return t_stream;
 }
 
-//! @brief Call the correct multi-byte conversion function, according to the char type.
-//! @param t_output Narrow char buffer where to write the output of the conversion.
-//! @param t_char The char to convert.
-//! @param t_mbstate Pointer to a multi-byte conversion state object.
-//! @return How many narrow characters have been written into t_output (at most MB_CUR_MAX).
+//! \brief Call the correct multi-byte conversion function, according to the char type.
+//! \param t_output Narrow char buffer where to write the output of the conversion.
+//! \param t_char The char to convert.
+//! \param t_mbstate Pointer to a multi-byte conversion state object.
+//! \return How many narrow characters have been written into t_output (at most MB_CUR_MAX).
 template<typename CharType>
 std::size_t to_multi_byte(char* t_output, CharType t_char, std::mbstate_t* t_mbstate)
 {
@@ -163,9 +163,9 @@ std::size_t to_multi_byte(char* t_output, CharType t_char, std::mbstate_t* t_mbs
 	}
 }
 
-//! @brief Convert a non-narrow character string to a narrow character string (std::string).
-//! @param t_string The string to convert.
-//! @return t_string as a narrow character string.
+//! \brief Convert a non-narrow character string to a narrow character string (std::string).
+//! \param t_string The string to convert.
+//! \return t_string as a narrow character string.
 template<typename CharType, typename CharTraits, typename Allocator>
 std::string to_string(std::basic_string<CharType, CharTraits, Allocator> const& t_string)
 {

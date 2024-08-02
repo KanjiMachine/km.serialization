@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/context.h
-//! @author KanjiMachine
-//! @brief  Serialization context.
+//! \file   km/serialization/context.h
+//! \author KanjiMachine
+//! \brief  Serialization context.
 //!
 
 #pragma once
@@ -22,8 +22,8 @@ class archive;
 namespace km::serialization
 {
 
-//! @brief RAII class that manages context objects attached to an archive.
-//! Contexts are organized into a linked list, with the beginning pointing to the most recent context object.
+//! \brief RAII class that manages context objects attached to an archive.
+//! \details Contexts are organized into a linked list, with the beginning pointing to the most recent context object.
 //! When a context is destroyed, the corresponding object is removed from the list.
 class context
 {
@@ -32,10 +32,10 @@ class context
 	friend class archive;
 
 public:
-	//! @brief Attach a context object onto the archive, at the beginning of the context list.
-	//! @param t_archive The archive where to attach the context object.
-	//! @param t_object The context object to attach; it cannot be a temporary object.
-	template<typename T, typename = std::enable_if_t<std::is_lvalue_reference_v<T>>>
+	//! \brief Attach a context object onto the archive, at the beginning of the context list.
+	//! \param t_archive The archive where to attach the context object.
+	//! \param t_object The context object to attach; it cannot be a temporary object.
+	template<typename T, std::enable_if_t<std::is_lvalue_reference_v<T>>* = nullptr>
 	context(archive& t_archive, T&& t_object) noexcept;
 
 	context(context const&) = delete;
@@ -56,9 +56,9 @@ private:
 	void* m_object;
 };
 
-//! @brief RAII class that allows exclusive access to a context object.
-//! The accessed context becomes inaccessible (hence "exclusive" access) calls until the acquiring object gets destroyed.
-//! @tparam T The type of the context object to acquire.
+//! \brief RAII class that allows exclusive access to a context object.
+//! \details The accessed context becomes inaccessible (hence "exclusive" access) calls until the acquiring object gets destroyed.
+//! \tparam T The type of the context object to acquire.
 template<typename T>
 class exclusive_context_access
 {

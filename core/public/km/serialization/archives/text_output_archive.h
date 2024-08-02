@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/archives/text_output_archive.h
-//! @author KanjiMachine
-//! @brief  Output serialization archive that serializes data to a flat one-line textual format.
+//! \file   km/serialization/archives/text_output_archive.h
+//! \author KanjiMachine
+//! \brief  Output serialization archive that serializes data to a flat one-line textual format.
 //!
 
 #pragma once
@@ -35,8 +35,8 @@ enum class encoding : unsigned int;
 namespace km::serialization
 {
 
-//! @brief Flat output serialization archive that serializes data in a one-line textual format.
-//! The text format has the following properties:
+//! \brief Flat output serialization archive that serializes data in a one-line textual format.
+//! \details The text format has the following properties:
 //! - Fields are written one after the other, on a single line.
 //! - A field's content is never empty.
 //! - Fields are separated with ';' (semi-colon).
@@ -48,7 +48,7 @@ namespace km::serialization
 //! - Bit sets are stored as bit strings (a sequence of 0s and 1s).
 //! - Escape sequences are supported; the escape character is '\'; some ASCII control characters (NUL, LF, CR etc.) are escaped similar to C++ simple escape sequences.
 //! - If a field contains a character that has a special meaning (e.g. ';', '*'), then those characters are escaped in order to suppress their special meaning.
-//! @see text_input_archive.
+//! \sa text_input_archive.
 class text_output_archive final : public archive
 {
 	using _encoding_read_function = std::byte const*(*)(std::byte const*, std::byte const*, unicode::code_point&) noexcept;
@@ -56,23 +56,23 @@ class text_output_archive final : public archive
 	using _encoding_size_function = std::size_t(*)(unicode::code_point) noexcept;
 
 public:
-	//! @brief Minimum size of the encoding buffer.
-	//! If a buffer with a size smaller than this value is provided to the archive's constructor, then the buffer will be ignored and an internal one will be allocated.
+	//! \brief Minimum size of the encoding buffer.
+	//! \details If a buffer with a size smaller than this value is provided to the archive's constructor, then the buffer will be ignored and an internal one will be allocated.
 	static constexpr std::size_t minimum_encoding_buffer_size = 16;
 
 public:
-	//! @brief Construct a text output archive.
-	//! @param t_encoding The output encoding format.
-	//! @param t_output_stream The stream where to write the output data.
-	//! @param t_encoding_buffer Optional user-supplied buffer for encoding conversions; if smaller than minimum_encoding_buffer_size, then the archive will allocate the buffer on its own.
+	//! \brief Construct a text output archive.
+	//! \param t_encoding The output encoding format.
+	//! \param t_output_stream The stream where to write the output data.
+	//! \param t_encoding_buffer Optional user-supplied buffer for encoding conversions; if smaller than minimum_encoding_buffer_size, then the archive will allocate the buffer on its own.
 	KM_SERIALIZATION_API explicit text_output_archive(text_archive_encoding t_encoding, stream& t_output_stream, span<std::byte> t_encoding_buffer = {});
 
 	text_output_archive(text_output_archive const&) = delete;
 	text_output_archive(text_output_archive&&) noexcept = delete;
 	KM_SERIALIZATION_API ~text_output_archive();
 
-	//! @brief Get the default size of the encoding buffer.
-	//! This is the size of the buffer allocated by the archive itself.
+	//! \brief Get the default size of the encoding buffer.
+	//! \details This is the size of the buffer allocated by the archive itself.
 	KM_SERIALIZATION_API static std::size_t default_encoding_buffer_size() noexcept;
 
 	text_output_archive& operator=(text_output_archive const&) = delete;

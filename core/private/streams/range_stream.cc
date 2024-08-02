@@ -1,7 +1,7 @@
 //!
-//! @file   streams/range_stream.cc
-//! @author KanjiMachine
-//! @brief  Serialization stream that provides a restricted window over another stream.
+//! \file   streams/range_stream.cc
+//! \author KanjiMachine
+//! \brief  Serialization stream that provides a restricted window over another stream.
 //!
 
 #include "streams/range_stream.h"
@@ -18,10 +18,10 @@ namespace km::serialization
 namespace detail_range_stream
 {
 
-//! @brief Validate the source stream.
-//! @param t_stream The source stream.
-//! @param t_allowed_capabilities Which capabilities from the source stream should be considered.
-//! @return The set of capabilities of the range stream if the source stream is suppourted; an empty set if the source stream is not supported.
+//! \brief Validate the source stream.
+//! \param t_stream The source stream.
+//! \param t_allowed_capabilities Which capabilities from the source stream should be considered.
+//! \return The set of capabilities of the range stream if the source stream is suppourted; an empty set if the source stream is not supported.
 static stream_capabilities validate_source_stream(stream const& t_stream, stream_capabilities t_allowed_capabilities) noexcept
 {
 	stream_capabilities capabilities =
@@ -195,16 +195,16 @@ bool range_stream::flush()
 	return m_source_stream.flush();
 }
 
-//! @brief Get the offset inside the data window.
-//! @return The current offset.
+//! \brief Get the offset inside the data window.
+//! \return The current offset.
 stream_size range_stream::_tell() const noexcept
 {
 	return m_window_size - m_current_window_size;
 }
 
-//! @brief Clamp an absolute offset into the data window.
-//! @param t_offset The offset to clamp.
-//! @return The clamped offset value.
+//! \brief Clamp an absolute offset into the data window.
+//! \param t_offset The offset to clamp.
+//! \return The clamped offset value.
 stream_size range_stream::_clamp_in_window(stream_size t_offset) const noexcept
 {
 	return std::clamp(t_offset, m_window_begin_offset, m_window_begin_offset + m_window_size);

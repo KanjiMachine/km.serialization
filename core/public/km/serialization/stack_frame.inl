@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/stack_frame.inl
-//! @author KanjiMachine
-//! @brief  Serialization stack frame.
+//! \file   km/serialization/stack_frame.inl
+//! \author KanjiMachine
+//! \brief  Serialization stack frame.
 //!
 
 #pragma once

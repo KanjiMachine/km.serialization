@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/types/std_vector.inl
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for std::vector.
+//! \file   km/serialization/types/std_vector.inl
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for std::vector.
 //!
 
 #pragma once
@@ -25,9 +25,9 @@ namespace km::serialization
 namespace detail_std_vector
 {
 
-//! @brief Class that manages factory contexts for the vector's element type.
-//! The factory context is stored and used only if the type is non-default-constructible.
-//! @tparam Vector The vector type.
+//! \brief Class that manages factory contexts for the vector's element type.
+//! \details The factory context is stored and used only if the type is non-default-constructible.
+//! \tparam Vector The vector type.
 template<typename Vector, typename = void>
 class _context_holder
 {
@@ -73,7 +73,7 @@ private:
 	factory<type> const* m_factory;
 };
 
-//! @brief Serialization of std::vector as bit set (bool only).
+//! \brief Serialization of std::vector as bit set (bool only).
 template<typename Allocator>
 class _bit_set_impl final : public bit_set
 {
@@ -189,7 +189,7 @@ private:
 	std::size_t m_expected_size;
 };
 
-//! @brief Serialization of std::vector as blob (std::byte only).
+//! \brief Serialization of std::vector as blob (std::byte only).
 template<typename Allocator>
 class _blob_impl final : public blob
 {
@@ -287,7 +287,7 @@ private:
 	std::size_t m_expected_size;
 };
 
-//! @brief Serialization of std::vector as generic container.
+//! \brief Serialization of std::vector as generic container.
 template<typename T, typename Allocator>
 class _container_impl final : public container, private _context_holder<std::vector<T, Allocator>>
 {

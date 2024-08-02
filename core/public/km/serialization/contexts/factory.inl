@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/contexts/factory.inl
-//! @author KanjiMachine
-//! @brief  Factory context object for containers.
+//! \file   km/serialization/contexts/factory.inl
+//! \author KanjiMachine
+//! \brief  Factory context object for containers.
 //!
 
 #pragma once

@@ -1,7 +1,7 @@
 //!
-//! @file   types/km_uuid.cc
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for km::uuid.
+//! \file   types/km_uuid.cc
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for km::uuid.
 //!
 
 #include "types/km_uuid.h"
@@ -24,10 +24,10 @@ namespace km::serialization
 namespace detail_km_uuid
 {
 
-//! @brief Create an error object denoting that the parsed string is not a valid UUID.
-//! @param t_archive The archive used for serialization.
-//! @param t_uuid_string The parsed string.
-//! @return A run-time error object to throw.
+//! \brief Create an error object denoting that the parsed string is not a valid UUID.
+//! \param t_archive The archive used for serialization.
+//! \param t_uuid_string The parsed string.
+//! \return A run-time error object to throw.
 static runtime_error _invalid_uuid_string(archive& t_archive, const_string_view t_uuid_string)
 {
 	return runtime_error{
@@ -37,10 +37,10 @@ static runtime_error _invalid_uuid_string(archive& t_archive, const_string_view 
 	};
 }
 
-//! @brief Create a serialization error object denoting a fault in the serialization logic for km::uuid (wrong buffer size).
-//! @param t_archive The archive used for serialization.
-//! @param t_size The size of the buffer as assumed by the serialization logic.
-//! @return A logic error object to throw.
+//! \brief Create a serialization error object denoting a fault in the serialization logic for km::uuid (wrong buffer size).
+//! \param t_archive The archive used for serialization.
+//! \param t_size The size of the buffer as assumed by the serialization logic.
+//! \return A logic error object to throw.
 static logic_error _wrong_uuid_buffer_size(archive& t_archive, std::size_t t_size)
 {
 	return logic_error{

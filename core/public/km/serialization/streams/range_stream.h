@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/streams/range_stream.h
-//! @author KanjiMachine
-//! @brief  Serialization stream that provides a restricted window over another stream.
+//! \file   km/serialization/streams/range_stream.h
+//! \author KanjiMachine
+//! \brief  Serialization stream that provides a restricted window over another stream.
 //!
 
 #pragma once
@@ -14,35 +14,35 @@
 namespace km::serialization
 {
 
-//! @brief Filter stream that provides a restricted window over another stream.
-//! The data window always begins at the source stream's current position, regardless if it's seekable or not.
+//! \brief Filter stream that provides a restricted window over another stream.
+//! \details The data window always begins at the source stream's current position, regardless if it's seekable or not.
 //! The stream's capabilities are determined by the source stream, but they can be optionally restricted.
 //! Contrary to most filter streams, this stream preserves the map capability of the source stream.
 class range_stream final : public stream
 {
 public:
-	//! @brief Construct a range stream.
-	//! @param t_source_stream The source stream; it determines the range stream's capabilities.
-	//! @param t_window_size The data window's size.
+	//! \brief Construct a range stream.
+	//! \param t_source_stream The source stream; it determines the range stream's capabilities.
+	//! \param t_window_size The data window's size.
 	KM_SERIALIZATION_API explicit range_stream(stream& t_source_stream, stream_size t_window_size) noexcept;
 
-	//! @brief Construct a range stream with restricted capabilities.
-	//! @param t_source_stream The source stream; it determines the range stream's capabilities.
-	//! @param t_allowed_capabilities Which capabilities from the source stream should be preserved.
-	//! @param t_window_size The data window's size.
+	//! \brief Construct a range stream with restricted capabilities.
+	//! \param t_source_stream The source stream; it determines the range stream's capabilities.
+	//! \param t_allowed_capabilities Which capabilities from the source stream should be preserved.
+	//! \param t_window_size The data window's size.
 	KM_SERIALIZATION_API explicit range_stream(stream& t_source_stream, stream_capabilities t_allowed_capabilities, stream_size t_window_size) noexcept;
 
 	range_stream(range_stream const&) = delete;
 	range_stream(range_stream&&) noexcept = delete;
 	KM_SERIALIZATION_API ~range_stream();
 
-	//! @brief Get the data window size.
-	//! @return The data window size.
+	//! \brief Get the data window size.
+	//! \return The data window size.
 	KM_SERIALIZATION_API stream_size get_window_size() const;
 
-	//! @brief Get the offset of the data window itself from the beginning of the stream.
-	//! The value returned by this method is meaningful only if this stream (not the source stream) is seekable.
-	//! @return The offset of the data window if this stream is seekable; 0 otherwise.
+	//! \brief Get the offset of the data window itself from the beginning of the stream.
+	//! \details The value returned by this method is meaningful only if this stream (not the source stream) is seekable.
+	//! \return The offset of the data window if this stream is seekable; 0 otherwise.
 	KM_SERIALIZATION_API stream_size get_window_begin_offset() const;
 
 	// stream

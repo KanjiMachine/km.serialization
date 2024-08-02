@@ -1,7 +1,7 @@
 //!
-//! @file   interfaces/versioned_data.cc
-//! @author KanjiMachine
-//! @brief  Serialization of data with version information.
+//! \file   interfaces/versioned_data.cc
+//! \author KanjiMachine
+//! \brief  Serialization of data with version information.
 //!
 
 #include "interfaces/versioned_data.h"

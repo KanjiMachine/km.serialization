@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/types/km_uuid.h
-//! @author KanjiMachine
-//! @brief  Non-intrusive serialization function for km::uuid.
+//! \file   km/serialization/types/km_uuid.h
+//! \author KanjiMachine
+//! \brief  Non-intrusive serialization function for km::uuid.
 //!
 
 #pragma once

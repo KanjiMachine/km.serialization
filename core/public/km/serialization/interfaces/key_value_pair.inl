@@ -1,7 +1,7 @@
 //!
-//! @file   km/serialization/interfaces/key_value_pair.inl
-//! @author KanjiMachine
-//! @brief  Key-value pair serialization.
+//! \file   km/serialization/interfaces/key_value_pair.inl
+//! \author KanjiMachine
+//! \brief  Key-value pair serialization.
 //!
 
 #pragma once
