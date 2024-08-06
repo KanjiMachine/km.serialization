@@ -291,8 +291,8 @@ void portable_binary_output_archive::write_container(container& t_container)
 	}
 }
 
-template<typename T, typename Traits>
-void portable_binary_output_archive::write_string(basic_string<T, Traits> const& t_string)
+template<typename T>
+void portable_binary_output_archive::write_string(basic_string<T> const& t_string)
 {
 	using fixed_size_char = detail_portable_binary_archives::char_fixed_size_type_t<T>;
 

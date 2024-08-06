@@ -880,8 +880,8 @@ void text_input_archive::_parse_container(container& t_object)
 
 //! \brief Parse the next field as a string.
 //! \param t_number The output object.
-template<typename T, typename Traits>
-void text_input_archive::_parse_string(basic_string<T, Traits>& t_object)
+template<typename T>
+void text_input_archive::_parse_string(basic_string<T>& t_object)
 {
 	_parse_separator();
 	unicode::encoding constexpr encoding = detail_text_archives::traits::char_encoding_v<T>;

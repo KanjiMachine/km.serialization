@@ -302,8 +302,8 @@ void portable_binary_input_archive::read_container(container& t_container)
 	}
 }
 
-template<typename T, typename Traits>
-void portable_binary_input_archive::read_string(basic_string<T, Traits>& t_string)
+template<typename T>
+void portable_binary_input_archive::read_string(basic_string<T>& t_string)
 {
 	using fixed_size_char = detail_portable_binary_archives::char_fixed_size_type_t<T>;
 

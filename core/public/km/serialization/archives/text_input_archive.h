@@ -16,12 +16,12 @@
 
 namespace km::serialization
 {
-class stream;
+template<typename T>
+class basic_string;
 class bit_set;
 class blob;
-template<typename T, typename Traits>
-class basic_string;
 class container;
+class stream;
 }
 
 namespace km::unicode
@@ -92,8 +92,8 @@ private:
 	bool _parse_as_number(T& t_object);
 	void _parse_bool(bool& t_object);
 	void _parse_container(container& t_object);
-	template<typename T, typename Traits>
-	void _parse_string(basic_string<T, Traits>& t_object);
+	template<typename T>
+	void _parse_string(basic_string<T>& t_object);
 	void _parse_blob(blob& t_object);
 	void _parse_bit_set(bit_set& t_object);
 	[[noreturn]] void _throw_incomplete_code_unit(std::size_t t_bytes_read, std::size_t t_code_unit_size);

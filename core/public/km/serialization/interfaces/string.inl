@@ -19,11 +19,11 @@ namespace detail_basic_string
 {
 
 //! \brief Serialize basic_string as generic container.
-template<typename T, typename Traits>
+template<typename T>
 class _container_impl : public container
 {
 public:
-	using type = basic_string<T, Traits>;
+	using type = basic_string<T>;
 
 public:
 	_container_impl(type& t_string) noexcept :
@@ -75,42 +75,42 @@ private:
 
 }
 
-template<typename T, typename Traits>
-basic_string<T, Traits>::basic_string(string_features t_features) noexcept :
+template<typename T>
+basic_string<T>::basic_string(string_features t_features) noexcept :
 	m_features{ t_features }
 {
 }
 
-template<typename T, typename Traits>
-basic_string<T, Traits>::~basic_string()
+template<typename T>
+basic_string<T>::~basic_string()
 {
 }
 
-template<typename T, typename Traits>
-bool basic_string<T, Traits>::include_size() const noexcept
+template<typename T>
+bool basic_string<T>::include_size() const noexcept
 {
 	return m_features.has(string_feature::include_size);
 }
 
-template<typename T, typename Traits>
-std::size_t basic_string<T, Traits>::get_size() const noexcept
+template<typename T>
+std::size_t basic_string<T>::get_size() const noexcept
 {
 	return get_length();
 }
 
-template<typename T, typename Traits>
-typename basic_string<T, Traits>::char_type const* basic_string<T, Traits>::get_data() const
+template<typename T>
+auto basic_string<T>::get_data() const -> char_type const*
 {
 	return get_const_data();
 }
 
-template<typename T, typename Traits>
-void serialize(archive& t_archive, basic_string<T, Traits>& t_object)
+template<typename T>
+void serialize(archive& t_archive, basic_string<T>& t_object)
 {
 	t_archive(detail_basic_string::_container_impl{ t_object });
 }
 
 }
 
-template<typename T, typename Traits>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_basic_string::_container_impl<T, Traits>), (km::serialization::container))
+template<typename T>
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_basic_string::_container_impl<T>), (km::serialization::container))

@@ -18,7 +18,7 @@
 
 namespace km::serialization
 {
-template<typename T, typename Traits>
+template<typename T>
 class basic_string;
 class bit_set;
 class blob;
@@ -98,8 +98,8 @@ private:
 	bool _write_as_number(T const& t_object);
 	void _write_bool(bool t_object);
 	void _write_container(container& t_object);
-	template<typename T, typename Traits>
-	void _write_string(basic_string<T, Traits> const& t_object);
+	template<typename T>
+	void _write_string(basic_string<T> const& t_object);
 	void _write_blob(blob const& t_object);
 	void _write_bit_set(bit_set& t_object);
 

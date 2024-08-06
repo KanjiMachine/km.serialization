@@ -670,8 +670,8 @@ void text_output_archive::_write_container(container& t_object)
 
 //! \brief Write a string.
 //! \param t_object The string to write.
-template<typename T, typename Traits>
-void text_output_archive::_write_string(basic_string<T, Traits> const& t_object)
+template<typename T>
+void text_output_archive::_write_string(basic_string<T> const& t_object)
 {
 	std::size_t const string_length = t_object.get_length();
 	if (string_length > 0)

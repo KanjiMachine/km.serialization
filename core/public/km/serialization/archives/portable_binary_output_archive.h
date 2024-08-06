@@ -16,7 +16,7 @@
 
 namespace km::serialization
 {
-template<typename T, typename Traits>
+template<typename T>
 class basic_string;
 class bit_set;
 class blob;
@@ -95,8 +95,8 @@ private:
 
 	//! \brief Write a string.
 	//! \param t_string Data to write.
-	template<typename T, typename Traits>
-	void write_string(basic_string<T, Traits> const& t_string);
+	template<typename T>
+	void write_string(basic_string<T> const& t_string);
 
 	//! \brief Write a blob.
 	//! \param t_blob Data to write.

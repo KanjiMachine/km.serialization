@@ -20,9 +20,9 @@ namespace detail_km_string_view
 
 //! \brief Serialize km::basic_string_view as string.
 template<typename T, typename Traits>
-class _impl final : public basic_string<std::remove_const_t<T>, Traits>
+class _impl final : public basic_string<std::remove_const_t<T>>
 {
-	using base = basic_string<std::remove_const_t<T>, Traits>;
+	using base = basic_string<std::remove_const_t<T>>;
 
 public:
 	using type = basic_string_view<T, Traits>;
@@ -108,7 +108,7 @@ auto without_size(basic_string_view<T, Traits> t_object) noexcept
 }
 
 template<typename T, typename Traits>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_km_string_view::_impl<T, Traits>), (km::serialization::basic_string<std::remove_const_t<T>, Traits>))
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_km_string_view::_impl<T, Traits>), (km::serialization::basic_string<std::remove_const_t<T>>))
 
 template<typename T, typename Traits>
 KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_km_string_view::_no_size_impl<T, Traits>))

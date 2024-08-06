@@ -8,7 +8,6 @@
 
 // C++
 #include <cstddef>
-#include <string>
 
 // km.common
 #include <km/platform.h>
@@ -30,14 +29,13 @@ KM_DEFINE_BIT_MASK_TYPE(string_features, (string_feature))
 
 //! \brief Base interface for serialization of string types.
 //! \tparam T The string's char type.
-template<typename T, typename Traits = std::char_traits<T>>
+template<typename T>
 class basic_string
 {
 	static_assert(!std::is_reference_v<T> && std::is_same_v<std::remove_cv_t<T>, T>, "km::serialization::basic_string: T cannot be cvr-qualified.");
 
 public:
 	using char_type = T;
-	using char_traits = Traits;
 
 public:
 	virtual ~basic_string();
@@ -106,12 +104,12 @@ using u32string = basic_string<char32_t>;
 //! \details The string will be serialized as a generic container (km::serialization::container).
 //! \param t_archive The archive to serialize through.
 //! \param t_object The string object to serialize.
-template<typename T, typename Traits>
-void serialize(archive& t_archive, basic_string<T, Traits>& t_object);
+template<typename T>
+void serialize(archive& t_archive, basic_string<T>& t_object);
 
 }
 
-template<typename T, typename Traits>
-KM_SERIALIZATION_DISABLE_CONST_TEMPLATE((km::serialization::basic_string<T, Traits>))
+template<typename T>
+KM_SERIALIZATION_DISABLE_CONST_TEMPLATE((km::serialization::basic_string<T>))
 
 #include "string.inl"

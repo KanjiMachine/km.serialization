@@ -20,9 +20,9 @@ namespace detail_std_string
 
 //! \brief Serialize std::basic_string as string.
 template<typename T, typename Traits, typename Allocator>
-class _impl final : public basic_string<T, Traits>
+class _impl final : public basic_string<T>
 {
-	using base = basic_string<T, Traits>;
+	using base = basic_string<T>;
 
 public:
 	using type = std::basic_string<T, Traits, Allocator>;
@@ -138,7 +138,7 @@ auto without_size(std::basic_string<T, Traits, Allocator>&& t_object, std::size_
 }
 
 template<typename T, typename Traits, typename Allocator>
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_string::_impl<T, Traits, Allocator>), (km::serialization::basic_string<T, Traits>))
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION_TEMPLATE((km::serialization::detail_std_string::_impl<T, Traits, Allocator>), (km::serialization::basic_string<T>))
 
 template<typename T, typename Traits, typename Allocator, bool IsConst>
 KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::serialization::detail_std_string::_no_size_impl<T, Traits, Allocator, IsConst>))

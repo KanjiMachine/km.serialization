@@ -16,7 +16,7 @@
 
 namespace km::serialization
 {
-template<typename T, typename Traits>
+template<typename T>
 class basic_string;
 class bit_set;
 class blob;
@@ -84,8 +84,8 @@ private:
 
 	//! \brief Read a string.
 	//! \param t_string Output parameter to fill.
-	template<typename T, typename Traits>
-	void read_string(basic_string<T, Traits>& t_string);
+	template<typename T>
+	void read_string(basic_string<T>& t_string);
 
 	//! \brief Read a blob.
 	//! \param t_blob Output parameter to fill.
