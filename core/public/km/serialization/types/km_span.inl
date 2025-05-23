@@ -27,7 +27,7 @@ namespace detail_km_span
 template<typename T>
 class _bit_set_impl final : public bit_set
 {
-	static_assert(traits::static_error_v<T>, "_bit_set_impl must be used only with bool (const).");
+	static_assert(static_error_v<T>, "_bit_set_impl must be used only with bool (const).");
 };
 
 template<>

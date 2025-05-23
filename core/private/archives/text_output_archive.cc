@@ -567,7 +567,7 @@ void text_output_archive::_write_field(span<std::byte const> t_field_content, _e
 template<typename T>
 bool text_output_archive::_write_number(T const& t_number)
 {
-	if constexpr (traits::is_number_type_convertible_to_string_v<T>)
+	if constexpr (is_number_type_convertible_to_string_v<T>)
 	{
 		std::size_t constexpr number_buffer_size = get_number_to_string_minimum_string_length<T, number_to_string_format::decimal>();
 		char number_buffer[number_buffer_size];
@@ -621,8 +621,8 @@ bool text_output_archive::_write_number(T const& t_number)
 template<typename T>
 bool text_output_archive::_write_as_number(T const& t_object)
 {
-	using numeric_type = detail_text_archives::traits::parse_as_number_type_t<T>;
-	if constexpr (traits::is_number_type_convertible_to_string_v<numeric_type>)
+	using numeric_type = detail_text_archives::parse_as_number_type_t<T>;
+	if constexpr (is_number_type_convertible_to_string_v<numeric_type>)
 	{
 		_write_number(static_cast<numeric_type>(t_object));
 		return true;
@@ -676,7 +676,7 @@ void text_output_archive::_write_string(basic_string<T> const& t_object)
 	std::size_t const string_length = t_object.get_length();
 	if (string_length > 0)
 	{
-		constexpr unicode::encoding string_encoding = detail_text_archives::traits::char_encoding_v<T>;
+		constexpr unicode::encoding string_encoding = detail_text_archives::char_encoding_v<T>;
 		_write_field<string_encoding>({ reinterpret_cast<std::byte const*>(t_object.get_data()), t_object.get_length() * sizeof(T) });
 	}
 	else
@@ -731,27 +731,27 @@ char const* text_output_archive::_get_encoding_name_by_read_function(_encoding_r
 	// One entry per supported encoding in native byte order.
 	if (t_encoding_read == &unicode::read_code_point<unicode::encoding::ascii>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::ascii>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::ascii>;
 	}
 	else if (t_encoding_read == &unicode::read_code_point<unicode::encoding::utf8>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf8>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf8>;
 	}
 	else if (t_encoding_read == &unicode::read_code_point<unicode::encoding::utf16>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf16>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf16>;
 	}
 	else if (t_encoding_read == &unicode::read_code_point<unicode::encoding::utf32>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf32>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf32>;
 	}
 	else if (t_encoding_read == &unicode::read_code_point<unicode::encoding::ucs2>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::ucs2>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::ucs2>;
 	}
 	else
 	{
-		return detail_text_archives::traits::unknown_encoding_name;
+		return detail_text_archives::unknown_encoding_name;
 	}
 }
 
@@ -763,27 +763,27 @@ char const* text_output_archive::_get_encoding_name_by_write_function(_encoding_
 	// One entry per output encoding (text_archive_encoding).
 	if (t_encoding_write == &unicode::write_code_point<unicode::encoding::utf8>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf8>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf8>;
 	}
 	else if (t_encoding_write == &unicode::write_code_point<unicode::encoding::utf16le>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf16le>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf16le>;
 	}
 	else if (t_encoding_write == &unicode::write_code_point<unicode::encoding::utf16be>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf16be>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf16be>;
 	}
 	else if (t_encoding_write == &unicode::write_code_point<unicode::encoding::utf32le>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf32le>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf32le>;
 	}
 	else if (t_encoding_write == &unicode::write_code_point<unicode::encoding::utf32be>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf32be>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf32be>;
 	}
 	else
 	{
-		return detail_text_archives::traits::unknown_encoding_name;
+		return detail_text_archives::unknown_encoding_name;
 	}
 }
 

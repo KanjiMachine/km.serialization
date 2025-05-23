@@ -27,7 +27,7 @@ namespace detail_array
 template<typename T, std::size_t Size>
 class _bit_set_impl final : public bit_set
 {
-	static_assert(traits::static_error_v<T>, "_bit_set_impl must be used only with bool (const).");
+	static_assert(static_error_v<T>, "_bit_set_impl must be used only with bool (const).");
 };
 
 template<std::size_t Size>

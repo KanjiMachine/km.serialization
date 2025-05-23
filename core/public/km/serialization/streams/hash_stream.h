@@ -24,7 +24,7 @@ namespace km::serialization
 template<typename Hash>
 class hash_stream final : public stream
 {
-	static_assert(hashing::traits::is_hash_v<Hash>, "km::serialization::hash_stream: Hash must be an hash class.");
+	static_assert(hashing::is_hash_v<Hash>, "km::serialization::hash_stream: Hash must be an hash class.");
 
 public:
 	using hash_type = Hash;

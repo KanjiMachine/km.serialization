@@ -34,18 +34,18 @@ template<typename T>
 struct char_fixed_size_type {};
 
 template<>
-struct char_fixed_size_type<char> : traits::type_identity<std::uint8_t> {};
+struct char_fixed_size_type<char> : type_identity<std::uint8_t> {};
 
 #if KM_HAS_CHAR8
 template<>
-struct char_fixed_size_type<char8_t> : traits::type_identity<std::uint8_t> {};
+struct char_fixed_size_type<char8_t> : type_identity<std::uint8_t> {};
 #endif
 
 template<>
-struct char_fixed_size_type<char16_t> : traits::type_identity<std::uint16_t> {};
+struct char_fixed_size_type<char16_t> : type_identity<std::uint16_t> {};
 
 template<>
-struct char_fixed_size_type<char32_t> : traits::type_identity<std::uint32_t> {};
+struct char_fixed_size_type<char32_t> : type_identity<std::uint32_t> {};
 
 //! \brief Typedef that provides the fixed-size integer type that will be used for a specific char type.
 //! \tparam T The type to check.

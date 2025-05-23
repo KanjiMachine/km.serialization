@@ -229,7 +229,7 @@ auto pretty_print_wrapper(T const& t_object)
 	{
 		return print_byte{ t_object };
 	}
-	else if constexpr (traits::is_any_of_v<T, span<std::byte>, span<std::byte const>>)
+	else if constexpr (is_any_of_v<T, span<std::byte>, span<std::byte const>>)
 	{
 		return print_byte_buffer{ t_object, pretty_print_byte_span_limit };
 	}

@@ -83,15 +83,7 @@ class archive;
 namespace km::serialization
 {
 
-//! \brief Namespace with custom trait types and constants for km.serialization.
-namespace traits
-{
-
-using namespace km::traits;
-
-}
-
-//! \brief Namespace class that contains all the implementation details for serialization traits .
+//! \brief Namespace class that contains all the implementation details for serialization traits.
 class _traits
 {
 	//! \brief Helper class used to detect functions that should accept an argument only as non-const reference, thus ignoring potential overloads with const reference.
@@ -112,7 +104,7 @@ class _traits
 
 public:
 	template<typename T>
-	struct archive_process_type : traits::type_identity<T> {};
+	struct archive_process_type : type_identity<T> {};
 
 	template<typename T>
 	using archive_process_type_t = typename archive_process_type<T>::type;
@@ -205,18 +197,18 @@ public:
 	struct is_serializable : std::conjunction<
 		// Validate archive process type.
 		std::disjunction<
-			std::is_void<archive_process_type_t<traits::remove_cvref_t<T>>>,
-			std::is_same<archive_process_type_t<traits::remove_cvref_t<T>>, traits::remove_cvref_t<T>>,
-			std::is_base_of<archive_process_type_t<traits::remove_cvref_t<T>>, traits::remove_cvref_t<T>>
+			std::is_void<archive_process_type_t<remove_cvref_t<T>>>,
+			std::is_same<archive_process_type_t<remove_cvref_t<T>>, remove_cvref_t<T>>,
+			std::is_base_of<archive_process_type_t<remove_cvref_t<T>>, remove_cvref_t<T>>
 		>,
 		// If const, then the type must be serializable as const.
 		std::disjunction<
 			std::negation<std::is_const<T>>,
-			std::is_void<archive_process_type_t<traits::remove_cvref_t<T>>>,
-			allow_const<archive_process_type_t<traits::remove_cvref_t<T>>>
+			std::is_void<archive_process_type_t<remove_cvref_t<T>>>,
+			allow_const<archive_process_type_t<remove_cvref_t<T>>>
 		>,
 		// Either it's serialize() or save()/restore() (even if it's not a valid function pair).
-		traits::only_one<
+		only_one<
 			// 1. Member serialize().
 			has_member_serialize<T>,
 			// 2. Non-member serialize().
@@ -230,18 +222,18 @@ public:
 			>
 		>,
 		// Either it's serialize() or a valid save()/restore() pair.
-		traits::only_one<
+		only_one<
 			// 1. Member serialize().
 			has_member_serialize<T>,
 			// 2. Non-member serialize().
 			has_non_member_serialize<T>,
 			// 3. Either member or non-member save() function and either member or non-member restore function.
 			std::conjunction<
-				traits::exclusive_disjunction<
+				exclusive_disjunction<
 					has_member_save<T>,
 					has_non_member_save<T>
 				>,
-				traits::exclusive_disjunction<
+				exclusive_disjunction<
 					has_member_restore<T>,
 					has_non_member_restore<T>
 				>
@@ -250,7 +242,8 @@ public:
 	> {};
 };
 
-namespace traits
+//! \brief Namespace with custom trait types and constants for km.serialization.
+inline namespace traits
 {
 
 //! \brief Trait class that provides the type to use when the archive needs to process an object of a given type.

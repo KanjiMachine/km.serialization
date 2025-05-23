@@ -242,7 +242,7 @@ public:
 		}
 		else
 		{
-			static_assert(traits::static_error_v<Key>, "Restoring std::unordered_map<Key, Value, ...> requires both Key and Value to be move- or copy-constructible.");
+			static_assert(static_error_v<Key>, "Restoring std::unordered_map<Key, Value, ...> requires both Key and Value to be move- or copy-constructible.");
 		}
 		std::size_t const size_after_insert = m_container.size();
 		if (size_after_insert != (size_before_insert + 1))

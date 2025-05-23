@@ -363,27 +363,27 @@ char const* text_input_archive::_get_encoding_name_by_read_function(_encoding_re
 	// One entry per input encoding (text_archive_encoding).
 	if (t_encoding_read == &unicode::read_code_point<unicode::encoding::utf8>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf8>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf8>;
 	}
 	else if (t_encoding_read == &unicode::read_code_point<unicode::encoding::utf16le>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf16le>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf16le>;
 	}
 	else if (t_encoding_read == &unicode::read_code_point<unicode::encoding::utf16be>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf16be>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf16be>;
 	}
 	else if (t_encoding_read == &unicode::read_code_point<unicode::encoding::utf32le>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf32le>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf32le>;
 	}
 	else if (t_encoding_read == &unicode::read_code_point<unicode::encoding::utf32be>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf32be>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf32be>;
 	}
 	else
 	{
-		return detail_text_archives::traits::unknown_encoding_name;
+		return detail_text_archives::unknown_encoding_name;
 	}
 }
 
@@ -395,27 +395,27 @@ char const* text_input_archive::_get_encoding_name_by_write_function(_encoding_w
 	// One entry per supported encoding in native byte order.
 	if (t_encoding_write == &unicode::write_code_point<unicode::encoding::ascii>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::ascii>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::ascii>;
 	}
 	else if (t_encoding_write == &unicode::write_code_point<unicode::encoding::utf8>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf8>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf8>;
 	}
 	else if (t_encoding_write == &unicode::write_code_point<unicode::encoding::utf16>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf16>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf16>;
 	}
 	else if (t_encoding_write == &unicode::write_code_point<unicode::encoding::utf32>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::utf32>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::utf32>;
 	}
 	else if (t_encoding_write == &unicode::write_code_point<unicode::encoding::ucs2>)
 	{
-		return detail_text_archives::traits::encoding_name_v<unicode::encoding::ucs2>;
+		return detail_text_archives::encoding_name_v<unicode::encoding::ucs2>;
 	}
 	else
 	{
-		return detail_text_archives::traits::unknown_encoding_name;
+		return detail_text_archives::unknown_encoding_name;
 	}
 }
 
@@ -739,7 +739,7 @@ void text_input_archive::_parse_raw_code_point(unicode::code_point t_code_point)
 template<typename T>
 bool text_input_archive::_parse_number(T& t_number)
 {
-	if constexpr (traits::is_number_type_convertible_to_string_v<T>)
+	if constexpr (is_number_type_convertible_to_string_v<T>)
 	{
 		_parse_separator();
 		std::byte const* const decoding_buffer_backup = m_decoding_buffer_current;
@@ -767,8 +767,8 @@ bool text_input_archive::_parse_number(T& t_number)
 template<typename T>
 bool text_input_archive::_parse_as_number(T& t_object)
 {
-	using numeric_type = detail_text_archives::traits::parse_as_number_type_t<T>;
-	if constexpr (traits::is_number_type_convertible_to_string_v<numeric_type>)
+	using numeric_type = detail_text_archives::parse_as_number_type_t<T>;
+	if constexpr (is_number_type_convertible_to_string_v<numeric_type>)
 	{
 		numeric_type value;
 		_parse_number(value);
@@ -884,7 +884,7 @@ template<typename T>
 void text_input_archive::_parse_string(basic_string<T>& t_object)
 {
 	_parse_separator();
-	unicode::encoding constexpr encoding = detail_text_archives::traits::char_encoding_v<T>;
+	unicode::encoding constexpr encoding = detail_text_archives::char_encoding_v<T>;
 	std::byte const* const decoding_buffer_backup = m_decoding_buffer_current;
 	// Determine the string's size.
 	std::size_t size = 0;

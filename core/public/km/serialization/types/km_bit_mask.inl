@@ -215,7 +215,7 @@ T string_to_value(std::string const& t_string, archive& t_archive)
 
 }
 
-template<typename T, std::enable_if_t<traits::is_default_serializable_enum_type_v<T>>*>
+template<typename T, std::enable_if_t<is_default_serializable_enum_type_v<T>>*>
 void save(archive& t_archive, bit_mask<T> const& t_object)
 {
 	using underlying_type = std::underlying_type_t<T>;
@@ -230,7 +230,7 @@ void save(archive& t_archive, bit_mask<T> const& t_object)
 	}
 }
 
-template<typename T, std::enable_if_t<traits::is_default_serializable_enum_type_v<T>>*>
+template<typename T, std::enable_if_t<is_default_serializable_enum_type_v<T>>*>
 void restore(archive& t_archive, bit_mask<T>& t_object)
 {
 	using underlying_type = std::underlying_type_t<T>;

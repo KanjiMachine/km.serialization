@@ -261,7 +261,7 @@ KM_TEST("km/serialization/archives/portable_binary/input/std_uint64_t")
 // Test serialization of value of type 'float' with 'km::serialization::portable_binary_output_archive'.
 KM_TEST("km/serialization/archives/portable_binary/output/float")
 {
-	if constexpr (traits::is_number_type_convertible_to_bytes_v<float>)
+	if constexpr (is_number_type_convertible_to_bytes_v<float>)
 	{
 		float constexpr value{ .124f };
 		std::vector<std::byte> const bytes{ 0xB6_b, 0xF3_b, 0xFD_b, 0x3D_b };
@@ -276,7 +276,7 @@ KM_TEST("km/serialization/archives/portable_binary/output/float")
 // Test serialization of value of type 'float' with 'km::serialization::portable_binary_input_archive'.
 KM_TEST("km/serialization/archives/portable_binary/input/float")
 {
-	if constexpr (traits::is_number_type_convertible_to_bytes_v<float>)
+	if constexpr (is_number_type_convertible_to_bytes_v<float>)
 	{
 		float constexpr value{ 6.667f };
 		std::vector<std::byte> const bytes{ 0x10_b, 0x58_b, 0xD5_b, 0x40_b };
@@ -291,7 +291,7 @@ KM_TEST("km/serialization/archives/portable_binary/input/float")
 // Test serialization of value of type 'double' with 'km::serialization::portable_binary_output_archive'.
 KM_TEST("km/serialization/archives/portable_binary/output/double")
 {
-	if constexpr (traits::is_number_type_convertible_to_bytes_v<double>)
+	if constexpr (is_number_type_convertible_to_bytes_v<double>)
 	{
 		double constexpr value{ 4321.012345 };
 		std::vector<std::byte> const bytes{ 0x45_b, 0xBB_b, 0x0A_b, 0x29_b, 0x03_b, 0xE1_b, 0xB0_b, 0x40_b };
@@ -306,7 +306,7 @@ KM_TEST("km/serialization/archives/portable_binary/output/double")
 // Test serialization of value of type 'double' with 'km::serialization::portable_binary_input_archive'.
 KM_TEST("km/serialization/archives/portable_binary/input/double")
 {
-	if constexpr (traits::is_number_type_convertible_to_bytes_v<double>)
+	if constexpr (is_number_type_convertible_to_bytes_v<double>)
 	{
 		double constexpr value{ -.00033 };
 		std::vector<std::byte> const bytes{ 0x38_b, 0x84_b, 0x2A_b, 0x35_b, 0x7B_b, 0xA0_b, 0x35_b, 0xBF_b };
@@ -321,7 +321,7 @@ KM_TEST("km/serialization/archives/portable_binary/input/double")
 // Test serialization of value of type 'long double' with 'km::serialization::portable_binary_output_archive'.
 KM_TEST("km/serialization/archives/portable_binary/output/long_double")
 {
-	if constexpr (traits::is_number_type_convertible_to_bytes_v<long double>)
+	if constexpr (is_number_type_convertible_to_bytes_v<long double>)
 	{
 		long double constexpr value{ -2.l };
 		std::vector<std::byte> const bytes{ 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x80_b, 0x00_b, 0xC0_b };
@@ -336,7 +336,7 @@ KM_TEST("km/serialization/archives/portable_binary/output/long_double")
 // Test serialization of value of type 'long double' with 'km::serialization::portable_binary_input_archive'.
 KM_TEST("km/serialization/archives/portable_binary/input/long_double")
 {
-	if constexpr (traits::is_number_type_convertible_to_bytes_v<long double>)
+	if constexpr (is_number_type_convertible_to_bytes_v<long double>)
 	{
 		long double constexpr value{ 1.l };
 		std::vector<std::byte> const bytes{ 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x00_b, 0x80_b, 0xFF_b, 0x3F_b };

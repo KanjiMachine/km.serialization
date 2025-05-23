@@ -88,10 +88,8 @@ std::size_t count_code_units(unicode::code_point t_code_point) noexcept
 	return t_code_point.get_length_in_code_units<Encoding>();
 }
 
-namespace traits
+inline namespace traits
 {
-
-using namespace ::km::traits;
 
 //! \brief Trait class that maps an encoding to its name.
 //! \details The name is usually embedded in error messages.

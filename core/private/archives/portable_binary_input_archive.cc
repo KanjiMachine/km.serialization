@@ -208,7 +208,7 @@ void portable_binary_input_archive::read(span<std::byte> t_data)
 template<typename T>
 bool portable_binary_input_archive::read_number(T& t_number)
 {
-	if constexpr (traits::is_number_type_convertible_to_bytes_v<T>)
+	if constexpr (is_number_type_convertible_to_bytes_v<T>)
 	{
 		std::byte buffer[get_number_bytes_length<T>()];
 		read({ buffer, sizeof(buffer) });
@@ -275,7 +275,7 @@ void portable_binary_input_archive::read_char(T& t_char)
 {
 	using fixed_size_char = detail_portable_binary_archives::char_fixed_size_type_t<T>;
 	fixed_size_char value;
-	static_assert(traits::is_number_type_convertible_to_bytes_v<fixed_size_char>, "read_number() won't work as expected here.");
+	static_assert(is_number_type_convertible_to_bytes_v<fixed_size_char>, "read_number() won't work as expected here.");
 	read_number(value);
 	t_char = static_cast<T>(value);
 }
@@ -286,7 +286,7 @@ void portable_binary_input_archive::read_container(container& t_container)
 	if (t_container.include_size())
 	{
 		detail_portable_binary_archives::size_t const current_container_size = container_size;
-		static_assert(traits::is_number_type_convertible_to_bytes_v<detail_portable_binary_archives::size_t>, "read_number() won't work as expected here.");
+		static_assert(is_number_type_convertible_to_bytes_v<detail_portable_binary_archives::size_t>, "read_number() won't work as expected here.");
 		read_number(container_size);
 		if (current_container_size != container_size)
 		{
@@ -311,7 +311,7 @@ void portable_binary_input_archive::read_string(basic_string<T>& t_string)
 	if (t_string.include_size())
 	{
 		detail_portable_binary_archives::size_t const current_string_length = string_length;
-		static_assert(traits::is_number_type_convertible_to_bytes_v<detail_portable_binary_archives::size_t>, "read_number() won't work as expected here.");
+		static_assert(is_number_type_convertible_to_bytes_v<detail_portable_binary_archives::size_t>, "read_number() won't work as expected here.");
 		read_number(string_length);
 		if (current_string_length != string_length)
 		{
@@ -389,7 +389,7 @@ void portable_binary_input_archive::read_blob(blob& t_blob)
 	if (t_blob.include_size())
 	{
 		detail_portable_binary_archives::size_t const current_blob_size = blob_size;
-		static_assert(traits::is_number_type_convertible_to_bytes_v<detail_portable_binary_archives::size_t>, "read_number() won't work as expected here.");
+		static_assert(is_number_type_convertible_to_bytes_v<detail_portable_binary_archives::size_t>, "read_number() won't work as expected here.");
 		read_number(blob_size);
 		if (current_blob_size != blob_size)
 		{
@@ -407,7 +407,7 @@ void portable_binary_input_archive::read_bit_set(bit_set& t_bit_set)
 	if (t_bit_set.include_size())
 	{
 		detail_portable_binary_archives::size_t const current_bit_set_size = bit_set_size;
-		static_assert(traits::is_number_type_convertible_to_bytes_v<detail_portable_binary_archives::size_t>, "read_number() won't work as expected here.");
+		static_assert(is_number_type_convertible_to_bytes_v<detail_portable_binary_archives::size_t>, "read_number() won't work as expected here.");
 		read_number(bit_set_size);
 		if (current_bit_set_size != bit_set_size)
 		{

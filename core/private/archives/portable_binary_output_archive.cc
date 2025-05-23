@@ -222,7 +222,7 @@ void portable_binary_output_archive::write(span<std::byte const> t_data)
 template<typename T>
 bool portable_binary_output_archive::write_number(T const& t_number)
 {
-	if constexpr (traits::is_number_type_convertible_to_bytes_v<T>)
+	if constexpr (is_number_type_convertible_to_bytes_v<T>)
 	{
 		std::byte buffer[get_number_bytes_length<T>()];
 		std::byte* const end = number_to_bytes<detail_portable_binary_archives::multibyte_endian>(t_number, buffer, buffer + sizeof(buffer));
@@ -271,7 +271,7 @@ template<typename T>
 void portable_binary_output_archive::write_char(T const& t_char)
 {
 	using fixed_size_char = detail_portable_binary_archives::char_fixed_size_type_t<T>;
-	static_assert(traits::is_number_type_convertible_to_bytes_v<fixed_size_char>, "write_number() won't work as expected here.");
+	static_assert(is_number_type_convertible_to_bytes_v<fixed_size_char>, "write_number() won't work as expected here.");
 	write_number(static_cast<fixed_size_char>(t_char));
 }
 

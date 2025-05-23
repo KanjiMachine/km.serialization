@@ -104,7 +104,7 @@ public:
 	//! then the logic cannot be recovered and the current serialization flow must be aborted; for this reason, serialization functions MUST NEVER catch exceptions
 	//! thrown by this method.
 	//! \param t_object The object to serialize.
-	template<typename T, std::enable_if_t<traits::is_serializable_v<T>>* = nullptr>
+	template<typename T, std::enable_if_t<is_serializable_v<T>>* = nullptr>
 	void operator()(T&& t_object);
 
 	//! \brief Serialize an object through this archive, inside a named section.
@@ -112,7 +112,7 @@ public:
 	//! \sa km::serialization::section
 	//! \param t_object The object to serialize.
 	//! \param t_key The name of the named section where the object will be serialized, encoded in UTF-8; if nullptr, then the object is serialized in the current scope (same as operator() with a single argument).
-	template<typename T, std::enable_if_t<traits::is_serializable_v<T>>* = nullptr>
+	template<typename T, std::enable_if_t<is_serializable_v<T>>* = nullptr>
 	void operator()(T&& t_object, char const* t_key);
 
 	//! \brief Find a context object of a specific type.

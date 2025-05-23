@@ -23,7 +23,7 @@ namespace km::serialization
 template<typename T, typename U, std::enable_if_t<std::conjunction_v<std::is_arithmetic<T>, std::is_arithmetic<U>>>*>
 constexpr T narrow_cast(U t_value, archive const& t_archive)
 {
-	if constexpr (traits::is_non_narrowing_conversion_v<T, U>)
+	if constexpr (is_non_narrowing_conversion_v<T, U>)
 	{
 		// The cast is non-narrowing, so there's no risk of losing data.
 		return static_cast<T>(t_value);

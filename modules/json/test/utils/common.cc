@@ -103,7 +103,7 @@ std::size_t to_multi_byte(char* t_output, CharType t_char, std::mbstate_t* t_mbs
 	}
 	else
 	{
-		static_assert(traits::static_error_v<CharType>, "to_multi_byte() not implemented for this CharType.");
+		static_assert(static_error_v<CharType>, "to_multi_byte() not implemented for this CharType.");
 	}
 }
 

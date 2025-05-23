@@ -30,7 +30,7 @@ namespace km::serialization
 //! \note This method participates in overload resolution for a bit mask type iff the default save function for enums participates in overload resolution for the bit mask's underlying enum type.
 //! \param t_archive The archive to serialize through.
 //! \param t_object The bit mask object to save.
-template<typename T, std::enable_if_t<traits::is_default_serializable_enum_type_v<T>>* = nullptr>
+template<typename T, std::enable_if_t<is_default_serializable_enum_type_v<T>>* = nullptr>
 void save(archive& t_archive, bit_mask<T> const& t_object);
 
 //! \brief Restore a bit mask object.
@@ -38,7 +38,7 @@ void save(archive& t_archive, bit_mask<T> const& t_object);
 //! \note This method participates in overload resolution for a bit mask type iff the default restore function for enums participates in overload resolution for the bit mask's underlying enum type.
 //! \param t_archive The archive to serialize through.
 //! \param t_object The bit mask object to restore.
-template<typename T, std::enable_if_t<traits::is_default_serializable_enum_type_v<T>>* = nullptr>
+template<typename T, std::enable_if_t<is_default_serializable_enum_type_v<T>>* = nullptr>
 void restore(archive& t_archive, bit_mask<T>& t_object);
 
 }

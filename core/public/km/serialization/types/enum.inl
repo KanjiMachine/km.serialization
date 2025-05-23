@@ -107,13 +107,13 @@ private:
 //! \brief Type trait that maps an integral type to the numeric type that it must be converted to when performing number <-> string conversions.
 //! \tparam T The type.
 template<typename T, typename = std::enable_if_t<std::is_integral_v<T>>>
-struct numeric_type : traits::type_identity<T> {};
+struct numeric_type : type_identity<T> {};
 
 template<>
-struct numeric_type<bool> : traits::type_identity<unsigned int> {};
+struct numeric_type<bool> : type_identity<unsigned int> {};
 
 template<typename T>
-struct numeric_type<T, std::enable_if_t<traits::is_char_type_v<T>>> : traits::type_identity<typename std::char_traits<T>::int_type> {};
+struct numeric_type<T, std::enable_if_t<is_char_type_v<T>>> : type_identity<typename std::char_traits<T>::int_type> {};
 
 //! \brief Type trait that maps an integral type to the numeric type that it must be converted to when performing number <-> string conversions.
 //! \tparam T The type.
@@ -222,7 +222,7 @@ T string_to_value(std::string const& t_string, archive& t_archive)
 
 }
 
-template<typename T, std::enable_if_t<traits::is_default_serializable_enum_type_v<T>>*>
+template<typename T, std::enable_if_t<is_default_serializable_enum_type_v<T>>*>
 void save(archive& t_archive, T const& t_object)
 {
 	using underlying_type = std::underlying_type_t<T>;
@@ -237,7 +237,7 @@ void save(archive& t_archive, T const& t_object)
 	}
 }
 
-template<typename T, std::enable_if_t<traits::is_default_serializable_enum_type_v<T>>*>
+template<typename T, std::enable_if_t<is_default_serializable_enum_type_v<T>>*>
 void restore(archive& t_archive, T& t_object)
 {
 	using underlying_type = std::underlying_type_t<T>;

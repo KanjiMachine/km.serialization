@@ -66,7 +66,7 @@ struct allow_default_enum_serialization : std::true_type {};
 
 }
 
-namespace traits
+inline namespace traits
 {
 
 //! \brief Trait class that tells if an enum type should be serialized using the default serialization function for enums or not.
@@ -138,7 +138,7 @@ KM_SERIALIZATION_API void unregister_enumerator_provider(type_id t_enum_type_id,
 //! \sa km::serialization::enumerator_provider
 //! \param t_archive The archive to serialize through.
 //! \param t_object The enum object to save.
-template<typename T, std::enable_if_t<traits::is_default_serializable_enum_type_v<T>>* = nullptr>
+template<typename T, std::enable_if_t<is_default_serializable_enum_type_v<T>>* = nullptr>
 void save(archive& t_archive, T const& t_object);
 
 //! \brief Restore an object of enumerated type.
@@ -146,7 +146,7 @@ void save(archive& t_archive, T const& t_object);
 //! This method participates in overload resolution for any enum type unless explicitly disabled with KM_SERIALIZATION_DISABLE_DEFAULT_ENUM_SERIALIZATION().
 //! \param t_archive The archive to serialize through.
 //! \param t_object The enum object to restore.
-template<typename T, std::enable_if_t<traits::is_default_serializable_enum_type_v<T>>* = nullptr>
+template<typename T, std::enable_if_t<is_default_serializable_enum_type_v<T>>* = nullptr>
 void restore(archive& t_archive, T& t_object);
 
 }
