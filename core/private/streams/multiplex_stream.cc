@@ -6,6 +6,9 @@
 
 #include "streams/multiplex_stream.h"
 
+// C++
+#include <algorithm>
+
 namespace km::serialization
 {
 

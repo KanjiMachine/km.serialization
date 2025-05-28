@@ -15,7 +15,7 @@
 #include <vector>
 
 // km.common
-#include <km/class_utils.h>
+#include <km/macro_utils.h>
 #include <km/string_view.h>
 
 // km.type_id
@@ -88,10 +88,13 @@ constexpr bool is_default_serializable_enum_type_v = is_default_serializable_enu
 
 //! \brief Enumerator provider.
 //! \details It provides information about enumerators (name and value) for a specific enumeration type.
-class enumerator_provider : private no_move
+class enumerator_provider
 {
+	KM_NO_MOVE(enumerator_provider)
+
 public:
-	virtual ~enumerator_provider() noexcept {}
+	explicit enumerator_provider() noexcept = default;
+	virtual ~enumerator_provider() = default;
 
 	//! \brief Get the number of enumerators.
 	//! \return The number of enumerators.
